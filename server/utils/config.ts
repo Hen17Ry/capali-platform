@@ -1,0 +1,164 @@
+/**
+ * Configuration serveur, lue au démarrage (runtime) et non au build.
+ *
+ * Chaque valeur se lit d'abord dans sa variable `NUXT_*` (nom canonique, surchargeable au lancement du conteneur),
+ * puis dans l'ancien nom (`DATABASE_URL`, `MINIO_ENDPOINT`, …) pour ne pas casser les `.env` existants.
+ * Rien n'est figé dans le bundle : l'image Docker ne contient aucun secret.
+ */
+
+type EnvSource = Record<string, string | undefined>
+
+export interface AppConfig {
+  isProduction: boolean
+  appUrl: string
+  appSecret: string
+  databaseUrl: string
+  redisUrl: string
+  mongodbUri: string
+  email: { resendApiKey: string; from: string; adminNotificationEmail: string }
+  s3: { endpoint: string; publicUrl: string; accessKey: string; secretKey: string; bucket: string; region: string }
+  stripe: { secretKey: string; webhookSecret: string }
+  kkiapay: { publicKey: string; secretKey: string; privateKey: string; sandbox: boolean }
+  trustProxyHops: number
+}
+
+function pick(env: EnvSource, ...names: string[]): string {
+  for (const name of names) {
+    const value = env[name]
+    if (value !== undefined && value.trim() !== '') return value.trim()
+  }
+  return ''
+}
+
+function bool(value: string, fallback: boolean): boolean {
+  if (!value) return fallback
+  return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase())
+}
+
+/** Retire le suffixe `/**` hérité de l'ancienne règle de proxy Nitro (`S3_PROXY_TARGET`). */
+function normalizeBaseUrl(url: string): string {
+  return url.replace(/\/\*\*$/, '').replace(/\/+$/, '')
+}
+
+export function loadConfig(env: EnvSource = process.env): AppConfig {
+  const isProduction = env.NODE_ENV === 'production'
+  const s3Endpoint = normalizeBaseUrl(pick(env, 'NUXT_S3_ENDPOINT', 'MINIO_ENDPOINT'))
+  const s3Bucket = pick(env, 'NUXT_S3_BUCKET', 'MINIO_BUCKET') || 'capali'
+
+  return {
+    isProduction,
+    appUrl: normalizeBaseUrl(pick(env, 'NUXT_PUBLIC_APP_URL', 'APP_URL') || (isProduction ? '' : 'http://localhost:3000')),
+    appSecret: pick(env, 'NUXT_APP_SECRET', 'NUXT_SESSION_PASSWORD'),
+    databaseUrl: pick(env, 'NUXT_DATABASE_URL', 'DATABASE_URL'),
+    redisUrl: pick(env, 'NUXT_REDIS_URL', 'REDIS_URL') || (isProduction ? '' : 'redis://localhost:6379'),
+    mongodbUri: pick(env, 'NUXT_MONGODB_URI', 'MONGODB_URI'),
+    email: {
+      resendApiKey: pick(env, 'NUXT_RESEND_API_KEY', 'RESEND_API_KEY'),
+      from: pick(env, 'NUXT_EMAIL_FROM', 'FROM_EMAIL'),
+      adminNotificationEmail: pick(env, 'NUXT_ADMIN_NOTIFICATION_EMAIL', 'ADMIN_NOTIFICATION_EMAIL'),
+    },
+    s3: {
+      endpoint: s3Endpoint,
+      // URL interne (non publique) où le proxy `/s3/**` lit les objets : `<endpoint>/<bucket>` par défaut.
+      publicUrl: normalizeBaseUrl(pick(env, 'NUXT_S3_PUBLIC_URL', 'S3_PROXY_TARGET'))
+        || (s3Endpoint ? `${s3Endpoint}/${s3Bucket}` : ''),
+      accessKey: pick(env, 'NUXT_S3_ACCESS_KEY', 'MINIO_ACCESS_KEY'),
+      secretKey: pick(env, 'NUXT_S3_SECRET_KEY', 'MINIO_SECRET_KEY'),
+      bucket: s3Bucket,
+      region: pick(env, 'NUXT_S3_REGION') || 'us-east-1',
+    },
+    stripe: {
+      secretKey: pick(env, 'NUXT_STRIPE_SECRET_KEY', 'STRIPE_SECRET_KEY'),
+      webhookSecret: pick(env, 'NUXT_STRIPE_WEBHOOK_SECRET', 'STRIPE_WEBHOOK_SECRET'),
+    },
+    kkiapay: {
+      publicKey: pick(env, 'NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY', 'KKIAPAY_PUBLIC_KEY'),
+      secretKey: pick(env, 'NUXT_KKIAPAY_SECRET_KEY', 'KKIAPAY_SECRET_KEY'),
+      privateKey: pick(env, 'NUXT_KKIAPAY_PRIVATE_KEY', 'KKIAPAY_PRIVATE_KEY'),
+      // Bac à sable par défaut hors production ; en production il faut le demander explicitement.
+      sandbox: bool(pick(env, 'NUXT_PUBLIC_KKIAPAY_SANDBOX', 'KKIAPAY_SANDBOX'), !isProduction),
+    },
+    trustProxyHops: Math.max(0, Number.parseInt(pick(env, 'NUXT_TRUST_PROXY_HOPS', 'TRUST_PROXY_HOPS') || '0', 10) || 0),
+  }
+}
+
+let cached: AppConfig | null = null
+
+export function getConfig(): AppConfig {
+  if (!cached) cached = loadConfig()
+  return cached
+}
+
+/** Pour les tests uniquement. */
+export function resetConfigCache(): void {
+  cached = null
+}
+
+/** Valeurs par défaut publiées dans le dépôt : interdites en production. */
+const KNOWN_DEFAULT_SECRETS = [
+  'change-this-in-production',
+  'capali_password',
+  'capali_minio_password',
+  'capali_mongo_password',
+  'whsec_placeholder',
+  'sk_test_placeholder',
+]
+
+/**
+ * Liste les problèmes bloquants de configuration pour la production.
+ * Retourne un tableau vide si tout est correct.
+ */
+export function validateProductionConfig(config: AppConfig): string[] {
+  const problems: string[] = []
+  const required: Array<[string, string]> = [
+    ['NUXT_PUBLIC_APP_URL', config.appUrl],
+    ['NUXT_APP_SECRET', config.appSecret],
+    ['NUXT_DATABASE_URL', config.databaseUrl],
+    ['NUXT_REDIS_URL', config.redisUrl],
+    ['NUXT_MONGODB_URI', config.mongodbUri],
+    ['NUXT_RESEND_API_KEY', config.email.resendApiKey],
+    ['NUXT_EMAIL_FROM', config.email.from],
+    ['NUXT_S3_ENDPOINT', config.s3.endpoint],
+    ['NUXT_S3_ACCESS_KEY', config.s3.accessKey],
+    ['NUXT_S3_SECRET_KEY', config.s3.secretKey],
+  ]
+  for (const [name, value] of required) {
+    if (!value) problems.push(`${name} est obligatoire.`)
+  }
+
+  if (config.appUrl && !config.appUrl.startsWith('https://')) {
+    problems.push('NUXT_PUBLIC_APP_URL doit être en https:// en production.')
+  }
+  if (config.appSecret && config.appSecret.length < 32) {
+    problems.push('NUXT_APP_SECRET doit contenir au moins 32 caractères (openssl rand -hex 32).')
+  }
+  if (config.stripe.secretKey && !config.stripe.webhookSecret.startsWith('whsec_')) {
+    problems.push('NUXT_STRIPE_WEBHOOK_SECRET (whsec_…) est obligatoire quand Stripe est activé.')
+  }
+  const kkiapayKeys = [config.kkiapay.publicKey, config.kkiapay.secretKey, config.kkiapay.privateKey]
+  if (kkiapayKeys.some(Boolean) && !kkiapayKeys.every(Boolean)) {
+    problems.push('Kkiapay : NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY, NUXT_KKIAPAY_SECRET_KEY et NUXT_KKIAPAY_PRIVATE_KEY vont ensemble.')
+  }
+
+  const secrets = [
+    config.appSecret, config.databaseUrl, config.redisUrl, config.mongodbUri,
+    config.s3.accessKey, config.s3.secretKey, config.stripe.webhookSecret,
+  ].join(' ')
+  for (const value of KNOWN_DEFAULT_SECRETS) {
+    if (secrets.includes(value)) problems.push(`Une variable contient la valeur par défaut publique « ${value} ».`)
+  }
+  if (config.redisUrl && !/^rediss?:\/\/[^@]*:[^@]+@/.test(config.redisUrl)) {
+    problems.push('NUXT_REDIS_URL doit inclure un mot de passe (redis://:motdepasse@hote:6379).')
+  }
+
+  return problems
+}
+
+export function isStripeEnabled(): boolean {
+  return Boolean(getConfig().stripe.secretKey)
+}
+
+export function isKkiapayEnabled(): boolean {
+  const { publicKey, secretKey, privateKey } = getConfig().kkiapay
+  return Boolean(publicKey && secretKey && privateKey)
+}
