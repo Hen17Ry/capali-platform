@@ -6,8 +6,10 @@ import { emailService } from './email'
 import { httpError } from './http'
 import { logger } from './logger'
 
-/** Cahier des charges §4.2. */
-export const MENTORSHIP_REQUEST_TTL_DAYS = 5
+export { addBusinessDays } from './dates'
+
+/** Cahier des charges §4.2 : le mentor a 5 jours ouvrés pour répondre, sinon la demande est annulée. */
+export const MENTORSHIP_REQUEST_BUSINESS_DAYS = 5
 export const MENTORSHIP_MESSAGE_MIN_LENGTH = 100
 export const MAX_ACTIVE_MENTORS_PER_MENTEE = 2
 

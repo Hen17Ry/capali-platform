@@ -5,7 +5,7 @@
         <NuxtLink to="/dashboard/messages" class="back-link">← Retour</NuxtLink>
         <div class="header-info">
           <h2>Conversation</h2>
-          <button v-if="user?.status === 'mentor' && !isClosed" class="btn btn--warm btn--sm" @click="closeMentorship">Mettre fin à la relation</button>
+          <button v-if="!isClosed" type="button" class="btn btn--warm btn--sm" @click="openCloseModal">Mettre fin à la relation</button>
           <span v-if="isClosed" class="badge badge--closed">Relation terminée</span>
         </div>
       </header>
@@ -47,9 +47,25 @@
         <div v-if="isUploading" class="uploading-indicator">Envoi de l'image en cours...</div>
       </div>
       <div v-else class="closed-notice">
-        Cette conversation est fermée. Vous ne pouvez plus envoyer de messages.
+        Cette relation est terminée : la conversation reste lisible mais vous ne pouvez plus envoyer de messages.
+        <span v-if="closeReasonShown" class="closed-notice__reason">Motif : {{ closeReasonShown }}</span>
       </div>
     </div>
+
+    <UiBaseModal v-model="showCloseModal" title="Mettre fin à la relation de mentorat ?">
+      <form id="close-mentorship-form" @submit.prevent="closeMentorship">
+        <p class="close-text">La conversation sera fermée pour vous deux et l'autre membre sera prévenu par email. Cette action est définitive.</p>
+        <label class="close-label" for="close-reason">Motif (facultatif, transmis à l'autre membre)</label>
+        <textarea id="close-reason" v-model="closeReason" class="form-input close-reason" rows="3" maxlength="1000" placeholder="Ex : objectifs atteints, merci pour ces échanges !" />
+        <p v-if="closeError" class="close-error" role="alert">{{ closeError }}</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn--outline" @click="showCloseModal = false">Annuler</button>
+        <button type="submit" form="close-mentorship-form" class="btn btn--warm" :disabled="isClosing">
+          {{ isClosing ? 'Clôture…' : 'Mettre fin à la relation' }}
+        </button>
+      </template>
+    </UiBaseModal>
   </div>
 </template>
 
@@ -62,7 +78,8 @@ const { lastMessage, resetUnreadCount } = useWebsocket()
 
 const { data, pending, error: fetchError, refresh } = useFetch<any>(`/api/messages/${mentorshipId}`)
 const messages = computed(() => data.value?.data || [])
-const isClosed = computed(() => fetchError.value?.statusCode === 403 && (fetchError.value?.data as any)?.message?.includes('terminée'))
+const isClosed = computed(() => data.value?.mentorship?.status === 'closed' || fetchError.value?.statusCode === 403)
+const closeReasonShown = computed<string | null>(() => data.value?.mentorship?.closeReason ?? null)
 
 const newMessage = ref('')
 const isSending = ref(false)
@@ -146,18 +163,41 @@ async function uploadImage(event: Event) {
   }
 }
 
+const showCloseModal = ref(false)
+const closeReason = ref('')
+const closeError = ref('')
+const isClosing = ref(false)
+
+function openCloseModal() {
+  closeReason.value = ''
+  closeError.value = ''
+  showCloseModal.value = true
+}
+
 async function closeMentorship() {
-  if (!confirm('Voulez-vous vraiment clore cette relation ? Cette action est irréversible et fermera la discussion.')) return
+  isClosing.value = true
+  closeError.value = ''
   try {
-    await $fetch<any>(`/api/messages/${mentorshipId}/close`, { method: 'POST' })
+    await $fetch(`/api/messages/${mentorshipId}/close`, { method: 'POST', body: { reason: closeReason.value.trim() || undefined } })
+    showCloseModal.value = false
     refresh()
-  } catch {
-    alert('Erreur lors de la fermeture de la relation.')
+  }
+  catch (err) {
+    closeError.value = apiErrorMessage(err, 'La relation n\'a pas pu être clôturée.')
+  }
+  finally {
+    isClosing.value = false
   }
 }
 </script>
 
 <style scoped>
+.close-text { font-size: var(--text-sm); color: var(--neutral-700); line-height: 1.5; margin-bottom: var(--space-4); }
+.close-label { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--neutral-800); margin-bottom: var(--space-2); }
+.close-reason { width: 100%; resize: vertical; padding: var(--space-3); font: inherit; font-size: var(--text-sm); border: 1px solid var(--neutral-300); border-radius: var(--radius-md); }
+.close-reason:focus { outline: none; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27, 107, 58, 0.15); }
+.closed-notice__reason { display: block; margin-top: var(--space-1); font-style: italic; }
+.close-error { margin-top: var(--space-3); color: var(--red-600); font-size: var(--text-sm); font-weight: 600; }
 .chat-page { padding-top: var(--space-8); padding-bottom: var(--space-8); height: calc(100vh - 80px); display: flex; flex-direction: column; }
 .chat-container { display: flex; flex-direction: column; background: white; border-radius: var(--radius-xl); border: 1px solid var(--neutral-200); height: 100%; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); max-width: 900px; margin: 0 auto; width: 100%; }
 

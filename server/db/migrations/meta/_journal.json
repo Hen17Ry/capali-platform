@@ -127,6 +127,13 @@
       "when": 1796291519153,
       "tag": "0017_grandfather_verified_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796298537965,
+      "tag": "0018_mentorship_closure",
+      "breakpoints": true
     }
   ]
 }

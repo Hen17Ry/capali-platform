@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { mentorshipRequests, users } from '~~/server/db/schema'
 import { requireUser } from '~~/server/utils/auth'
@@ -10,25 +10,30 @@ import { notifyUser } from '~~/server/utils/realtime'
 
 const bodySchema = z.object({ reason: z.string().trim().max(1000).optional() }).default({})
 
+/** Clôture d'une relation de mentorat par le mentor, le mentoré ou un administrateur, avec un motif facultatif. */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const { id } = validateParams(event, idParamSchema)
   const { reason } = await validateBody(event, bodySchema)
 
-  const { mentorship } = await getMentorshipForParticipant(id, user, { allowAdmin: true })
-  if (mentorship.mentorId !== user.id && !user.isAdmin) {
-    throw httpError(403, 'Seul le mentor peut clore cette relation.', 'FORBIDDEN')
-  }
+  const { mentorship, isParticipant } = await getMentorshipForParticipant(id, user, { allowAdmin: true })
 
+  const now = new Date()
   const [closed] = await db.update(mentorshipRequests)
-    .set({ status: 'closed', mentorNote: reason || mentorship.mentorNote, updatedAt: new Date() })
+    .set({ status: 'closed', closedAt: now, closedBy: user.id, closeReason: reason || null, updatedAt: now })
     .where(and(eq(mentorshipRequests.id, id), eq(mentorshipRequests.status, 'accepted')))
     .returning({ id: mentorshipRequests.id })
   if (!closed) throw httpError(409, 'Cette relation n\'est pas active.', 'CONFLICT')
 
-  const [mentee] = await db.select({ email: users.email }).from(users).where(eq(users.id, mentorship.menteeId)).limit(1)
-  if (mentee) void emailService.sendMentorshipClosed(mentee.email, user.name, reason)
-  void notifyUser(mentorship.menteeId, { type: 'conversation_closed', data: { mentorshipId: id } })
+  // Les autres participants sont prévenus (les deux membres si c'est un administrateur qui clôture).
+  const recipients = [mentorship.menteeId, mentorship.mentorId].filter(participantId => participantId !== user.id)
+  const people = await db.select({ id: users.id, email: users.email, deletedAt: users.deletedAt })
+    .from(users).where(inArray(users.id, recipients))
+  const closedByName = isParticipant ? user.name : 'L\'équipe CAP ALI'
+  for (const person of people) {
+    if (!person.deletedAt) void emailService.sendMentorshipClosed(person.email, closedByName, reason)
+    void notifyUser(person.id, { type: 'conversation_closed', data: { mentorshipId: id } })
+  }
 
   return { success: true, message: 'Relation terminée et conversation fermée.' }
 })

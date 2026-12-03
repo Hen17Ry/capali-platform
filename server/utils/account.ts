@@ -91,9 +91,10 @@ export async function deleteUserAccount(userId: string): Promise<void> {
 
     // Mentorat : les demandes en cours sont annulées, les relations actives clôturées, les textes du membre effacés.
     const involved = or(eq(mentorshipRequests.menteeId, user.id), eq(mentorshipRequests.mentorId, user.id))
+    await tx.update(mentorshipRequests).set({ closeReason: null }).where(eq(mentorshipRequests.closedBy, user.id))
     await tx.update(mentorshipRequests).set({ status: 'cancelled', updatedAt: now })
       .where(and(involved, eq(mentorshipRequests.status, 'pending')))
-    await tx.update(mentorshipRequests).set({ status: 'closed', updatedAt: now })
+    await tx.update(mentorshipRequests).set({ status: 'closed', closedAt: now, closedBy: user.id, closeReason: 'Compte supprimé.', updatedAt: now })
       .where(and(involved, eq(mentorshipRequests.status, 'accepted')))
     await tx.update(mentorshipRequests).set({ message: DELETED_TEXT })
       .where(eq(mentorshipRequests.menteeId, user.id))
@@ -156,6 +157,8 @@ export async function exportUserData(userId: string) {
       status: mentorshipRequests.status,
       message: mentorshipRequests.message,
       mentorNote: mentorshipRequests.mentorNote,
+      closedAt: mentorshipRequests.closedAt,
+      closeReason: mentorshipRequests.closeReason,
       createdAt: mentorshipRequests.createdAt,
       updatedAt: mentorshipRequests.updatedAt,
     }).from(mentorshipRequests)

@@ -21,6 +21,13 @@
       >
         Mes mentorés actifs ({{ acceptedRequests.length }})
       </button>
+      <button
+        class="tab-btn"
+        :class="{ active: currentTab === 'history' }"
+        @click="currentTab = 'history'"
+      >
+        Historique ({{ historyRequests.length }})
+      </button>
     </div>
 
     <div v-if="pending" class="loading-state">Chargement...</div>
@@ -50,7 +57,10 @@
           </div>
           
           <div class="card-body">
-            <p class="section-label">Projet / Villes ciblées :</p>
+            <p class="section-label">Message de motivation :</p>
+            <p class="text-content request-message">{{ req.message }}</p>
+
+            <p class="section-label mt-3">Projet / Villes ciblées :</p>
             <p class="text-content">
               Arrivée prévue : {{ req.studentProfile?.arrivalDate }} <br >
               <span v-if="req.studentProfile?.targetedCities?.length">
@@ -91,7 +101,33 @@
           </div>
           <div class="card-footer" style="justify-content: flex-start;">
             <button class="btn btn--outline btn--sm" @click="viewDetails(req)">Consulter le profil</button>
-            <!-- Add messaging/contact link here later -->
+            <NuxtLink :to="`/dashboard/messages/${req.id}`" class="btn btn--primary btn--sm">Ouvrir la conversation</NuxtLink>
+          </div>
+        </div>
+      </template>
+
+      <template v-if="currentTab === 'history'">
+        <div v-if="historyRequests.length === 0" class="empty-state">
+          Aucune relation terminée, demande refusée ou expirée pour le moment.
+        </div>
+        <div v-for="req in historyRequests" v-else :key="req.id" class="request-card">
+          <div class="card-header">
+            <div class="user-info">
+              <img v-if="req.mentee.avatarUrl" :src="req.mentee.avatarUrl" class="avatar" alt="" >
+              <div v-else class="avatar-placeholder">{{ req.mentee.name[0] }}</div>
+              <div>
+                <h3 class="mentee-name">{{ req.mentee.name }}</h3>
+                <span class="badge" :class="`badge--${req.status}`">{{ historyLabels[req.status] }}</span>
+              </div>
+            </div>
+            <div class="request-date">{{ formatDate(req.closedAt || req.createdAt) }}</div>
+          </div>
+          <div v-if="req.closeReason" class="card-body">
+            <p class="section-label">Motif de clôture :</p>
+            <p class="text-content">{{ req.closeReason }}</p>
+          </div>
+          <div v-if="req.status === 'closed'" class="card-footer" style="justify-content: flex-start;">
+            <NuxtLink :to="`/dashboard/messages/${req.id}`" class="btn btn--outline btn--sm">Relire la conversation</NuxtLink>
           </div>
         </div>
       </template>
@@ -146,6 +182,12 @@ const requests = computed(() => response.value?.data || [])
 
 const pendingRequests = computed(() => requests.value.filter(r => r.status === 'pending'))
 const acceptedRequests = computed(() => requests.value.filter(r => r.status === 'accepted'))
+const historyRequests = computed(() => requests.value.filter(r => ['closed', 'refused', 'cancelled'].includes(r.status)))
+const historyLabels: Record<string, string> = { closed: 'Relation terminée', refused: 'Demande refusée', cancelled: 'Annulée ou expirée' }
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+}
 
 const selectedReq = ref<any>(null)
 const showDetailsModal = ref(false)
@@ -218,6 +260,7 @@ async function refuseRequest() {
   gap: var(--space-4);
   border-bottom: 1px solid var(--neutral-200);
   margin-bottom: var(--space-6);
+  overflow-x: auto;
 }
 
 .tab-btn {
@@ -231,6 +274,7 @@ async function refuseRequest() {
   cursor: pointer;
   transition: all 0.2s;
   margin-bottom: -1px;
+  white-space: nowrap;
 }
 
 .tab-btn:hover {
@@ -403,7 +447,7 @@ async function refuseRequest() {
   background: #dc2626;
 }
 
-.badge--success {
+.badge--success, .badge--closed, .badge--refused, .badge--cancelled {
   background: #dcfce7;
   color: #166534;
   font-size: 12px;
@@ -411,4 +455,8 @@ async function refuseRequest() {
   border-radius: var(--radius-full);
   font-weight: 600;
 }
+.badge--closed { background: var(--neutral-100); color: var(--neutral-700); }
+.badge--refused { background: var(--red-50); color: var(--red-700); }
+.badge--cancelled { background: var(--gold-50); color: var(--gold-800); }
+.request-message { white-space: pre-line; }
 </style>

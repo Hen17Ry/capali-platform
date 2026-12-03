@@ -9,7 +9,10 @@ export default defineEventHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
   // Les administrateurs peuvent consulter une conversation (modération), sans la marquer comme lue.
   const { mentorship, isParticipant } = await getMentorshipForParticipant(id, user, { allowAdmin: true })
-  if (isParticipant && mentorship.status !== 'accepted') throw httpError(403, 'Cette conversation est terminée.', 'FORBIDDEN')
+  // Relation active : lecture et écriture ; relation clôturée : historique en lecture seule ; sinon, pas de conversation.
+  if (isParticipant && mentorship.status !== 'accepted' && mentorship.status !== 'closed') {
+    throw httpError(403, 'Cette conversation n\'est pas ouverte.', 'FORBIDDEN')
+  }
 
   await requireMongo()
   const messages = await Message.find({ mentorshipId: id }).sort({ createdAt: -1 }).limit(500).lean()
@@ -18,5 +21,8 @@ export default defineEventHandler(async (event) => {
   if (isParticipant) {
     await Message.updateMany({ mentorshipId: id, senderId: { $ne: user.id }, isRead: false }, { $set: { isRead: true } })
   }
-  return { data: messages }
+  return {
+    data: messages,
+    mentorship: { status: mentorship.status, closedAt: mentorship.closedAt, closeReason: mentorship.closeReason },
+  }
 })

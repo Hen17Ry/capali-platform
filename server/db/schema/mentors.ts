@@ -44,6 +44,10 @@ export const mentorshipRequests = pgTable('mentorship_requests', {
   message: text('message').notNull(),
   mentorNote: text('mentor_note'),
   expiresAt: timestamp('expires_at').notNull(),
+  /** Clôture d'une relation acceptée, par le mentor, le mentoré ou un administrateur (cahier des charges §4.2). */
+  closedAt: timestamp('closed_at'),
+  closedBy: uuid('closed_by').references(() => users.id, { onDelete: 'set null' }),
+  closeReason: text('close_reason'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })

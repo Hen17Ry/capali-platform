@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
       message: mentorshipRequests.message,
       createdAt: mentorshipRequests.createdAt,
       expiresAt: mentorshipRequests.expiresAt,
+      closedAt: mentorshipRequests.closedAt,
+      closeReason: mentorshipRequests.closeReason,
       mentee: {
         id: users.id,
         name: users.name,

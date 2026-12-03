@@ -11,7 +11,8 @@ import {
   lockKey,
   MAX_ACTIVE_MENTORS_PER_MENTEE,
   MENTORSHIP_MESSAGE_MIN_LENGTH,
-  MENTORSHIP_REQUEST_TTL_DAYS,
+  MENTORSHIP_REQUEST_BUSINESS_DAYS,
+  addBusinessDays,
 } from '~~/server/utils/mentorship'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
 
@@ -59,7 +60,7 @@ export default defineEventHandler(async (event) => {
       menteeId: user.id,
       mentorId,
       message,
-      expiresAt: new Date(Date.now() + MENTORSHIP_REQUEST_TTL_DAYS * 24 * 60 * 60 * 1000),
+      expiresAt: addBusinessDays(new Date(), MENTORSHIP_REQUEST_BUSINESS_DAYS),
     })
     return mentorRow
   })

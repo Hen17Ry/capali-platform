@@ -24,6 +24,10 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           Mon Profil
         </NuxtLink>
+        <NuxtLink v-if="user?.status !== 'mentor'" to="/dashboard/requests" class="nav-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7z" /></svg>
+          Mes demandes
+        </NuxtLink>
         <!-- Mentors specific links -->
         <template v-if="user?.status === 'mentor'">
           <NuxtLink to="/dashboard/mentorship" class="nav-item">
