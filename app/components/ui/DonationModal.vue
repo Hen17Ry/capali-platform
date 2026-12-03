@@ -154,70 +154,43 @@ async function submitDonation() {
 }
 
 async function submitStripe() {
+  isLoading.value = true
   try {
-    isLoading.value = true
-    const { data, error } = await useFetch<{ url: string }>('/api/donate/stripe', {
-      method: 'POST',
-      body: form
-    })
-
-    if (error.value || !data.value?.url) {
-      alert("Une erreur est survenue lors de l'initialisation du paiement.")
-      isLoading.value = false
-      return
-    }
-
-    // Redirect to Stripe Checkout
-    window.location.href = data.value.url
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.error(err)
-    alert("Une erreur est survenue.")
+    const res = await $fetch<{ url: string | null }>('/api/donate/stripe', { method: 'POST', body: form })
+    if (!res.url) throw new Error('Session de paiement indisponible.')
+    window.location.href = res.url
+  }
+  catch (err: any) {
+    alert(err?.data?.message || 'Une erreur est survenue lors de l\'initialisation du paiement.')
     isLoading.value = false
   }
 }
 
+const { openWidget } = useKkiapay()
+
 async function submitKkiapay() {
+  isLoading.value = true
   try {
-    isLoading.value = true
-    
-    // Convert amount from EUR to XOF for Kkiapay (1 EUR ≈ 655.957 XOF)
-    // We round to the nearest whole number since Kkiapay expects integers
-    const amountXOF = Math.round(form.amount * 655.957)
-
-    // First create a pending record in our DB
-    const { data, error } = await useFetch<{ id: string }>('/api/donate/kkiapay', {
+    // Le serveur enregistre le don en attente et calcule le montant en XOF.
+    const res = await $fetch<{ id: string, amountXof: number, publicKey: string, sandbox: boolean }>('/api/donate/kkiapay', {
       method: 'POST',
-      body: { ...form, amountXOF }
+      body: form,
     })
-
-    if (error.value || !data.value?.id) {
-      alert("Erreur d'initialisation du paiement.")
-      isLoading.value = false
-      return
-    }
-
-    const config = useRuntimeConfig()
-    
-    // Call Kkiapay widget function loaded via CDN
-    window.openKkiapayWidget({
-      amount: amountXOF,
-      key: config.public.kkiapayPublicKey || 'sandbox_key',
-      sandbox: true,
+    await openWidget({
+      amount: res.amountXof,
+      key: res.publicKey,
+      sandbox: res.sandbox,
       email: form.email,
-      phone: "", // Let the user input it in the widget
       name: `${form.firstName} ${form.lastName}`,
-      data: data.value.id, // We pass our donation ID
-      theme: "#1B6B3A", // Cap Ali Green
-      callback: `${window.location.origin}/donate/success?method=kkiapay&donation_id=${data.value.id}`
+      data: res.id,
+      callback: `${window.location.origin}/donate/success?method=kkiapay&donation_id=${res.id}`,
     })
-
-    isLoading.value = false
-    close() // Close our modal so Kkiapay modal shows clearly
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.error(err)
-    alert("Erreur avec Kkiapay.")
+    close()
+  }
+  catch (err: any) {
+    alert(err?.data?.message || err?.message || 'Erreur avec le paiement Mobile Money.')
+  }
+  finally {
     isLoading.value = false
   }
 }

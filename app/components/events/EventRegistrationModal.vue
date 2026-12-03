@@ -74,7 +74,7 @@ const props = defineProps<{
 const emit = defineEmits(['update:modelValue', 'success'])
 
 const { user } = useAuth()
-const config = useRuntimeConfig()
+const { openWidget } = useKkiapay()
 
 const form = reactive({
   name: user.value?.name || '',
@@ -120,7 +120,7 @@ async function submitForm() {
       } else if (res.provider === 'kkiapay') {
         attendeeIdRef.value = res.attendeeId
         paymentPending.value = true
-        initKkiapay(res.amountEur, res.attendeeId)
+        await openKkiapay(res)
       }
     }
   } catch (err: any) {
@@ -130,44 +130,19 @@ async function submitForm() {
   }
 }
 
-// Fonction pour initialiser Kkiapay dynamiquement
-function initKkiapay(amountEur: number, attendeeId: string) {
-  // Charger le script si pas encore fait
-  if (!window.openKkiapayWidget) {
-    const script = document.createElement('script')
-    script.src = 'https://cdn.kkiapay.me/k.js'
-    script.onload = () => openKkiapay(amountEur, attendeeId)
-    document.body.appendChild(script)
-  } else {
-    openKkiapay(amountEur, attendeeId)
-  }
-}
-
-function openKkiapay(amountEur: number, attendeeId: string) {
-  const amountXof = Math.round(amountEur * 655.957)
-  
-  const baseUrl = window.location.origin
-  
-  window.openKkiapayWidget({
-    amount: amountXof,
-    key: config.public.kkiapayPublicKey || 'sandbox_key',
-    sandbox: true,
+// Paiement Mobile Money : paramètres (montant XOF, clé, bac à sable) fournis par le serveur.
+async function openKkiapay(res: { attendeeId: string, amountXof: number, publicKey: string, sandbox: boolean }) {
+  await openWidget({
+    amount: res.amountXof,
+    key: res.publicKey,
+    sandbox: res.sandbox,
     email: form.email,
     phone: form.phone,
     name: form.name,
-    data: attendeeId,
-    theme: "#1b6b3a",
-    callback: `${baseUrl}/events/${props.event.id}?payment=kkiapay_success&attendeeId=${attendeeId}`
+    data: res.attendeeId,
+    callback: `${window.location.origin}/events/${props.event.id}?payment=kkiapay_success&attendeeId=${res.attendeeId}`,
   })
-  
   close()
-}
-
-// Declaration pour typescript
-declare global {
-  interface Window {
-    openKkiapayWidget?: any
-  }
 }
 </script>
 

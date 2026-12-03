@@ -1,41 +1,19 @@
 import { db } from '~~/server/db'
 import { donations } from '~~/server/db/schema'
+import { httpError, validateBody } from '~~/server/utils/http'
+import { donationRequestSchema, eurToXof, kkiapayWidgetConfig } from '~~/server/utils/payments'
+import { checkRateLimit } from '~~/server/utils/rateLimit'
 
+/** Crée un don en attente et renvoie les paramètres du widget Kkiapay (montant XOF calculé côté serveur). */
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  
-  const { firstName, lastName, email, amount, amountXOF } = body
+  await checkRateLimit(event, 'donate', { windowSeconds: 600, maxRequests: 10 })
+  const input = await validateBody(event, donationRequestSchema)
+  const widget = kkiapayWidgetConfig()
 
-  if (!firstName || !lastName || !email || !amount || amount <= 0 || !amountXOF) {
-    throw createError({
-      statusCode: 400,
-      message: 'Paramètres invalides.'
-    })
-  }
+  const [donation] = await db.insert(donations)
+    .values({ ...input, method: 'kkiapay', status: 'pending' })
+    .returning({ id: donations.id })
+  if (!donation) throw httpError(500, 'Impossible d\'enregistrer le don.')
 
-  try {
-    // Enregistrer le don en statut "pending" dans la base de données
-    const [newDonation] = await db.insert(donations).values({
-      firstName,
-      lastName,
-      email,
-      amount,
-      method: 'kkiapay',
-      status: 'pending'
-    }).returning()
-
-    if (!newDonation) {
-      throw createError({ statusCode: 500, message: "Erreur lors de l'enregistrement en base" })
-    }
-
-    // Retourner l'ID pour le widget Kkiapay (passé dans "data" ou "custom_data")
-    return { id: newDonation.id }
-  } catch (error: any) {
-    // eslint-disable-next-line no-console
-    console.error('Erreur DB Kkiapay:', error)
-    throw createError({
-      statusCode: 500,
-      message: 'Erreur lors de la préparation du paiement Kkiapay'
-    })
-  }
+  return { id: donation.id, amountXof: eurToXof(input.amount), ...widget }
 })

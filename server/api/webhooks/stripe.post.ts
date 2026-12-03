@@ -1,62 +1,71 @@
-import Stripe from 'stripe'
-import { db } from '~~/server/db'
-import { donations } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
+import type Stripe from 'stripe'
+import { getHeader, isError, readRawBody } from 'h3'
+import { getConfig } from '~~/server/utils/config'
+import { httpError } from '~~/server/utils/http'
+import { logger } from '~~/server/utils/logger'
+import {
+  confirmStripeDonation,
+  confirmStripeTicket,
+  failStripeDonation,
+  failStripeTicket,
+  getStripe,
+} from '~~/server/utils/payments'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder', {
-  apiVersion: '2023-10-16' as any,
-})
-
-// Webhook endpoint to receive events from Stripe
-export default defineEventHandler(async (event) => {
-  const body = await readRawBody(event)
-  const signature = getHeader(event, 'stripe-signature')
-
-  if (!body || !signature) {
-    throw createError({ statusCode: 400, message: 'Missing body or signature' })
+async function handlePaidSession(session: Stripe.Checkout.Session) {
+  try {
+    if (session.metadata?.type === 'donation') await confirmStripeDonation(session)
+    else if (session.metadata?.type === 'event_registration') await confirmStripeTicket(session)
+    else logger.warn('stripe.webhook_unknown_session', { sessionId: session.id })
   }
+  catch (error) {
+    // Incohérence métier (montant, liaison…) : Stripe ne doit pas réessayer, un humain doit regarder.
+    if (isError(error) && error.statusCode < 500) {
+      logger.error('payment.reconciliation_needed', { error, sessionId: session.id, type: session.metadata?.type })
+      return
+    }
+    throw error // Erreur technique (base indisponible…) : Stripe réessaiera.
+  }
+}
+
+async function handleFailedSession(session: Stripe.Checkout.Session) {
+  if (session.metadata?.type === 'donation') await failStripeDonation(session)
+  else if (session.metadata?.type === 'event_registration') await failStripeTicket(session)
+}
+
+/** Webhook Stripe : refusé tant que le secret de signature n'est pas configuré. */
+export default defineEventHandler(async (event) => {
+  const { webhookSecret } = getConfig().stripe
+  if (!webhookSecret) {
+    logger.error('stripe.webhook_secret_missing')
+    throw httpError(503, 'Webhook non configuré.', 'SERVICE_UNAVAILABLE')
+  }
+
+  const signature = getHeader(event, 'stripe-signature')
+  const payload = await readRawBody(event, false)
+  if (!payload || !signature) throw httpError(400, 'Signature manquante.')
 
   let stripeEvent: Stripe.Event
-
   try {
-    stripeEvent = stripe.webhooks.constructEvent(
-      body,
-      signature,
-      process.env.STRIPE_WEBHOOK_SECRET || 'whsec_placeholder'
-    )
-  } catch (err: any) {
-    // eslint-disable-next-line no-console
-    console.error('Webhook signature verification failed.', err.message)
-    throw createError({ statusCode: 400, message: `Webhook Error: ${err.message}` })
+    stripeEvent = getStripe().webhooks.constructEvent(payload, signature, webhookSecret)
+  }
+  catch {
+    throw httpError(400, 'Signature invalide.')
   }
 
-  // Handle the event
   switch (stripeEvent.type) {
-    case 'checkout.session.completed': {
-      const session = stripeEvent.data.object as Stripe.Checkout.Session
-      
-      const donationId = session.client_reference_id
-      
-      if (donationId) {
-        // Update the donation status to completed
-        await db.update(donations)
-          .set({ 
-            status: 'completed',
-            updatedAt: new Date()
-          })
-          .where(eq(donations.id, donationId))
-          
-        // eslint-disable-next-line no-console
-        console.log(`Donation ${donationId} marked as completed.`)
-      }
+    case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded': {
+      const session = stripeEvent.data.object
+      if (session.payment_status === 'paid') await handlePaidSession(session)
       break
     }
-    // Handle other events as needed
+    case 'checkout.session.expired':
+    case 'checkout.session.async_payment_failed':
+      await handleFailedSession(stripeEvent.data.object)
+      break
     default:
-      // eslint-disable-next-line no-console
-      console.log(`Unhandled event type ${stripeEvent.type}`)
+      break
   }
 
-  // Return a 200 response to acknowledge receipt of the event
   return { received: true }
 })
