@@ -75,7 +75,9 @@
           <div v-if="resource.videoId" class="video-wrapper">
             <iframe :src="`https://www.youtube.com/embed/${resource.videoId}`" allowfullscreen/>
           </div>
-          <div v-if="resource.content" class="content-text">{{ resource.content }}</div>
+          <!-- HTML de l'éditeur, assaini par le serveur (DOMPurify) à l'enregistrement et à la lecture. -->
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <div v-if="resource.content" class="content-text" v-html="resource.content" />
         </div>
       </article>
     </div>
@@ -385,7 +387,17 @@ useHead(() => {
 
 .video-wrapper { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; margin-bottom: var(--space-8); border-radius: var(--radius-2xl); background: var(--neutral-900); }
 .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
-.content-text { white-space: pre-line; }
+.content-text { overflow-wrap: anywhere; }
+.content-text :deep(h2) { font-size: var(--text-2xl); margin: var(--space-8) 0 var(--space-3); line-height: 1.3; }
+.content-text :deep(h3) { font-size: var(--text-xl); margin: var(--space-6) 0 var(--space-2); line-height: 1.35; }
+.content-text :deep(p) { margin: 0 0 var(--space-4); }
+.content-text :deep(ul), .content-text :deep(ol) { margin: 0 0 var(--space-4); padding-left: 1.5rem; }
+.content-text :deep(li) { margin-bottom: var(--space-1); }
+.content-text :deep(a) { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; }
+.content-text :deep(blockquote) { margin: 0 0 var(--space-4); padding-left: var(--space-4); border-left: 3px solid var(--color-primary); color: var(--neutral-600); }
+.content-text :deep(img) { max-width: 100%; height: auto; border-radius: var(--radius-md); margin: var(--space-4) 0; }
+.content-text :deep(pre) { overflow-x: auto; padding: var(--space-4); background: var(--neutral-100); border-radius: var(--radius-md); }
+.content-text :deep(hr) { border: 0; border-top: 1px solid var(--neutral-200); margin: var(--space-8) 0; }
 
 @media (max-width: 1024px) {
   .resource-body-container {
