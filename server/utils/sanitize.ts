@@ -1,4 +1,5 @@
 import DOMPurify from 'isomorphic-dompurify'
+import { looksLikeHtml } from '../../shared/utils/richText'
 
 /**
  * Assainissement du HTML riche saisi dans l'éditeur (ressources, newsletter) : seules les balises
@@ -60,4 +61,10 @@ export function sanitizeRichHtml(html: string | null | undefined): string {
     ALLOW_DATA_ATTR: false,
     ALLOW_UNKNOWN_PROTOCOLS: false,
   })
+}
+
+/** Contenu d'une ressource : HTML assaini, ou texte brut laissé intact (il est affiché comme texte). */
+export function sanitizeResourceContent(content: string | null | undefined): string {
+  if (!content) return ''
+  return looksLikeHtml(content) ? sanitizeRichHtml(content) : content
 }

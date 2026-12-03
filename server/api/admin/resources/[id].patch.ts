@@ -4,7 +4,7 @@ import { resources } from '~~/server/db/schema'
 import { announceNewResource } from '~~/server/utils/alerts'
 import { resourceInputSchema } from '~~/server/utils/content'
 import { httpError, idParamSchema, validatePatchBody, validateParams } from '~~/server/utils/http'
-import { sanitizeRichHtml } from '~~/server/utils/sanitize'
+import { sanitizeResourceContent } from '~~/server/utils/sanitize'
 
 export default defineEventHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const firstPublication = body.isDraft === false && current.isDraft && !current.publishedAt
   const [updated] = await db.update(resources).set({
     ...body,
-    ...(body.content !== undefined ? { content: sanitizeRichHtml(body.content) } : {}),
+    ...(body.content !== undefined ? { content: sanitizeResourceContent(body.content) } : {}),
     ...(body.isDraft === false && current.isDraft ? { publishedAt: current.publishedAt ?? new Date() } : {}),
     updatedAt: new Date(),
   }).where(eq(resources.id, id)).returning()

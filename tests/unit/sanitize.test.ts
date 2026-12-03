@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sanitizeRichHtml } from '~~/server/utils/sanitize'
+import { sanitizeResourceContent, sanitizeRichHtml } from '~~/server/utils/sanitize'
 
 describe('sanitizeRichHtml', () => {
   it('conserve la mise en forme produite par l\'éditeur', () => {
@@ -33,5 +33,21 @@ describe('sanitizeRichHtml', () => {
   it('renvoie une chaîne vide pour une valeur absente', () => {
     expect(sanitizeRichHtml(null)).toBe('')
     expect(sanitizeRichHtml(undefined)).toBe('')
+  })
+})
+
+describe('sanitizeResourceContent', () => {
+  it('laisse le texte brut intact (pas d\'entités HTML qui s\'accumulent à chaque modification)', () => {
+    const text = 'Loyer < 500 € & charges > 50 €\nÉtape 2 : "dossier" complet'
+    expect(sanitizeResourceContent(text)).toBe(text)
+    expect(sanitizeResourceContent(sanitizeResourceContent(text))).toBe(text)
+  })
+
+  it('assainit le contenu HTML', () => {
+    expect(sanitizeResourceContent('<p>Bonjour</p><script>alert(1)</script>')).toBe('<p>Bonjour</p>')
+  })
+
+  it('du balisage non reconnu reste du texte (affiché tel quel, donc inoffensif)', () => {
+    expect(sanitizeResourceContent('<svg onload=alert(1)>')).toBe('<svg onload=alert(1)>')
   })
 })

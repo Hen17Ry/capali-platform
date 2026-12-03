@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { resources, users } from '~~/server/db/schema'
 import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
-import { sanitizeRichHtml } from '~~/server/utils/sanitize'
+import { sanitizeResourceContent } from '~~/server/utils/sanitize'
 
 /** Ressource publiée. Le HTML est assaini à la lecture aussi (contenus créés avant l'assainissement à l'écriture). */
 export default defineEventHandler(async (event) => {
@@ -33,5 +33,5 @@ export default defineEventHandler(async (event) => {
     .limit(1)
 
   if (!resource) throw httpError(404, 'Ressource introuvable.', 'NOT_FOUND')
-  return { data: { ...resource, content: sanitizeRichHtml(resource.content) } }
+  return { data: { ...resource, content: sanitizeResourceContent(resource.content) } }
 })

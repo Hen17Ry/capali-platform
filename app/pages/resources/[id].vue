@@ -75,9 +75,10 @@
           <div v-if="resource.videoId" class="video-wrapper">
             <iframe :src="`https://www.youtube.com/embed/${resource.videoId}`" allowfullscreen/>
           </div>
-          <!-- HTML de l'éditeur, assaini par le serveur (DOMPurify) à l'enregistrement et à la lecture. -->
+          <!-- HTML (ancien éditeur riche, import) assaini par le serveur (DOMPurify) à l'enregistrement et à la lecture. -->
           <!-- eslint-disable-next-line vue/no-v-html -->
-          <div v-if="resource.content" class="content-text" v-html="resource.content" />
+          <div v-if="looksLikeHtml(resource.content)" class="content-text" v-html="resource.content" />
+          <div v-else-if="resource.content" class="content-text content-text--plain">{{ resource.content }}</div>
         </div>
       </article>
     </div>
@@ -388,6 +389,7 @@ useHead(() => {
 .video-wrapper { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; margin-bottom: var(--space-8); border-radius: var(--radius-2xl); background: var(--neutral-900); }
 .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
 .content-text { overflow-wrap: anywhere; }
+.content-text--plain { white-space: pre-line; }
 .content-text :deep(h2) { font-size: var(--text-2xl); margin: var(--space-8) 0 var(--space-3); line-height: 1.3; }
 .content-text :deep(h3) { font-size: var(--text-xl); margin: var(--space-6) 0 var(--space-2); line-height: 1.35; }
 .content-text :deep(p) { margin: 0 0 var(--space-4); }

@@ -3,14 +3,14 @@ import { resources } from '~~/server/db/schema'
 import { announceNewResource } from '~~/server/utils/alerts'
 import { resourceInputSchema } from '~~/server/utils/content'
 import { httpError, validateBody } from '~~/server/utils/http'
-import { sanitizeRichHtml } from '~~/server/utils/sanitize'
+import { sanitizeResourceContent } from '~~/server/utils/sanitize'
 
 export default defineEventHandler(async (event) => {
   const body = await validateBody(event, resourceInputSchema)
 
   const [created] = await db.insert(resources).values({
     ...body,
-    content: sanitizeRichHtml(body.content),
+    content: sanitizeResourceContent(body.content),
     authorId: (event.context.adminUser as { id: string }).id,
     publishedAt: body.isDraft ? null : new Date(),
   }).returning()

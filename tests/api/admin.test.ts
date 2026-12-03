@@ -55,6 +55,15 @@ describe('contenus', () => {
     expect(created.body.data.content).toBe('<p>Étapes</p><a>piège</a>')
   })
 
+  it('garde le texte brut tel quel (caractères spéciaux compris)', async () => {
+    const { client: admin } = await signedInAdmin()
+    const content = 'Budget < 500 € & caution > 1 mois\nDeuxième ligne'
+    const created = await admin.post('/api/admin/resources', { ...resource, title: 'Budget logement', content })
+    expect(created.status).toBe(200)
+    expect(created.body.data.content).toBe(content)
+    expect((await new ApiClient().get(`/api/resources/${created.body.data.id}`)).body.data.content).toBe(content)
+  })
+
   it('une modification partielle ne touche pas aux autres champs', async () => {
     const { client: admin } = await signedInAdmin()
     const { body } = await admin.post('/api/admin/resources', resource)
