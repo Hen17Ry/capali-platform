@@ -1,75 +1,51 @@
+import { and, eq, gte, isNull, sql } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { users, mentorProfiles, mentorshipRequests, resources, events, forumPosts } from '~~/server/db/schema'
-import { eq, sql, isNull, and, gte } from 'drizzle-orm'
+import { events, mentorProfiles, mentorshipRequests, resources, users } from '~~/server/db/schema'
+import { ForumPost } from '~~/server/models/ForumPost'
+import { ForumThread } from '~~/server/models/ForumThread'
+import { logger } from '~~/server/utils/logger'
+import { connectMongo } from '~~/server/utils/mongo'
+
+const count = sql<number>`count(*)::int`
+const first = (rows: Array<{ count: number }>) => rows[0]?.count ?? 0
+
+/** Contenus du forum (MongoDB) en attente de modération. */
+async function flaggedForumContent(): Promise<number> {
+  if (!(await connectMongo())) return 0
+  try {
+    const filter = { 'reports.0': { $exists: true } }
+    const [threads, posts] = await Promise.all([ForumThread.countDocuments(filter), ForumPost.countDocuments(filter)])
+    return threads + posts
+  }
+  catch (error) {
+    logger.warn('stats.forum_unavailable', { error })
+    return 0
+  }
+}
 
 export default defineEventHandler(async () => {
   const now = new Date()
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
 
-  // Helper to safely extract count
-  const getCount = async (query: Promise<{ count: number }[]>) => {
-    const result = await query
-    return result[0]?.count ?? 0
-  }
+  const [totalUsers, newUsersThisMonth, mentorshipStats, pendingMentors, totalResources, upcomingEvents, flaggedPosts] = await Promise.all([
+    db.select({ count }).from(users).where(isNull(users.deletedAt)).then(first),
+    db.select({ count }).from(users).where(and(isNull(users.deletedAt), gte(users.createdAt, startOfMonth))).then(first),
+    db.select({ status: mentorshipRequests.status, count }).from(mentorshipRequests).groupBy(mentorshipRequests.status),
+    db.select({ count }).from(mentorProfiles)
+      .innerJoin(users, eq(users.id, mentorProfiles.userId))
+      .where(and(eq(mentorProfiles.isValidated, false), isNull(users.deletedAt)))
+      .then(first),
+    db.select({ count }).from(resources).where(eq(resources.isDraft, false)).then(first),
+    db.select({ count }).from(events).where(gte(events.eventDate, now)).then(first),
+    flaggedForumContent(),
+  ])
 
-  // Total users (non-deleted)
-  const totalUsers = await getCount(
-    db.select({ count: sql<number>`count(*)::int` }).from(users).where(isNull(users.deletedAt))
-  )
-
-  // New users this month
-  const newUsersThisMonth = await getCount(
-    db.select({ count: sql<number>`count(*)::int` }).from(users).where(and(isNull(users.deletedAt), gte(users.createdAt, startOfMonth)))
-  )
-
-  // Mentorship stats
-  const mentorshipStats = await db
-    .select({
-      status: mentorshipRequests.status,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(mentorshipRequests)
-    .groupBy(mentorshipRequests.status)
-
-  const mentorships = {
-    pending: 0,
-    accepted: 0,
-    refused: 0,
-    cancelled: 0,
-    closed: 0,
-  }
-  for (const row of mentorshipStats) {
-    if (row.status in mentorships) {
-      mentorships[row.status as keyof typeof mentorships] = row.count
-    }
-  }
-
-  // Pending mentor validations
-  const pendingMentors = await getCount(
-    db.select({ count: sql<number>`count(*)::int` }).from(mentorProfiles).where(eq(mentorProfiles.isValidated, false))
-  )
-
-  // Total published resources
-  const totalResources = await getCount(
-    db.select({ count: sql<number>`count(*)::int` }).from(resources).where(eq(resources.isDraft, false))
-  )
-
-  // Upcoming events
-  const upcomingEvents = await getCount(
-    db.select({ count: sql<number>`count(*)::int` }).from(events).where(gte(events.eventDate, now))
-  )
-
-  // Flagged posts
-  const flaggedPosts = await getCount(
-    db.select({ count: sql<number>`count(*)::int` }).from(forumPosts).where(eq(forumPosts.isFlagged, true))
-  )
+  const mentorships = { pending: 0, accepted: 0, refused: 0, cancelled: 0, closed: 0 }
+  for (const row of mentorshipStats) mentorships[row.status] = row.count
 
   return {
     data: {
-      users: {
-        total: totalUsers,
-        newThisMonth: newUsersThisMonth,
-      },
+      users: { total: totalUsers, newThisMonth: newUsersThisMonth },
       mentorships,
       pendingMentors,
       resources: totalResources,

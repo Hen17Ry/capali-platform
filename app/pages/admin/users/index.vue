@@ -37,7 +37,10 @@
               </div>
             </td>
             <td data-label="Email" class="text-muted">{{ user.email }}</td>
-            <td data-label="Statut"><span class="status-badge" :class="`status-badge--${user.status}`">{{ user.status }}</span></td>
+            <td data-label="Statut">
+              <span v-if="user.suspendedAt" class="status-badge status-badge--suspended">Suspendu</span>
+              <span v-else class="status-badge" :class="`status-badge--${user.status}`">{{ user.status }}</span>
+            </td>
             <td data-label="Rôle"><span v-if="user.isAdmin" class="role-badge">Admin</span><span v-else class="text-muted">—</span></td>
             <td data-label="Inscrit le" class="text-muted">{{ formatDate(user.createdAt) }}</td>
             <td data-label="Actions">
@@ -45,7 +48,10 @@
                 <NuxtLink :to="`/admin/users/${user.id}`" class="action-btn" title="Voir">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </NuxtLink>
-                <button class="action-btn action-btn--danger" title="Suspendre" @click="suspendUser(user.id)">
+                <button v-if="user.suspendedAt" class="action-btn" title="Réactiver" aria-label="Réactiver" @click="setSuspended(user.id, false)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                </button>
+                <button v-else class="action-btn action-btn--danger" title="Suspendre" aria-label="Suspendre" @click="setSuspended(user.id, true)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
                 </button>
               </div>
@@ -88,10 +94,15 @@ function debouncedSearch() {
 
 watch(page, () => refresh())
 
-async function suspendUser(id: string) {
-  if (!confirm('Suspendre cet utilisateur ?')) return
-  await $fetch(`/api/admin/users/${id}`, { method: 'PATCH', body: { action: 'suspend' } })
-  refresh()
+async function setSuspended(id: string, suspend: boolean) {
+  if (!confirm(suspend ? 'Suspendre cet utilisateur ? Il sera déconnecté immédiatement.' : 'Réactiver cet utilisateur ?')) return
+  try {
+    await $fetch(`/api/admin/users/${id}`, { method: 'PATCH', body: { action: suspend ? 'suspend' : 'unsuspend' } })
+    refresh()
+  }
+  catch (e: any) {
+    alert(e?.data?.message || 'Action impossible.')
+  }
 }
 
 function formatDate(d: string) {

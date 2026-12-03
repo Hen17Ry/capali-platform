@@ -1,71 +1,96 @@
-import { db } from '~~/server/db'
-import { users, mentorProfiles, studentProfiles } from '~~/server/db/schema'
+import { z } from 'zod'
 import { eq } from 'drizzle-orm'
+import { db } from '~~/server/db'
+import { mentorProfiles, studentProfiles, users } from '~~/server/db/schema'
+import { requireUser } from '~~/server/utils/auth'
+import { httpError, validateBody } from '~~/server/utils/http'
 
-import { getSessionFromEvent } from '~~/server/utils/session'
+const optionalText = (max: number) => z.string().trim().max(max).optional()
+const stringList = (maxItems: number, maxLength = 60) => z.array(z.string().trim().min(1).max(maxLength)).max(maxItems).optional()
+
+const experienceSchema = z.object({
+  title: z.string().trim().max(150),
+  company: z.string().trim().max(150),
+  startDate: z.string().trim().max(20),
+  endDate: z.string().trim().max(20).optional(),
+  current: z.boolean().default(false),
+  description: z.string().trim().max(2000).optional(),
+})
+
+/** Champs modifiables par le membre lui-même ; tout autre champ (isAdmin, status, email…) est ignoré. */
+const profileSchema = z.object({
+  name: z.string().trim().min(2, 'Le nom doit contenir au moins 2 caractères.').max(100).optional(),
+  avatarUrl: z.union([z.literal(''), z.string().regex(/^\/s3\/avatars\/[\w.-]+$/, 'Image de profil invalide.')]).optional(),
+  cityCurrentFr: optionalText(100),
+  notifEmail: z.boolean().optional(),
+  // Mentor
+  currentProfession: optionalText(255),
+  presentation: optionalText(3000),
+  linkedinUrl: z.union([z.literal(''), z.string().trim().url().max(500).regex(/^https:\/\//, 'Lien https requis.')]).optional(),
+  yearsExperience: z.number().int().min(0).max(70).optional(),
+  helpTopics: stringList(20),
+  experiences: z.array(experienceSchema).max(30).optional(),
+  // Étudiant / nouvel arrivant
+  educationLevel: optionalText(100),
+  targetedCities: stringList(20, 100),
+  needsHelp: stringList(20),
+  arrivalDate: optionalText(50),
+  schoolName: optionalText(255),
+})
+
+function definedOnly<T extends Record<string, unknown>>(values: T): Partial<T> {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Partial<T>
+}
 
 export default defineEventHandler(async (event) => {
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Unauthorized' })
-  const userId = session.userId
-  const body = await readBody(event)
+  const user = await requireUser(event)
+  const body = await validateBody(event, profileSchema)
+
+  // Une ancienne valeur d'avatar (antérieure à la validation stricte) peut être renvoyée telle quelle.
+  if (body.avatarUrl === undefined && 'avatarUrl' in body) delete body.avatarUrl
 
   await db.transaction(async (tx) => {
-    // 1. Update basic user info
-    const userUpdates: Record<string, any> = {}
-    if (body.name) userUpdates.name = body.name
-    if (body.avatarUrl !== undefined) userUpdates.avatarUrl = body.avatarUrl
-    if (body.cityCurrentFr !== undefined) userUpdates.cityCurrentFr = body.cityCurrentFr
-
+    const userUpdates = definedOnly({
+      name: body.name,
+      avatarUrl: body.avatarUrl === '' ? null : body.avatarUrl,
+      cityCurrentFr: body.cityCurrentFr,
+      notifEmail: body.notifEmail,
+    })
     if (Object.keys(userUpdates).length > 0) {
-      await tx.update(users).set(userUpdates).where(eq(users.id, userId))
+      await tx.update(users).set(userUpdates).where(eq(users.id, user.id))
     }
 
-    // 2. Update mentor profile if applicable
-    if (session.status === 'mentor') {
-      const mentorUpdates: Record<string, any> = {}
-      
-      if (body.currentProfession !== undefined) mentorUpdates.currentProfession = body.currentProfession
-      if (body.presentation !== undefined) mentorUpdates.presentation = body.presentation
-      if (body.linkedinUrl !== undefined) mentorUpdates.linkedinUrl = body.linkedinUrl
-      if (body.yearsExperience !== undefined) mentorUpdates.yearsExperience = body.yearsExperience
-      if (body.helpTopics !== undefined) mentorUpdates.helpTopics = body.helpTopics
-      if (body.experiences !== undefined) mentorUpdates.experiences = body.experiences
-      
+    if (user.status === 'mentor') {
+      const mentorUpdates = definedOnly({
+        currentProfession: body.currentProfession,
+        presentation: body.presentation,
+        linkedinUrl: body.linkedinUrl === '' ? null : body.linkedinUrl,
+        yearsExperience: body.yearsExperience,
+        helpTopics: body.helpTopics,
+        experiences: body.experiences,
+      })
       if (Object.keys(mentorUpdates).length > 0) {
-        // Upsert mentor profile
-        const [existingMentor] = await tx.select().from(mentorProfiles).where(eq(mentorProfiles.userId, userId))
-        if (existingMentor) {
-          await tx.update(mentorProfiles).set(mentorUpdates).where(eq(mentorProfiles.userId, userId))
-        } else {
-          await tx.insert(mentorProfiles).values({
-            userId,
-            ...mentorUpdates,
-          })
-        }
-      }
-    } else {
-      // Update student profile
-      const studentUpdates: Record<string, any> = {}
-      if (body.educationLevel !== undefined) studentUpdates.educationLevel = body.educationLevel
-      if (body.targetedCities !== undefined) studentUpdates.targetedCities = body.targetedCities
-      if (body.needsHelp !== undefined) studentUpdates.needsHelp = body.needsHelp
-      if (body.arrivalDate !== undefined) studentUpdates.arrivalDate = body.arrivalDate
-      if (body.presentation !== undefined) studentUpdates.presentation = body.presentation
-      if (body.schoolName !== undefined) studentUpdates.schoolName = body.schoolName
-      
-      if (Object.keys(studentUpdates).length > 0) {
-        const [existingStudent] = await tx.select().from(studentProfiles).where(eq(studentProfiles.userId, userId))
-        if (existingStudent) {
-          await tx.update(studentProfiles).set(studentUpdates).where(eq(studentProfiles.userId, userId))
-        } else {
-          await tx.insert(studentProfiles).values({
-            userId,
-            ...studentUpdates,
-          })
-        }
+        await tx.insert(mentorProfiles).values({ userId: user.id, ...mentorUpdates })
+          .onConflictDoUpdate({ target: mentorProfiles.userId, set: mentorUpdates })
       }
     }
+    else {
+      const studentUpdates = definedOnly({
+        educationLevel: body.educationLevel,
+        targetedCities: body.targetedCities,
+        needsHelp: body.needsHelp,
+        arrivalDate: body.arrivalDate,
+        presentation: body.presentation,
+        schoolName: body.schoolName,
+      })
+      if (Object.keys(studentUpdates).length > 0) {
+        await tx.insert(studentProfiles).values({ userId: user.id, ...studentUpdates })
+          .onConflictDoUpdate({ target: studentProfiles.userId, set: studentUpdates })
+      }
+    }
+  }).catch((error) => {
+    if (error?.statusCode) throw error
+    throw httpError(500, 'Impossible d\'enregistrer le profil. Réessayez.')
   })
 
   return { success: true }

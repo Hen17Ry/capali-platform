@@ -1,31 +1,20 @@
+import { eq, getTableColumns } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { users, mentorProfiles } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
+import { mentorProfiles, users } from '~~/server/db/schema'
+import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
+
+// Jamais de hash de mot de passe ni de jeton de réinitialisation dans une réponse.
+const { passwordHash: _hash, resetPasswordToken: _token, resetPasswordExpires: _expires, ...publicUserColumns } = getTableColumns(users)
 
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, statusMessage: 'ID manquant.' })
+  const { id } = validateParams(event, idParamSchema)
 
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, id))
-    .limit(1)
+  const [user] = await db.select(publicUserColumns).from(users).where(eq(users.id, id)).limit(1)
+  if (!user) throw httpError(404, 'Utilisateur introuvable.', 'NOT_FOUND')
 
-  if (!user) {
-    throw createError({ statusCode: 404, statusMessage: 'Utilisateur non trouvé.' })
-  }
+  const [mentorProfile] = user.status === 'mentor'
+    ? await db.select().from(mentorProfiles).where(eq(mentorProfiles.userId, id)).limit(1)
+    : []
 
-  // If user is a mentor, get mentor profile
-  let mentorProfile = null
-  if (user.status === 'mentor') {
-    const [profile] = await db
-      .select()
-      .from(mentorProfiles)
-      .where(eq(mentorProfiles.userId, id))
-      .limit(1)
-    mentorProfile = profile || null
-  }
-
-  return { data: { ...user, mentorProfile } }
+  return { data: { ...user, mentorProfile: mentorProfile ?? null } }
 })

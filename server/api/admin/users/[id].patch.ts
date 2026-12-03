@@ -1,39 +1,42 @@
+import { z } from 'zod'
+import { eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
+import { setUserSuspended } from '~~/server/utils/adminUsers'
+import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { logger } from '~~/server/utils/logger'
+import { deleteAllUserSessions } from '~~/server/utils/session'
+
+const bodySchema = z.object({
+  action: z.enum(['suspend', 'unsuspend']).optional(),
+  isAdmin: z.boolean().optional(),
+  status: z.enum(['predeparture', 'newcomer', 'installed', 'mentor']).optional(),
+}).refine(body => body.action !== undefined || body.isAdmin !== undefined || body.status !== undefined, 'Aucune modification fournie.')
 
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, statusMessage: 'ID manquant.' })
+  const { id } = validateParams(event, idParamSchema)
+  const body = await validateBody(event, bodySchema)
+  const adminId = (event.context.adminUser as { id: string }).id
 
-  const body = await readBody(event)
-
-  // Only allow specific fields to be updated by admin
-  const updates: Record<string, unknown> = {}
-  if (typeof body.isAdmin === 'boolean') updates.isAdmin = body.isAdmin
-  if (body.status) updates.status = body.status
-
-  // Suspend = soft delete
-  if (body.action === 'suspend') {
-    updates.deletedAt = new Date()
-  }
-  if (body.action === 'unsuspend') {
-    updates.deletedAt = null
+  if (body.action) {
+    const updated = await setUserSuspended(id, body.action === 'suspend', adminId)
+    if (body.isAdmin === undefined && body.status === undefined) return { data: updated }
   }
 
-  if (Object.keys(updates).length === 0) {
-    throw createError({ statusCode: 400, statusMessage: 'Aucune modification fournie.' })
+  if (body.isAdmin === false && id === adminId) {
+    throw httpError(400, 'Vous ne pouvez pas retirer vos propres droits d\'administrateur.')
   }
 
-  const [updated] = await db
-    .update(users)
-    .set(updates)
-    .where(eq(users.id, id))
+  const updates: Partial<typeof users.$inferInsert> = {}
+  if (body.isAdmin !== undefined) updates.isAdmin = body.isAdmin
+  if (body.status !== undefined) updates.status = body.status
+
+  const [updated] = await db.update(users).set(updates).where(eq(users.id, id))
     .returning({ id: users.id, name: users.name, email: users.email })
+  if (!updated) throw httpError(404, 'Utilisateur introuvable.', 'NOT_FOUND')
 
-  if (!updated) {
-    throw createError({ statusCode: 404, statusMessage: 'Utilisateur non trouvé.' })
-  }
-
+  // Changement de droits : les sessions ouvertes sont fermées pour repartir sur le nouveau rôle.
+  if (body.isAdmin !== undefined) await deleteAllUserSessions(id)
+  logger.info('admin.user_updated', { adminId, userId: id, fields: Object.keys(updates) })
   return { data: updated }
 })

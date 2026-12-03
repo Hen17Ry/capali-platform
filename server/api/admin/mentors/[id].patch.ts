@@ -1,58 +1,34 @@
+import { z } from 'zod'
+import { eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { mentorProfiles, users } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
+import { emailService } from '~~/server/utils/email'
+import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { logger } from '~~/server/utils/logger'
+
+const bodySchema = z.object({ action: z.enum(['validate', 'refuse', 'pause', 'unpause']) })
+
+const UPDATES = {
+  validate: () => ({ isValidated: true, validatedAt: new Date() }),
+  refuse: () => ({ isValidated: false, validatedAt: null }),
+  pause: () => ({ isPaused: true }),
+  unpause: () => ({ isPaused: false }),
+} as const
 
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, statusMessage: 'ID manquant.' })
+  const { id } = validateParams(event, idParamSchema)
+  const { action } = await validateBody(event, bodySchema)
 
-  const body = await readBody(event)
-  const updates: Record<string, unknown> = {}
+  const [updated] = await db.update(mentorProfiles).set(UPDATES[action]()).where(eq(mentorProfiles.userId, id)).returning()
+  if (!updated) throw httpError(404, 'Profil mentor introuvable.', 'NOT_FOUND')
+  logger.info('admin.mentor_updated', { adminId: (event.context.adminUser as { id: string }).id, mentorId: id, action })
 
-  if (body.action === 'validate') {
-    updates.isValidated = true
-    updates.validatedAt = new Date()
-  } else if (body.action === 'refuse') {
-    updates.isValidated = false
-    updates.validatedAt = null
-  } else if (body.action === 'pause') {
-    updates.isPaused = true
-  } else if (body.action === 'unpause') {
-    updates.isPaused = false
-  } else {
-    throw createError({ statusCode: 400, statusMessage: 'Action invalide. Utilisez: validate, refuse, pause, unpause.' })
-  }
-
-  const [updated] = await db
-    .update(mentorProfiles)
-    .set(updates)
-    .where(eq(mentorProfiles.userId, id))
-    .returning()
-
-  if (!updated) {
-    throw createError({ statusCode: 404, statusMessage: 'Profil mentor non trouvé.' })
-  }
-
-  // ── Send notification emails (fire-and-forget) ──
-  if (body.action === 'validate' || body.action === 'refuse') {
-    // Fetch user info for the email
-    const [user] = await db
-      .select({ name: users.name, email: users.email })
-      .from(users)
-      .where(eq(users.id, id))
-      .limit(1)
-
+  if (action === 'validate' || action === 'refuse') {
+    const [user] = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, id)).limit(1)
     if (user) {
-      const { emailService } = await import('~~/server/utils/email')
-      if (body.action === 'validate') {
-        emailService.sendMentorRequestConfirmedEmail(user.email, user.name)
-          // eslint-disable-next-line no-console
-          .catch(err => console.error("Erreur email validation mentor:", err))
-      } else {
-        emailService.sendMentorRequestRefusedEmail(user.email, user.name)
-          // eslint-disable-next-line no-console
-          .catch(err => console.error("Erreur email refus mentor:", err))
-      }
+      void (action === 'validate'
+        ? emailService.sendMentorRequestConfirmedEmail(user.email, user.name)
+        : emailService.sendMentorRequestRefusedEmail(user.email, user.name))
     }
   }
 

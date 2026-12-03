@@ -7,7 +7,7 @@
         <p class="admin-page-desc">{{ user?.email }}</p>
       </div>
       <div class="header-actions">
-        <button v-if="!user?.deletedAt" class="btn btn--warm btn--sm" @click="suspendUser">Suspendre</button>
+        <button v-if="!user?.suspendedAt" class="btn btn--warm btn--sm" @click="suspendUser">Suspendre</button>
         <button v-else class="btn btn--primary btn--sm" @click="unsuspendUser">Réactiver</button>
       </div>
     </div>
@@ -22,7 +22,8 @@
         <div class="detail-row"><span class="detail-label">Domaine</span><span>{{ user?.domain ?? '—' }}</span></div>
         <div class="detail-row"><span class="detail-label">Ville</span><span>{{ user?.cityCurrentFr ?? '—' }}</span></div>
         <div class="detail-row"><span class="detail-label">Inscrit le</span><span>{{ user?.createdAt ? formatDate(user.createdAt) : '—' }}</span></div>
-        <div v-if="user?.deletedAt" class="detail-row"><span class="detail-label">Suspendu le</span><span class="text-danger">{{ formatDate(user.deletedAt) }}</span></div>
+        <div v-if="user?.suspendedAt" class="detail-row"><span class="detail-label">Suspendu le</span><span class="text-danger">{{ formatDate(user.suspendedAt) }}</span></div>
+        <div class="detail-row"><span class="detail-label">Email confirmé</span><span>{{ user?.emailVerifiedAt ? 'Oui' : 'Non' }}</span></div>
       </div>
 
       <div v-if="user?.mentorProfile" class="detail-card">
@@ -48,15 +49,25 @@ const { data: response, refresh } = await useFetch(`/api/admin/users/${route.par
 const user = computed(() => response.value?.data)
 
 async function suspendUser() {
-  if (!confirm('Suspendre cet utilisateur ?')) return
-  await $fetch(`/api/admin/users/${route.params.id}`, { method: 'PATCH', body: { action: 'suspend' } })
-  refresh()
+  if (!confirm('Suspendre cet utilisateur ? Il sera déconnecté immédiatement.')) return
+  try {
+    await $fetch(`/api/admin/users/${route.params.id}`, { method: 'PATCH', body: { action: 'suspend' } })
+    refresh()
+  }
+  catch (e: any) {
+    alert(e?.data?.message || 'Action impossible.')
+  }
 }
 
 async function unsuspendUser() {
   if (!confirm('Réactiver cet utilisateur ?')) return
-  await $fetch(`/api/admin/users/${route.params.id}`, { method: 'PATCH', body: { action: 'unsuspend' } })
-  refresh()
+  try {
+    await $fetch(`/api/admin/users/${route.params.id}`, { method: 'PATCH', body: { action: 'unsuspend' } })
+    refresh()
+  }
+  catch (e: any) {
+    alert(e?.data?.message || 'Action impossible.')
+  }
 }
 
 function formatDate(d: string) {
