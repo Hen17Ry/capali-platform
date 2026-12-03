@@ -1,10 +1,10 @@
+import { and, asc, eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { users, mentorProfiles } from '~~/server/db/schema'
-import { eq, and, isNull } from 'drizzle-orm'
+import { mentorProfiles, users } from '~~/server/db/schema'
+import { activeMenteesSql, availableMentorConditions } from '~~/server/utils/mentorship'
 
 export default defineEventHandler(async () => {
-
-  const allMentors = await db
+  const mentors = await db
     .select({
       id: users.id,
       name: users.name,
@@ -13,15 +13,17 @@ export default defineEventHandler(async () => {
       currentProfession: mentorProfiles.currentProfession,
       yearsExperience: mentorProfiles.yearsExperience,
       helpTopics: mentorProfiles.helpTopics,
+      acceptsRemote: mentorProfiles.acceptsRemote,
+      acceptsInperson: mentorProfiles.acceptsInperson,
+      maxMentees: mentorProfiles.maxMentees,
+      activeMentees: activeMenteesSql,
     })
     .from(users)
     .innerJoin(mentorProfiles, eq(users.id, mentorProfiles.userId))
-    .where(
-      and(
-        eq(users.status, 'mentor'),
-        isNull(users.deletedAt)
-      )
-    )
+    .where(and(...availableMentorConditions()))
+    .orderBy(asc(users.name))
 
-  return { data: allMentors }
+  return {
+    data: mentors.map(({ maxMentees, activeMentees, ...mentor }) => ({ ...mentor, hasCapacity: activeMentees < maxMentees })),
+  }
 })

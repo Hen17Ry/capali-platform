@@ -1,87 +1,52 @@
+import { z } from 'zod'
+import { and, eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { mentorshipRequests, mentorProfiles } from '~~/server/db/schema'
-import { eq, and, sql } from 'drizzle-orm'
-import { getSessionFromEvent } from '~~/server/utils/session'
+import { mentorProfiles, mentorshipRequests, users } from '~~/server/db/schema'
+import { requireUser } from '~~/server/utils/auth'
+import { emailService } from '~~/server/utils/email'
+import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { activeMenteeCount, lockKey } from '~~/server/utils/mentorship'
+
+const bodySchema = z.object({
+  status: z.enum(['accepted', 'refused']),
+  mentorNote: z.string().trim().max(1000).optional(),
+})
 
 export default defineEventHandler(async (event) => {
-  const session = await getSessionFromEvent(event)
-  if (!session || session.status !== 'mentor') {
-    throw createError({ statusCode: 401, message: 'Unauthorized' })
-  }
+  const user = await requireUser(event)
+  if (user.status !== 'mentor') throw httpError(403, 'Réservé aux mentors.', 'FORBIDDEN')
+  const { id } = validateParams(event, idParamSchema)
+  const { status, mentorNote } = await validateBody(event, bodySchema)
 
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'ID missing' })
+  const request = await db.transaction(async (tx) => {
+    // Sérialise les réponses d'un même mentor : deux acceptations simultanées ne dépassent pas sa capacité.
+    await lockKey(tx, `mentorship-capacity:${user.id}`)
 
-  const body = await readBody(event)
-  const { status, mentorNote } = body
+    const [existing] = await tx
+      .select({ id: mentorshipRequests.id, status: mentorshipRequests.status, menteeId: mentorshipRequests.menteeId, expiresAt: mentorshipRequests.expiresAt })
+      .from(mentorshipRequests)
+      .where(and(eq(mentorshipRequests.id, id), eq(mentorshipRequests.mentorId, user.id)))
+      .limit(1)
+    if (!existing) throw httpError(404, 'Demande introuvable.', 'NOT_FOUND')
+    if (existing.status !== 'pending' || existing.expiresAt < new Date()) {
+      throw httpError(409, 'Cette demande n\'est plus en attente.', 'CONFLICT')
+    }
 
-  if (!['accepted', 'refused'].includes(status)) {
-    throw createError({ statusCode: 400, message: 'Invalid status' })
-  }
-
-  // Ensure the request belongs to the current mentor
-  const [existingRequest] = await db
-    .select()
-    .from(mentorshipRequests)
-    .where(
-      and(
-        eq(mentorshipRequests.id, id),
-        eq(mentorshipRequests.mentorId, session.userId)
-      )
-    )
-
-  if (!existingRequest) {
-    throw createError({ statusCode: 404, message: 'Request not found' })
-  }
-
-  if (existingRequest.status !== 'pending') {
-    throw createError({ statusCode: 400, message: 'Request is no longer pending' })
-  }
-
-  // If accepting, check max mentees
-  if (status === 'accepted') {
-    const [mentorProfile] = await db.select({ maxMentees: mentorProfiles.maxMentees })
-      .from(mentorProfiles).where(eq(mentorProfiles.userId, session.userId))
-      
-    if (mentorProfile) {
-      const result = await db.select({ count: sql<number>`count(*)::int` })
-        .from(mentorshipRequests)
-        .where(and(eq(mentorshipRequests.mentorId, session.userId), eq(mentorshipRequests.status, 'accepted')))
-      
-      const count = result[0]?.count || 0
-      if (count >= mentorProfile.maxMentees) {
-        throw createError({ statusCode: 400, message: 'Vous avez atteint votre limite maximum de mentorés.' })
+    if (status === 'accepted') {
+      const [profile] = await tx.select({ maxMentees: mentorProfiles.maxMentees }).from(mentorProfiles).where(eq(mentorProfiles.userId, user.id)).limit(1)
+      if (profile && await activeMenteeCount(user.id, tx) >= profile.maxMentees) {
+        throw httpError(409, 'Vous avez atteint votre nombre maximum de mentorés.', 'CONFLICT')
       }
     }
-  }
 
-  // Update status
-  await db
-    .update(mentorshipRequests)
-    .set({
-      status,
-      mentorNote: mentorNote || null,
-      updatedAt: new Date(),
-    })
-    .where(eq(mentorshipRequests.id, id))
+    await tx.update(mentorshipRequests)
+      .set({ status, mentorNote: mentorNote || null, updatedAt: new Date() })
+      .where(eq(mentorshipRequests.id, id))
+    return existing
+  })
 
-  // ── Send notification email to the mentee (student) ──
-  try {
-    const { users } = await import('~~/server/db/schema')
-    const [mentee] = await db
-      .select({ email: users.email })
-      .from(users)
-      .where(eq(users.id, existingRequest.menteeId))
-      .limit(1)
-
-    if (mentee) {
-      const { emailService } = await import('~~/server/utils/email')
-      emailService.sendMentorshipResponse(mentee.email, session.name, status === 'accepted')
-        .catch(err => console.error("Erreur email réponse mentorat:", err))
-    }
-  } catch (err) {
-    console.error("Erreur lors de la préparation de l'email de réponse mentor:", err)
-  }
+  const [mentee] = await db.select({ email: users.email }).from(users).where(eq(users.id, request.menteeId)).limit(1)
+  if (mentee) void emailService.sendMentorshipResponse(mentee.email, user.name, status === 'accepted', mentorNote)
 
   return { success: true }
 })

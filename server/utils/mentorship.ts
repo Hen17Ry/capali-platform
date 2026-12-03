@@ -1,0 +1,76 @@
+import { and, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm'
+import { db } from '../db'
+import { mentorProfiles, mentorshipRequests, users } from '../db/schema'
+import type { AuthUser } from './auth'
+import { emailService } from './email'
+import { httpError } from './http'
+import { logger } from './logger'
+
+/** Cahier des charges §4.2. */
+export const MENTORSHIP_REQUEST_TTL_DAYS = 5
+export const MENTORSHIP_MESSAGE_MIN_LENGTH = 100
+export const MAX_ACTIVE_MENTORS_PER_MENTEE = 2
+
+/** Mentors visibles et sollicitables : validés par l'équipe, non en pause, compte actif. */
+export function availableMentorConditions(): SQL[] {
+  return [
+    eq(users.status, 'mentor'),
+    isNull(users.deletedAt),
+    isNull(users.suspendedAt),
+    eq(mentorProfiles.isValidated, true),
+    eq(mentorProfiles.isPaused, false),
+  ]
+}
+
+type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/** Nombre de mentorés actuellement suivis (relations acceptées). */
+export function activeMenteeCount(mentorId: string, executor: Executor = db) {
+  return executor
+    .select({ count: sql<number>`count(*)::int` })
+    .from(mentorshipRequests)
+    .where(and(eq(mentorshipRequests.mentorId, mentorId), eq(mentorshipRequests.status, 'accepted')))
+    .then(rows => rows[0]?.count ?? 0)
+}
+
+/** Sous-requête : nombre de mentorés suivis par le mentor de la ligne courante. */
+export const activeMenteesSql = sql<number>`(select count(*)::int from ${mentorshipRequests} where ${mentorshipRequests.mentorId} = ${users.id} and ${mentorshipRequests.status} = 'accepted')`
+
+/** Verrou transactionnel PostgreSQL : sérialise les demandes concurrentes sur une même clé. */
+export async function lockKey(tx: Executor, key: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`)
+}
+
+/** Conversation d'une relation de mentorat, accessible à ses deux membres (et en lecture aux administrateurs). */
+export async function getMentorshipForParticipant(mentorshipId: string, user: AuthUser, options: { allowAdmin?: boolean } = {}) {
+  const [mentorship] = await db.select().from(mentorshipRequests).where(eq(mentorshipRequests.id, mentorshipId)).limit(1)
+  if (!mentorship) throw httpError(404, 'Conversation introuvable.', 'NOT_FOUND')
+  const isParticipant = mentorship.menteeId === user.id || mentorship.mentorId === user.id
+  if (!isParticipant && !(options.allowAdmin && user.isAdmin)) throw httpError(403, 'Accès refusé.', 'FORBIDDEN')
+  return { mentorship, isParticipant }
+}
+
+/**
+ * Demandes restées sans réponse au-delà du délai : annulées automatiquement, le mentoré est prévenu
+ * et peut solliciter un autre mentor. Exécuté par la tâche planifiée (server/plugins/cron.ts).
+ */
+export async function expireStaleMentorshipRequests(now = new Date()): Promise<number> {
+  const expired = await db.update(mentorshipRequests)
+    .set({ status: 'cancelled', mentorNote: 'Demande expirée sans réponse.', updatedAt: now })
+    .where(and(eq(mentorshipRequests.status, 'pending'), lt(mentorshipRequests.expiresAt, now)))
+    .returning({ menteeId: mentorshipRequests.menteeId, mentorId: mentorshipRequests.mentorId })
+  if (expired.length === 0) return 0
+
+  const people = await db.select({ id: users.id, name: users.name, email: users.email, deletedAt: users.deletedAt })
+    .from(users)
+    .where(inArray(users.id, [...new Set(expired.flatMap(row => [row.menteeId, row.mentorId]))]))
+  const byId = new Map(people.map(person => [person.id, person]))
+
+  await Promise.all(expired.map(({ menteeId, mentorId }) => {
+    const mentee = byId.get(menteeId)
+    if (!mentee || mentee.deletedAt) return null
+    return emailService.sendMentorshipExpired(mentee.email, byId.get(mentorId)?.name ?? 'le mentor')
+  }))
+  logger.info('mentorship.requests_expired', { count: expired.length })
+  return expired.length
+}

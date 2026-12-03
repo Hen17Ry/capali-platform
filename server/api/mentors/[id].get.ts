@@ -1,11 +1,11 @@
+import { and, eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { users, mentorProfiles } from '~~/server/db/schema'
-import { eq, and, isNull } from 'drizzle-orm'
+import { mentorProfiles, users } from '~~/server/db/schema'
+import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
+import { activeMenteesSql, availableMentorConditions } from '~~/server/utils/mentorship'
 
 export default defineEventHandler(async (event) => {
-
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'ID missing' })
+  const { id } = validateParams(event, idParamSchema)
 
   const [mentor] = await db
     .select({
@@ -21,18 +21,18 @@ export default defineEventHandler(async (event) => {
       linkedinUrl: mentorProfiles.linkedinUrl,
       experiences: mentorProfiles.experiences,
       availableHoursMonth: mentorProfiles.availableHoursMonth,
+      acceptsRemote: mentorProfiles.acceptsRemote,
+      acceptsInperson: mentorProfiles.acceptsInperson,
+      languages: mentorProfiles.languages,
+      maxMentees: mentorProfiles.maxMentees,
+      activeMentees: activeMenteesSql,
     })
     .from(users)
     .innerJoin(mentorProfiles, eq(users.id, mentorProfiles.userId))
-    .where(
-      and(
-        eq(users.id, id),
-        eq(users.status, 'mentor'),
-        isNull(users.deletedAt)
-      )
-    )
+    .where(and(eq(users.id, id), ...availableMentorConditions()))
+    .limit(1)
 
-  if (!mentor) throw createError({ statusCode: 404, message: 'Mentor not found' })
-
-  return { data: mentor }
+  if (!mentor) throw httpError(404, 'Mentor introuvable.', 'NOT_FOUND')
+  const { maxMentees, activeMentees, ...publicMentor } = mentor
+  return { data: { ...publicMentor, hasCapacity: activeMentees < maxMentees } }
 })

@@ -97,11 +97,23 @@
 
     <!-- Modals -->
     <UiBaseModal v-model="showConfirmModal" title="Confirmer la demande">
-      <p>Êtes-vous sûr(e) de vouloir envoyer une demande de mentorat à <strong>{{ mentor?.name }}</strong> ?</p>
-      <p class="text-sm mt-2 text-neutral-500">Assurez-vous que son profil correspond bien à vos besoins.</p>
+      <p>Présentez-vous à <strong>{{ mentor?.name }}</strong> : votre situation, ce que vous attendez de l'accompagnement.</p>
+      <label for="mentorship-message" class="form-label mt-2">Votre message *</label>
+      <textarea
+        id="mentorship-message"
+        v-model="requestMessage"
+        class="form-textarea"
+        rows="6"
+        maxlength="2000"
+        aria-describedby="mentorship-message-hint"
+        placeholder="Bonjour, je suis étudiant(e) en... J'arrive à... en septembre et j'aurais besoin d'aide pour..."
+      />
+      <p id="mentorship-message-hint" class="text-sm mt-2" :class="requestMessageValid ? 'text-neutral-500' : 'text-warning'">
+        {{ requestMessage.trim().length }} / 100 caractères minimum
+      </p>
       <template #footer>
         <button class="btn btn--outline" @click="showConfirmModal = false">Annuler</button>
-        <button class="btn btn--primary" @click="confirmRequest">Oui, envoyer</button>
+        <button class="btn btn--primary" :disabled="!requestMessageValid" @click="confirmRequest">Envoyer la demande</button>
       </template>
     </UiBaseModal>
 
@@ -132,6 +144,9 @@ const mentor = computed(() => response.value?.data)
 
 const isRequesting = ref(false)
 const showConfirmModal = ref(false)
+// Cahier des charges §4.2 : message de présentation d'au moins 100 caractères.
+const requestMessage = ref('')
+const requestMessageValid = computed(() => requestMessage.value.trim().length >= 100)
 const showSuccessModal = ref(false)
 const showErrorModal = ref(false)
 const errorMessage = ref('')
@@ -155,12 +170,13 @@ function initRequest() {
 }
 
 async function confirmRequest() {
+  if (!requestMessageValid.value) return
   showConfirmModal.value = false
   isRequesting.value = true
   try {
     await $fetch('/api/mentorships/request', {
       method: 'POST',
-      body: { mentorId: mentor.value?.id }
+      body: { mentorId: mentor.value?.id, message: requestMessage.value.trim() }
     })
     showSuccessModal.value = true
   } catch (err: any) {
@@ -173,6 +189,8 @@ async function confirmRequest() {
 </script>
 
 <style scoped>
+.text-warning { color: var(--red-600); }
+.form-textarea { width: 100%; margin-top: var(--space-2); }
 .mentor-profile-page {
   max-width: 1000px;
   margin: 0 auto;

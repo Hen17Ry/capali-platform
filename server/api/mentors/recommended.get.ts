@@ -1,33 +1,28 @@
+import { and, desc, eq, ne, sql } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { users, mentorProfiles, studentProfiles } from '~~/server/db/schema'
-import { eq, desc, and, isNull, sql } from 'drizzle-orm'
-import { getSessionFromEvent } from '~~/server/utils/session'
+import { mentorProfiles, studentProfiles, users } from '~~/server/db/schema'
+import { requireUser } from '~~/server/utils/auth'
+import { activeMenteesSql, availableMentorConditions } from '~~/server/utils/mentorship'
 
-export default defineCachedEventHandler(async (event) => {
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Unauthorized' })
+/** Suggestions personnalisées : sujets d'aide communs (1 point chacun) et ville visée (2 points). */
+export default defineEventHandler(async (event) => {
+  const user = await requireUser(event)
 
-  // Fetch the student's needsHelp and targetedCities
-  const [student] = await db.select().from(studentProfiles).where(eq(studentProfiles.userId, session.userId))
-  
-  const needsHelpStr = JSON.stringify(student?.needsHelp || [])
-  const targetedCitiesStr = JSON.stringify(student?.targetedCities || [])
+  const [student] = await db
+    .select({ needsHelp: studentProfiles.needsHelp, targetedCities: studentProfiles.targetedCities })
+    .from(studentProfiles)
+    .where(eq(studentProfiles.userId, user.id))
+    .limit(1)
 
-  // Calculate the score natively in PostgreSQL for maximum performance
-  // 1 point for each matching helpTopic
+  const needsHelp = JSON.stringify(student?.needsHelp ?? [])
+  const targetedCities = JSON.stringify(student?.targetedCities ?? [])
+
   const skillsScore = sql<number>`(
-    SELECT count(*)::int 
-    FROM jsonb_array_elements_text(${mentorProfiles.helpTopics}) AS h(val) 
-    JOIN jsonb_array_elements_text(${needsHelpStr}::jsonb) AS s(val) ON h.val = s.val
+    select count(*)::int
+    from jsonb_array_elements_text(coalesce(${mentorProfiles.helpTopics}, '[]'::jsonb)) as h(val)
+    join jsonb_array_elements_text(${needsHelp}::jsonb) as s(val) on h.val = s.val
   )`
-  
-  // 2 points if the mentor's city matches one of the student's targeted cities
-  const cityScore = sql<number>`
-    CASE WHEN ${users.cityCurrentFr} IN (
-      SELECT jsonb_array_elements_text(${targetedCitiesStr}::jsonb)
-    ) THEN 2 ELSE 0 END
-  `
-
+  const cityScore = sql<number>`case when ${users.cityCurrentFr} in (select jsonb_array_elements_text(${targetedCities}::jsonb)) then 2 else 0 end`
   const totalScore = sql<number>`(${skillsScore} + ${cityScore})`
 
   const recommended = await db
@@ -43,22 +38,9 @@ export default defineCachedEventHandler(async (event) => {
     })
     .from(users)
     .innerJoin(mentorProfiles, eq(users.id, mentorProfiles.userId))
-    .where(
-      and(
-        eq(users.status, 'mentor'),
-        isNull(users.deletedAt)
-      )
-    )
+    .where(and(...availableMentorConditions(), ne(users.id, user.id), sql`${activeMenteesSql} < ${mentorProfiles.maxMentees}`))
     .orderBy(desc(totalScore), desc(users.createdAt))
     .limit(4)
 
   return { data: recommended }
-}, {
-  maxAge: 60 * 15, // Cache for 15 minutes
-  swr: true, // Serve stale while revalidating
-  getKey: (event) => {
-    // Generate a unique cache key per session
-    const sessionId = getCookie(event, 'capali_session')
-    return `mentors-recom-${sessionId || 'anonymous'}`
-  }
 })

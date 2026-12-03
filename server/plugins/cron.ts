@@ -1,54 +1,57 @@
 import cron from 'node-cron'
-import { db } from '~~/server/db'
-import { events, eventAttendees, users } from '~~/server/db/schema'
-import { and, gt, lt, eq } from 'drizzle-orm'
-import { emailService } from '~~/server/utils/email'
+import { and, eq, gt, inArray, lt } from 'drizzle-orm'
+import { db } from '../db'
+import { eventAttendees, events } from '../db/schema'
+import { emailService } from '../utils/email'
+import { logger } from '../utils/logger'
+import { expireStaleMentorshipRequests } from '../utils/mentorship'
+import { formatEventDate, formatEventLocation } from '../utils/payments'
+import { getRedis, withLock } from '../utils/redis'
+
+/**
+ * Rappels 48 h avant chaque événement, pour tous les inscrits confirmés (membres et invités).
+ * La fenêtre de 47 à 49 h tolère une exécution manquée ; le marqueur Redis empêche tout doublon.
+ */
+export async function sendEventReminders(now = new Date()): Promise<number> {
+  const upcoming = await db
+    .select({ id: events.id, title: events.title, eventDate: events.eventDate, type: events.type, city: events.city, registrationUrl: events.registrationUrl })
+    .from(events)
+    .where(and(gt(events.eventDate, new Date(now.getTime() + 47 * 3600_000)), lt(events.eventDate, new Date(now.getTime() + 49 * 3600_000))))
+
+  let sent = 0
+  for (const evt of upcoming) {
+    const marked = await getRedis().set(`reminder-sent:${evt.id}`, '1', 'EX', 7 * 86_400, 'NX')
+    if (!marked) continue
+
+    const attendees = await db
+      .select({ email: eventAttendees.email })
+      .from(eventAttendees)
+      .where(and(eq(eventAttendees.eventId, evt.id), inArray(eventAttendees.paymentStatus, ['paid', 'free'])))
+
+    const emails = [...new Set(attendees.map(attendee => attendee.email.toLowerCase()))]
+    for (const email of emails) {
+      await emailService.sendEventReminder(email, evt.title, formatEventDate(evt.eventDate), formatEventLocation(evt), evt.id)
+    }
+    sent += emails.length
+    logger.info('cron.event_reminder_sent', { eventId: evt.id, recipients: emails.length })
+  }
+  return sent
+}
+
+function schedule(name: string, expression: string, task: () => Promise<unknown>) {
+  cron.schedule(expression, async () => {
+    try {
+      // Plusieurs instances de l'application : une seule exécute la tâche.
+      await withLock(`cron:${name}`, 15 * 60, task)
+    }
+    catch (error) {
+      logger.error('cron.task_failed', { error, task: name })
+    }
+  }, { timezone: 'Europe/Paris' })
+}
 
 export default defineNitroPlugin(() => {
-  // Exécuter chaque heure à la minute 0 (0 * * * *)
-  cron.schedule('0 * * * *', async () => {
-    console.log('[Cron] Vérification des rappels d\'événements (48h avant)...')
-    try {
-      const now = new Date()
-      // Fenêtre : entre 48h et 49h à partir de maintenant
-      const startWindow = new Date(now.getTime() + 48 * 60 * 60 * 1000)
-      const endWindow = new Date(now.getTime() + 49 * 60 * 60 * 1000)
-      
-      // Trouver les événements qui commencent dans cette fenêtre exacte
-      const upcomingEvents = await db.select()
-        .from(events)
-        .where(
-          and(
-            gt(events.eventDate, startWindow),
-            lt(events.eventDate, endWindow)
-          )
-        )
-      
-      if (upcomingEvents.length === 0) {
-        return
-      }
-      
-      for (const event of upcomingEvents) {
-        // Trouver les participants
-        const attendees = await db.select({
-          email: users.email,
-          name: users.name
-        })
-        .from(eventAttendees)
-        .innerJoin(users, eq(eventAttendees.userId, users.id))
-        .where(eq(eventAttendees.eventId, event.id))
-        
-        if (attendees.length > 0) {
-          // Utilisation du champ "BCC" (copie cachée) pour envoyer en masse ou bien en boucle
-          // On le fait en boucle ici pour éventuellement personnaliser le mail avec le nom de la personne si nécessaire plus tard
-          for (const attendee of attendees) {
-            await emailService.sendEventReminder(attendee.email, event.title, '48 heures')
-          }
-          console.log(`[Cron] Rappel envoyé pour l'événement "${event.title}" à ${attendees.length} participants.`)
-        }
-      }
-    } catch (error) {
-      console.error('[Cron] Erreur lors de l\'envoi des rappels:', error)
-    }
-  })
+  if (import.meta.prerender || process.env.NODE_ENV === 'test' || process.env.NUXT_DISABLE_CRON === 'true') return
+  schedule('event-reminders', '0 * * * *', () => sendEventReminders())
+  schedule('mentorship-expiry', '15 * * * *', () => expireStaleMentorshipRequests())
 })

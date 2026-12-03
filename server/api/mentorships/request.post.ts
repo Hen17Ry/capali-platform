@@ -1,81 +1,69 @@
+import { z } from 'zod'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { mentorshipRequests } from '~~/server/db/schema'
-import { eq, and, inArray } from 'drizzle-orm'
-import { getSessionFromEvent } from '~~/server/utils/session'
+import { mentorProfiles, mentorshipRequests, users } from '~~/server/db/schema'
+import { requireUser } from '~~/server/utils/auth'
+import { emailService } from '~~/server/utils/email'
+import { httpError, uuidSchema, validateBody } from '~~/server/utils/http'
+import {
+  activeMenteeCount,
+  availableMentorConditions,
+  lockKey,
+  MAX_ACTIVE_MENTORS_PER_MENTEE,
+  MENTORSHIP_MESSAGE_MIN_LENGTH,
+  MENTORSHIP_REQUEST_TTL_DAYS,
+} from '~~/server/utils/mentorship'
+import { checkRateLimit } from '~~/server/utils/rateLimit'
+
+const requestSchema = z.object({
+  mentorId: uuidSchema,
+  message: z.string().trim()
+    .min(MENTORSHIP_MESSAGE_MIN_LENGTH, `Votre message doit contenir au moins ${MENTORSHIP_MESSAGE_MIN_LENGTH} caractères : présentez-vous et expliquez vos besoins.`)
+    .max(2000),
+})
 
 export default defineEventHandler(async (event) => {
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Unauthorized' })
+  const user = await requireUser(event, { verified: true })
+  await checkRateLimit(event, 'mentorship-request', { windowSeconds: 86_400, maxRequests: 10, key: user.id })
+  const { mentorId, message } = await validateBody(event, requestSchema)
+  if (mentorId === user.id) throw httpError(400, 'Vous ne pouvez pas vous envoyer une demande.')
 
-  const body = await readBody(event)
-  const { mentorId, message } = body
+  const mentor = await db.transaction(async (tx) => {
+    // Deux demandes simultanées du même mentoré ne doivent pas contourner les limites.
+    await lockKey(tx, `mentorship-request:${user.id}`)
 
-  if (!mentorId) {
-    throw createError({ statusCode: 400, message: 'Mentor ID is required' })
-  }
+    const [mentorRow] = await tx
+      .select({ id: users.id, name: users.name, email: users.email, maxMentees: mentorProfiles.maxMentees })
+      .from(users)
+      .innerJoin(mentorProfiles, eq(users.id, mentorProfiles.userId))
+      .where(and(eq(users.id, mentorId), ...availableMentorConditions()))
+      .limit(1)
+    if (!mentorRow) throw httpError(404, 'Ce mentor n\'est pas disponible actuellement.', 'NOT_FOUND')
 
-  await db.transaction(async (tx) => {
-    // Check if they already have an active request with this mentor
-    const existingRequest = await tx
-      .select()
+    const active = await tx
+      .select({ mentorId: mentorshipRequests.mentorId })
       .from(mentorshipRequests)
-      .where(
-        and(
-          eq(mentorshipRequests.menteeId, session.userId),
-          eq(mentorshipRequests.mentorId, mentorId),
-          inArray(mentorshipRequests.status, ['pending', 'accepted'])
-        )
-      )
+      .where(and(eq(mentorshipRequests.menteeId, user.id), inArray(mentorshipRequests.status, ['pending', 'accepted'])))
 
-    if (existingRequest.length > 0) {
-      throw createError({ statusCode: 400, message: 'Vous avez déjà une demande en cours ou acceptée avec ce mentor.' })
+    if (active.some(row => row.mentorId === mentorId)) {
+      throw httpError(409, 'Vous avez déjà une demande en cours ou acceptée avec ce mentor.', 'CONFLICT')
+    }
+    if (active.length >= MAX_ACTIVE_MENTORS_PER_MENTEE) {
+      throw httpError(409, `Vous ne pouvez pas avoir plus de ${MAX_ACTIVE_MENTORS_PER_MENTEE} mentors (ou demandes en attente) simultanément.`, 'CONFLICT')
+    }
+    if (await activeMenteeCount(mentorId, tx) >= mentorRow.maxMentees) {
+      throw httpError(409, 'Ce mentor accompagne déjà le nombre maximum de personnes. Choisissez un autre mentor.', 'CONFLICT')
     }
 
-    // Check if they already have 2 active mentors (pending or accepted)
-    const activeRequests = await tx
-      .select()
-      .from(mentorshipRequests)
-      .where(
-        and(
-          eq(mentorshipRequests.menteeId, session.userId),
-          inArray(mentorshipRequests.status, ['pending', 'accepted'])
-        )
-      )
-
-    if (activeRequests.length >= 2) {
-      throw createError({ statusCode: 400, message: 'Vous ne pouvez pas avoir plus de 2 mentors simultanément.' })
-    }
-
-    // Expires in 7 days
-    const expiresAt = new Date()
-    expiresAt.setDate(expiresAt.getDate() + 7)
-
-    // Insert request
     await tx.insert(mentorshipRequests).values({
-      menteeId: session.userId,
+      menteeId: user.id,
       mentorId,
-      message: message || 'Bonjour, je souhaiterais bénéficier de votre accompagnement !',
-      expiresAt,
+      message,
+      expiresAt: new Date(Date.now() + MENTORSHIP_REQUEST_TTL_DAYS * 24 * 60 * 60 * 1000),
     })
+    return mentorRow
   })
 
-  // ── Send notification email to the mentor ──
-  try {
-    const { users } = await import('~~/server/db/schema')
-    const [mentor] = await db
-      .select({ email: users.email })
-      .from(users)
-      .where(eq(users.id, mentorId))
-      .limit(1)
-
-    if (mentor) {
-      const { emailService } = await import('~~/server/utils/email')
-      emailService.sendNewMentorshipRequest(mentor.email, session.name)
-        .catch(err => console.error("Erreur email nouvelle demande mentorat:", err))
-    }
-  } catch (err) {
-    console.error("Erreur lors de la préparation de l'email de demande:", err)
-  }
-
+  void emailService.sendNewMentorshipRequest(mentor.email, user.name, message)
   return { success: true }
 })
