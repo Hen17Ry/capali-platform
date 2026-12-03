@@ -126,7 +126,7 @@
               <span class="privacy-data-card__icon" aria-hidden="true">M</span>
               <div>
                 <h3>Profil et mentorat</h3>
-                <p>Parcours d’études, ville, projet professionnel, type de profil et réponses aux tests d’orientation.</p>
+                <p>Parcours d’études, ville, projet professionnel, type de profil, réponses aux tests d’orientation, messages échangés avec votre mentor ou mentoré et publications sur le forum.</p>
               </div>
             </div>
             <div class="privacy-data-card">
@@ -200,6 +200,11 @@
               </p>
             </div>
           </div>
+          <p>
+            <strong>Modération.</strong> Les administrateurs de CAP ALI peuvent consulter les conversations de mentorat
+            et les publications du forum, uniquement pour traiter un signalement, un abus ou une demande d’assistance.
+            Une conversation close reste lisible par ses deux membres, mais plus personne ne peut y écrire.
+          </p>
         </section>
 
         <section id="securite" class="privacy-section">
@@ -237,7 +242,7 @@
             <div>
               <span>01</span>
               <h3>Droit d’accès</h3>
-              <p>Demander une copie des données que nous détenons sur vous.</p>
+              <p>Télécharger une copie de vos données (fichier JSON) depuis « Mon profil », ou nous la demander.</p>
             </div>
             <div>
               <span>02</span>
@@ -247,7 +252,7 @@
             <div>
               <span>03</span>
               <h3>Droit à l’effacement</h3>
-              <p>Demander la suppression de votre compte et de vos données.</p>
+              <p>Supprimer votre compte depuis « Mon profil » : vos données personnelles sont effacées. Les paiements sont conservés sans lien avec votre compte (obligation comptable) et vos messages publics apparaissent sous « Compte supprimé ».</p>
             </div>
             <div>
               <span>04</span>
