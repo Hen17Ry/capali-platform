@@ -1,0 +1,89 @@
+import crypto from 'node:crypto'
+import { getCookie, getRequestHeader, getRequestURL, setCookie, type H3Event } from 'h3'
+import { getConfig } from './config'
+
+export const CSRF_COOKIE_NAME = 'capali_csrf'
+export const CSRF_HEADER_NAME = 'x-csrf-token'
+
+/** Méthodes qui modifient des données : protégées contre les requêtes intersites (CSRF). */
+export const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/**
+ * Routes appelées par des services externes, sans cookie ni jeton :
+ * - webhook Stripe (authentifié par signature) ;
+ * - désinscription en un clic depuis un client mail (authentifiée par un jeton signé, RFC 8058).
+ */
+const CSRF_EXEMPT_PATHS = [/^\/api\/webhooks\//, /^\/api\/unsubscribe(?:$|\?)/]
+
+export function isCsrfExempt(path: string): boolean {
+  return CSRF_EXEMPT_PATHS.some(pattern => pattern.test(path))
+}
+
+/** Jeton du « double cookie » : lisible par le front (non httpOnly), renvoyé en en-tête à chaque écriture. */
+export function ensureCsrfCookie(event: H3Event): string {
+  const existing = getCookie(event, CSRF_COOKIE_NAME)
+  if (existing && /^[\w-]{32,64}$/.test(existing)) return existing
+  const token = crypto.randomBytes(32).toString('base64url')
+  setCookie(event, CSRF_COOKIE_NAME, token, {
+    httpOnly: false,
+    secure: getConfig().appUrl.startsWith('https://'),
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 365 * 24 * 60 * 60,
+  })
+  return token
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a)
+  const right = Buffer.from(b)
+  return left.length === right.length && crypto.timingSafeEqual(left, right)
+}
+
+/** Origines acceptées : l'URL publique configurée ; en développement, aussi l'hôte de la requête (accès par IP locale). */
+export function isAllowedOrigin(event: H3Event, origin: string): boolean {
+  const { appUrl, isProduction } = getConfig()
+  if (appUrl && origin === new URL(appUrl).origin) return true
+  if (!isProduction) {
+    if (origin === getRequestURL(event).origin) return true
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+  }
+  return false
+}
+
+export type CsrfFailure = 'origin' | 'token'
+
+export function checkCsrf(event: H3Event): CsrfFailure | null {
+  const origin = getRequestHeader(event, 'origin')
+  if (origin && !isAllowedOrigin(event, origin)) return 'origin'
+
+  const cookie = getCookie(event, CSRF_COOKIE_NAME)
+  const header = getRequestHeader(event, CSRF_HEADER_NAME)
+  if (!cookie || !header || !safeEqual(cookie, header)) return 'token'
+  return null
+}
+
+/**
+ * Politique de sécurité du contenu des pages. Scripts : uniquement ceux portant le nonce de la réponse
+ * (et ceux qu'ils chargent : Kkiapay à la demande). Styles en ligne autorisés (attributs `style` de Vue).
+ */
+export function contentSecurityPolicy(nonce: string, appUrl: string): string {
+  const wsOrigin = appUrl ? appUrl.replace(/^http/, 'ws') : ''
+  return [
+    `default-src 'self'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://cdn.kkiapay.me`,
+    `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
+    `font-src 'self' data: https://fonts.gstatic.com`,
+    `img-src 'self' data: blob: https:`,
+    `connect-src 'self' ${wsOrigin} https://*.kkiapay.me`.replace(/\s+/g, ' ').trim(),
+    `frame-src https://*.kkiapay.me https://www.youtube.com https://www.youtube-nocookie.com`,
+    `media-src 'self' https:`,
+    `worker-src 'self'`,
+    `manifest-src 'self'`,
+    `object-src 'none'`,
+    `base-uri 'self'`,
+    `form-action 'self' https://checkout.stripe.com`,
+    `frame-ancestors 'none'`,
+    ...(appUrl.startsWith('https://') ? ['upgrade-insecure-requests'] : []),
+  ].join('; ')
+}
