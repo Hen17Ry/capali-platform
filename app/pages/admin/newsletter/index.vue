@@ -34,7 +34,7 @@
               </td>
               <td data-label="Email">{{ sub.email }}</td>
               <td data-label="Source"><span class="badge">{{ sub.source }}</span></td>
-              <td data-label="Date d'inscription">{{ new Date(sub.createdAt).toLocaleDateString('fr-FR') }}</td>
+              <td data-label="Date d'inscription">{{ sub.createdAt ? new Date(sub.createdAt).toLocaleDateString('fr-FR') : '—' }}</td>
             </tr>
             <tr v-if="!subscribers || subscribers.length === 0">
               <td colspan="4" style="text-align: center; padding: 30px;">Aucun abonné pour le moment.</td>
@@ -222,7 +222,7 @@ async function handleImageUpload(e: Event) {
   formData.append('file', file)
   
   try {
-    const res = await $fetch('/api/upload/image', {
+    const res = await $fetch('/api/upload/image?folder=newsletter', {
       method: 'POST',
       body: formData,
       query: { folder: 'newsletter_images' }
@@ -256,7 +256,7 @@ async function handleDocUpload(e: Event) {
   formData.append('file', file)
   
   try {
-    const res = await $fetch('/api/upload/file', {
+    const res = await $fetch('/api/upload/file?folder=newsletter', {
       method: 'POST',
       body: formData,
       query: { folder: 'newsletter_docs' }

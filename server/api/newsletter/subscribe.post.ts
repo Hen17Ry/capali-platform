@@ -1,39 +1,29 @@
+import { z } from 'zod'
 import { db } from '~~/server/db'
 import { newsletterSubscribers } from '~~/server/db/schema'
+import { emailService } from '~~/server/utils/email'
+import { emailSchema, validateBody } from '~~/server/utils/http'
+import { checkRateLimit } from '~~/server/utils/rateLimit'
+
+const subscribeSchema = z.object({
+  email: emailSchema,
+  firstName: z.string().trim().max(100).optional(),
+  lastName: z.string().trim().max(100).optional(),
+  source: z.string().trim().max(50).regex(/^[\w-]+$/).default('orientation_test'),
+})
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const { firstName, lastName, email, source } = body
+  await checkRateLimit(event, 'newsletter-subscribe', { windowSeconds: 600, maxRequests: 5 })
+  const { email, firstName, lastName, source } = await validateBody(event, subscribeSchema)
 
-  if (!email) {
-    throw createError({ statusCode: 400, message: 'Email est requis' })
-  }
+  const [inserted] = await db.insert(newsletterSubscribers)
+    .values({ email, firstName: firstName || null, lastName: lastName || null, source })
+    .onConflictDoNothing()
+    .returning({ id: newsletterSubscribers.id })
 
-  try {
-    const [inserted] = await db.insert(newsletterSubscribers).values({
-      firstName,
-      lastName,
-      email,
-      source: source || 'orientation_test',
-    })
-      .onConflictDoNothing()
-      .returning() // Prevent crashing if email already exists
+  // Email de bienvenue (avec lien de désinscription) uniquement pour une nouvelle inscription.
+  if (inserted) void emailService.sendNewsletterWelcome(email)
 
-    // Send opt-in / confirmation email if actually inserted
-    if (inserted) {
-      const { emailService } = await import('~~/server/utils/email')
-      // Normally we would have an opt-in link, but here we can just send a welcome
-      const config = useRuntimeConfig()
-      const confirmLink = `${config.public.appUrl || 'https://capali.org'}` // Fallback link
-      emailService.sendNewsletterOptIn(email, confirmLink)
-        // eslint-disable-next-line no-console
-        .catch(err => console.error("Erreur email newsletter:", err))
-    }
-
-    return { success: true, message: 'Inscrit avec succès' }
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error('Erreur inscription newsletter:', error)
-    throw createError({ statusCode: 500, message: 'Erreur lors de l\'inscription' })
-  }
+  // Réponse identique que l'adresse soit déjà inscrite ou non.
+  return { success: true, message: 'Inscription enregistrée.' }
 })
