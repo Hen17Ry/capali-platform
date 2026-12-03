@@ -1,10 +1,10 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-  devtools: { enabled: true },
+  // Outils de développement uniquement en local, jamais dans un build de production.
+  devtools: { enabled: process.env.NODE_ENV !== 'production' },
 
   modules: [
     '@nuxtjs/i18n',
-    'nuxt-auth-utils',
     '@nuxt/eslint',
     '@nuxt/image',
     '@vite-pwa/nuxt',
@@ -44,9 +44,7 @@ export default defineNuxtConfig({
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap' },
       ],
-      script: [
-        { src: 'https://cdn.kkiapay.me/k.js', defer: true }
-      ]
+      // Le widget Kkiapay est chargé à la demande au moment du paiement (composable useKkiapay).
     },
   },
 
@@ -94,24 +92,15 @@ export default defineNuxtConfig({
     }
   },
 
+  /**
+   * Configuration publique, surchargeable au démarrage par NUXT_PUBLIC_* (rien n'est figé dans l'image Docker).
+   * La configuration serveur (secrets) est lue au runtime par server/utils/config.ts : voir .env.example.
+   */
   runtimeConfig: {
-    // Variables privées (serveur uniquement)
-    databaseUrl: process.env.DATABASE_URL,
-    redisUrl: process.env.REDIS_URL,
-    jwtSecret: process.env.JWT_SECRET,
-    bcryptRounds: 12,
-    resendApiKey: process.env.RESEND_API_KEY,
-    minioEndpoint: process.env.MINIO_ENDPOINT,
-    minioAccessKey: process.env.MINIO_ACCESS_KEY,
-    minioSecretKey: process.env.MINIO_SECRET_KEY,
-    minioBucket: process.env.MINIO_BUCKET || 'capali',
-    kkiapaySecretKey: process.env.KKIAPAY_SECRET_KEY,
-    kkiapayPrivateKey: process.env.KKIAPAY_PRIVATE_KEY,
-    // Variables publiques (accessibles côté client)
     public: {
       appName: 'CAP ALI',
-      appUrl: process.env.APP_URL, // CORRECTION : Plus de fallback localhost en dur
-      kkiapayPublicKey: process.env.KKIAPAY_PUBLIC_KEY,
+      // NUXT_PUBLIC_APP_URL (ex. https://capali.org) : liens absolus, Open Graph, URL canonique.
+      appUrl: process.env.NUXT_PUBLIC_APP_URL || process.env.APP_URL || '',
     },
   },
 
@@ -122,10 +111,9 @@ export default defineNuxtConfig({
     },
   },
 
-  // CORRECTION : Utilisation d'une variable d'environnement pour le proxy de stockage
+  // Les fichiers stockés (/s3/**) sont servis par server/routes/s3/[...key].get.ts (en-têtes de sécurité, cible au runtime).
   routeRules: {
-    '/s3/**': { proxy: process.env.S3_PROXY_TARGET },
-    // Cache SSR (SWR/ISR) pour les pages publiques afin de réduire la latence
+    // Cache SSR (SWR) des pages publiques : rendues sans cookie, donc sans donnée personnelle.
     '/': { swr: 300 },
     '/events': { swr: 300 },
     '/galleries': { swr: 300 },
@@ -133,22 +121,7 @@ export default defineNuxtConfig({
   },
 
   devServer: {
-    host: '0.0.0.0'
-  },
-  
-  vite: {
-    server: {
-      allowedHosts: [
-      'capali.org',
-      'www.capali.org',
-      'localhost',
-    ],
-      hmr:{
-        protocol: 'wss',
-      host: 'capali.org',
-        clientPort: 443
-      }
-    }
+    host: '0.0.0.0',
   },
 
   css: ['~/assets/css/main.css'],

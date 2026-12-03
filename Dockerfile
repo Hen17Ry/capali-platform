@@ -18,9 +18,8 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copie uniquement du build généré (standalone) et des templates d'emails
+# Copie uniquement du build généré (autonome : les gabarits d'emails sont compilés dedans)
 COPY --from=builder /app/.output /app/.output
-COPY --from=builder /app/emails /app/emails
 
 # Configuration du port
 EXPOSE 3000
