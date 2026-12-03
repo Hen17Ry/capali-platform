@@ -51,20 +51,20 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 ## Phase 3 — Qualité & conformité
 
 - [x] Un seul système d'email (templates TypeScript échappés), suppression de `mail.ts`, `templates/email.ts`, `emails/*.vue`
-- [ ] Zod sur toutes les routes qui reçoivent des données, format d'erreur homogène
-- [~] Nettoyage : fichiers de test racine, `generate_emails.*`, `audit.json`, scripts de board, dépendances inutilisées (faits) ; reste `server/scripts/fix-urls.ts`, `update_branches.sh`, code mort front
-- [~] RGPD : case CGU et vérification d'email (faits) ; suppression de compte (double confirmation, anonymisation), export JSON, bandeau « email non confirmé »
-- [ ] Préférences de notification (`notif_email`) dans le profil
-- [ ] Mentorat : 5 jours **ouvrables**, clôture possible par le mentoré (BUG-09, BUG-10), vue « mes demandes » côté mentoré
+- [x] Zod sur toutes les routes qui reçoivent des données (identifiants compris), format d'erreur homogène (`httpError` : message français + `data.code`)
+- [x] Nettoyage : fichiers de test racine, `generate_emails.*`, `audit.json`, scripts de board, `fix-urls.ts`, `update_branches.sh`, dépendances inutilisées (`AdminRichEditor` gardé : voir hors périmètre)
+- [x] RGPD : case CGU, vérification d'email (+ bandeau de renvoi), suppression de compte (mot SUPPRIMER + mot de passe, anonymisation), export JSON
+- [x] Préférences de notification (`notif_email`) dans le profil ; bio, pays d'origine et domaine modifiables
+- [x] Mentorat : 5 jours ouvrés, clôture par chacun avec motif (BUG-09, BUG-10), historique lisible, page « Mes demandes » (annulation), onglet historique mentor
 - [x] Newsletter réelle (Resend, lots, désinscription)
 - [x] KPI admin et dashboard lus dans MongoDB
-- [ ] Liste des sujets hors périmètre (cf. `AUDIT.md` §7)
+- [x] Liste des sujets hors périmètre (cf. `AUDIT.md` §7)
 
 ## Phase 4 — UI / UX
 
 - [ ] Analyse de sites de référence → principes
 - [ ] Accueil, inscription/connexion, mentors (liste + fiche), ressources, forum, dashboard, back-office
-- [ ] Mobile 375 px, WCAG 2.1 AA, skeletons, performance 3G, i18n, SEO (meta, sitemap, robots, OG)
+- [~] Mobile 375 px (espace membre corrigé : menu en tiroir), WCAG 2.1 AA, skeletons, performance 3G, i18n, SEO (meta, sitemap, robots, OG)
 - [ ] Avant / après
 
 ## Phase 5 — Production
@@ -76,6 +76,13 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 - [ ] PR vers `develop`
 
 ## Journal
+
+- 2026-12-03 — Phase 3 terminée. Zod et format d'erreur sur les dernières routes admin (galeries notamment), refus de
+  supprimer un événement avec des billets payés, RGPD (suppression anonymisée, export), préférences d'email, mentorat
+  conforme (jours ouvrés, clôture par chacun, historique, « Mes demandes »). Trouvés en route : l'espace membre était
+  inutilisable sur mobile (barre latérale fixe de 260 px) ; l'éditeur de ressources écrit du texte brut depuis 06345c8,
+  que l'assainissement à l'enregistrement aurait abîmé (`&` → `&amp;`) : seul le HTML est désormais assaini.
+  Vérifications : lint 0 erreur 0 avertissement, typecheck ✅, build ✅, 159 tests unitaires, 75 tests d'API.
 
 - 2026-12-03 — Phase 2 terminée : 149 tests unitaires, 66 tests d'API, CI. Vérifications : lint 0 erreur, typecheck ✅,
   build ✅ (aussi sans `.env`), tests ✅. Corrigés en route : affichage du contenu des ressources (BUG-07, oublié en

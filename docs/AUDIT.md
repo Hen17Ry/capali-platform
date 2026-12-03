@@ -126,10 +126,10 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | « Rester connecté » (30 j) | 🔒 | c4c7ecc |
 | Reset mot de passe (lien 1 h) | 🔒 | c4c7ecc |
 | Photo de profil (upload + recadrage) | 🟡 | Upload sans recadrage |
-| Infos profil (pays, ville, domaine, bio 280) | 🟡 | `profile.patch` ne modifie que nom/avatar/ville + champs mentor/étudiant |
-| Préférences de notification | ❌ | Colonnes `notif_email`/`notif_summary` présentes, ni API ni UI |
-| Suppression de compte (double confirmation, RGPD) | ❌ | |
-| Export JSON des données (RGPD) | ❌ | |
+| Infos profil (pays, ville, domaine, bio 280) | 🔒 | 365f9cb |
+| Préférences de notification | 🔒 | 365f9cb : `notif_email` (newsletter, alertes, mentions) ; résumé hebdomadaire hors périmètre |
+| Suppression de compte (double confirmation, RGPD) | 🔒 | 365f9cb : mot SUPPRIMER + mot de passe, anonymisation |
+| Export JSON des données (RGPD) | 🔒 | 365f9cb |
 
 ### 2.2 Mentorat (§4.2, module central)
 
@@ -141,12 +141,12 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Liste filtrée ville / domaine / présentiel-distanciel | 🟡 | Recherche texte côté client uniquement |
 | Message obligatoire ≥ 100 caractères | 🔒 | 3886bf9 |
 | Une seule demande active à la fois | 🔒 | 3886bf9 : pas de doublon par mentor, 2 mentors maximum par mentoré (règle existante conservée) |
-| Délai de 5 jours ouvrables + annulation automatique | 🟡 | 3886bf9 : annulation automatique, mais 5 jours calendaires (phase 3) |
+| Délai de 5 jours ouvrables + annulation automatique | 🔒 | bdb6446 : lundi–vendredi, heure de Paris (jours fériés non décomptés) |
 | Capacité max du mentor | 🔒 | 3886bf9 : vérifiée à la demande et à l'acceptation, sous verrou |
-| Note de refus visible du mentoré | 🟡 | Stockée ; aucune vue « mes demandes » côté mentoré |
+| Note de refus visible du mentoré | 🔒 | bdb6446 : page « Mes demandes » |
 | Coordonnées échangées à l'acceptation | 🟡 | Remplacé par la messagerie interne |
-| Clôture par chacune des parties avec motif | 🟡 | 2e68b5e : motif ajouté ; mentor ou admin seulement (phase 3) |
-| Historique des relations clôturées | ❌ | |
+| Clôture par chacune des parties avec motif | 🔒 | bdb6446 |
+| Historique des relations clôturées | 🔒 | bdb6446 : conversations relisibles, onglet historique |
 
 ### 2.3 Ressources (§4.3)
 
@@ -204,11 +204,11 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | HTTPS + headers HSTS / nosniff / X-Frame-Options / CSP | 🔒 (CSP avec nonce) |
 | Rate limiting Redis (5 connexions/min/IP) | 🔒 |
 | CSRF double-submit cookie | 🔒 |
-| Zod sur tous les inputs | 🟡 (routes sensibles faites, balayage complet en phase 3) |
+| Zod sur tous les inputs | 🔒 (b0cce68 : dernières routes admin) |
 | DOMPurify sur le HTML | 🔒 |
 | Uploads 5 Mo, JPEG/PNG/WebP | 🔒 (type lu dans le contenu) |
-| Effacement (soft delete + anonymisation) | ❌ |
-| Portabilité (export JSON) | ❌ |
+| Effacement (soft delete + anonymisation) | 🔒 |
+| Portabilité (export JSON) | 🔒 |
 | Consentement CGU non pré-coché | 🔒 |
 | Politique de confidentialité accessible partout | ✅ (footer) |
 
@@ -248,13 +248,13 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | SEC-16 | Haute | global | Pas de protection CSRF (seulement SameSite=Lax), aucun header de sécurité (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy). | 🔒 7c13b3e |
 | SEC-17 | Haute | `api/admin/resources/scrape.post.ts` | SSRF : toute URL (`http://localhost:9001`, `169.254.169.254`, réseau Docker), pas de limite de taille ni de contrôle des redirections. | 🔒 0e11e9e |
 | SEC-18 | Haute | `pages/events/[id].vue`, `pages/resources/[id].vue` | Description d'événement injectée en `v-html` sans échappement ; contenu des ressources (HTML TipTap) non assaini côté serveur (et affiché en texte brut). | 🔒 0e11e9e |
-| SEC-19 | Moyenne | `user/profile.patch.ts`, `newsletter/subscribe`, `donate/*`, `events/[id]/register`, `admin/{events,resources,galleries,users}` | Pas de validation Zod : 500 sur entrées invalides, `avatarUrl` arbitraire, `status` arbitraire côté admin, montants décimaux → erreur Stripe. | 🟡 routes listées corrigées ; balayage complet en phase 3 |
+| SEC-19 | Moyenne | `user/profile.patch.ts`, `newsletter/subscribe`, `donate/*`, `events/[id]/register`, `admin/{events,resources,galleries,users}` | Pas de validation Zod : 500 sur entrées invalides, `avatarUrl` arbitraire, `status` arbitraire côté admin, montants décimaux → erreur Stripe. | 🔒 b0cce68 (balayage complet) |
 | SEC-20 | Moyenne | `newsletter/subscribe`, `events/[id]/register`, `donate/*` | Aucun rate-limit : envoi d'emails en masse vers des adresses arbitraires depuis notre domaine (réputation d'envoi, spam). | 🔒 252822b, 357bca5 |
 | SEC-21 | Moyenne | `plugins/cron.ts` | Avec plusieurs instances, chaque instance envoie les rappels (doublons). | 🔒 3886bf9 |
 | SEC-22 | Moyenne | dépendances | `npm audit` : 111 vulnérabilités (6 critiques, 69 hautes), quasi toutes corrigeables sans montée majeure. | 🔒 56f3875, 0189ea0 (reste : `tar`, outillage de build, risque accepté) |
 | SEC-23 | Moyenne | `utils/email.ts` (emails HTML inline) | Variables (titre, lieu) interpolées sans échappement dans le HTML des emails. | 🔒 e368a8a |
 | SEC-24 | Moyenne | `api/donate/verify.post.ts` | Non idempotent : chaque appel renvoie l'email de remerciement et l'alerte admin. | 🔒 357bca5 |
-| SEC-25 | Basse | `api/messages/[id].get.ts` | Les admins lisent toutes les conversations privées (à mentionner dans la politique de confidentialité ou restreindre aux signalements). | à documenter |
+| SEC-25 | Basse | `api/messages/[id].get.ts` | Les admins lisent toutes les conversations privées (à mentionner dans la politique de confidentialité ou restreindre aux signalements). | 🔒 documenté dans la politique de confidentialité (modération) |
 | SEC-26 | Basse | `api/mentors/recommended.get.ts` | Clé de cache construite avec l'identifiant de session brut. | 🔒 3886bf9 (cache supprimé) |
 
 ## 4. Bugs fonctionnels et de production
@@ -267,10 +267,10 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | BUG-04 | Haute | Webhook Stripe : ne traite pas les billets d'événements ; n'envoie pas d'email. | 🔒 357bca5 |
 | BUG-05 | Haute | `admin/newsletter/send` est un mock. | 🔒 252822b |
 | BUG-06 | Haute | KPI « posts signalés » (admin) et « membres actifs du forum » (dashboard) lus dans les tables Postgres inutilisées → toujours 0. | 🔒 c3b7aca, b2b4e0f |
-| BUG-07 | Haute | Contenu des ressources affiché en HTML brut. | 🔒 (cette PR, rendu HTML assaini) |
+| BUG-07 | Haute | Contenu des ressources affiché en HTML brut. | 🔒 edc932b, 454ef43 (HTML assaini ou texte brut selon le contenu) |
 | BUG-08 | Moyenne | Rappels 48 h : ignorent les inscrits invités (jointure interne sur `users`), incluent les paiements en attente/échoués. | 🔒 3886bf9 |
-| BUG-09 | Moyenne | Demandes de mentorat : expiration 7 j calendaires au lieu de 5 j ouvrables, jamais appliquée. | 🟡 3886bf9 : expiration appliquée (cron) mais en 5 jours calendaires → phase 3 |
-| BUG-10 | Moyenne | Seul le mentor peut clôturer la relation, sans motif. | 🟡 2e68b5e : motif ajouté, mentor ou admin seulement → phase 3 |
+| BUG-09 | Moyenne | Demandes de mentorat : expiration 7 j calendaires au lieu de 5 j ouvrables, jamais appliquée. | 🔒 bdb6446 (5 jours ouvrés) |
+| BUG-10 | Moyenne | Seul le mentor peut clôturer la relation, sans motif. | 🔒 bdb6446 |
 | BUG-11 | Moyenne | Suspension = `deleted_at` : impossible de distinguer un compte suspendu d'un compte effacé (RGPD). | 🔒 7c986c9, c3b7aca |
 | BUG-12 | Moyenne | `MONGODB_URI` absent → les routes forum/messagerie attendent 10 s puis renvoient 500. | 🔒 b2b4e0f |
 | BUG-13 | Moyenne | `wsPeers` : une seule socket par utilisateur (le 2ᵉ onglet « vole » les notifications), non partagé entre instances. | 🔒 2a4e25c (Redis pub/sub) |
@@ -280,6 +280,8 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | BUG-17 | Moyenne | *Trouvé pendant la PR.* `mentors/recommended` mis en cache sans les cookies : répondait toujours 401. | 🔒 3886bf9 |
 | BUG-18 | Moyenne | *Trouvé pendant la PR.* Formulaires d'événements de l'admin : l'heure saisie était décalée (conversion UTC). | 🔒 0e11e9e |
 | BUG-19 | Basse | *Trouvé pendant la PR.* L'image `minio/minio` n'est plus téléchargeable sur Docker Hub ni quay.io (seules les copies déjà en cache fonctionnent). | Tests et CI sur SeaweedFS (S3) ; choix du stockage de production : phase 5 |
+| BUG-20 | Haute | *Trouvé pendant la PR.* Espace membre inutilisable sur mobile : barre latérale fixe de 260 px, 115 px restants pour le contenu à 375 px. | 🔒 f0c1fc6 (menu en tiroir) |
+| BUG-21 | Moyenne | *Trouvé pendant la PR.* Supprimer un événement efface en cascade les billets payés (traces comptables). | 🔒 b0cce68 (suppression refusée, 409) |
 
 ## 5. Dette technique
 
@@ -305,14 +307,25 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 
 ## 7. Hors périmètre de cette PR (à planifier)
 
-- Préfixe `/api/v1` et format d'erreur `{ error, code }` du §7.1.
-- Notifications in-app (cloche, badge, résumé hebdo) — table `notifications` prête.
-- OAuth Google (Must Have V1) : nécessite la création d'un client OAuth Google par le porteur du projet.
-- Migration du forum/messagerie vers PostgreSQL (décision §6).
-- Réplication PostgreSQL primary/replica, Uptime Kuma, Sentry (infrastructure).
-- Espace femmes, anglais complet (V2).
-- Statistique « ressources les plus consultées » (nécessite un compteur de vues).
-- Recadrage d'avatar côté client.
+Décisions à prendre par le porteur du projet ou chantiers distincts ; rien ici ne bloque la mise en production.
+
+- **API** : préfixe `/api/v1` et format d'erreur `{ error, code }` du §7.1 (renommer 75 routes casserait le front sans
+  bénéfice immédiat ; le format actuel expose déjà un code stable dans `data.code`).
+- **OAuth Google** (Must Have V1) : nécessite un client OAuth créé par le porteur du projet ; la table `oauth_accounts`
+  existe.
+- **MongoDB → PostgreSQL** pour le forum et la messagerie (§6) : migration de données à planifier.
+- **Éditeur riche des ressources** : remplacé par un champ texte en juillet (06345c8). Le composant `AdminRichEditor`
+  (Tiptap) est conservé ; le contenu HTML est désormais assaini (DOMPurify) côté serveur et l'affichage gère les deux
+  formats : il peut être réactivé sans risque XSS.
+- **Notifications in-app** (cloche, badge, résumé hebdomadaire `notif_summary`) : table `notifications` prête.
+- **Infrastructure** : réplication PostgreSQL, supervision (Uptime Kuma), suivi d'erreurs (Sentry), sauvegardes hors
+  site (voir `docs/DEPLOYMENT.md`).
+- **Contenus** : statistique « ressources les plus consultées » (compteur de vues), recadrage d'avatar côté client,
+  épinglage/fermeture de sujets du forum, signalement d'un message privé.
+- **Jours fériés** dans le délai de réponse des mentors (seuls les week-ends sont exclus).
+- **Espace femmes, anglais complet** (V2).
+- **SEC-25** : l'accès des administrateurs aux conversations est désormais annoncé dans la politique de
+  confidentialité ; le restreindre aux conversations signalées supposerait un signalement des messages privés.
 
 ## 8. Plan de correction
 
