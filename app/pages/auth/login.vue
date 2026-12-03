@@ -36,6 +36,11 @@
             </div>
           </div>
 
+          <label class="remember">
+            <input v-model="form.remember" type="checkbox" >
+            <span>Rester connecté (30 jours)</span>
+          </label>
+
           <button type="submit" class="btn btn--primary btn--lg" :disabled="isLoading" style="width: 100%">
             <span v-if="isLoading" class="spinner" />
             {{ isLoading ? 'Connexion...' : 'Se connecter' }}
@@ -58,7 +63,7 @@ const { login } = useAuth()
 const router = useRouter()
 const route = useRoute()
 
-const form = reactive({ email: '', password: '' })
+const form = reactive({ email: '', password: '', remember: false })
 const showPassword = ref(false)
 const isLoading = ref(false)
 const error = ref('')
@@ -68,10 +73,11 @@ async function handleLogin() {
   isLoading.value = true
 
   try {
-    const { user } = await login(form.email, form.password)
+    const { user } = await login(form.email, form.password, form.remember)
 
     // Redirect based on role
-    const redirect = route.query.redirect as string
+    // Uniquement un chemin interne (pas de redirection vers un autre site).
+    const redirect = typeof route.query.redirect === 'string' && /^\/(?!\/)/.test(route.query.redirect) ? route.query.redirect : ''
     if (redirect) {
       router.push(redirect)
     } else if (user.isAdmin) {
@@ -80,7 +86,7 @@ async function handleLogin() {
       router.push('/dashboard')
     }
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || 'Erreur de connexion. Vérifiez vos identifiants.'
+    error.value = e?.data?.message || e?.data?.statusMessage || 'Erreur de connexion. Vérifiez vos identifiants.'
   } finally {
     isLoading.value = false
   }
@@ -88,6 +94,8 @@ async function handleLogin() {
 </script>
 
 <style scoped>
+.remember { display: flex; align-items: center; gap: var(--space-2); margin: calc(var(--space-2) * -1) 0 var(--space-5); font-size: var(--text-sm); color: var(--neutral-600); cursor: pointer; }
+.remember input { width: 18px; height: 18px; accent-color: var(--green-600); }
 .auth-page {
   display: flex;
   min-height: 100vh;

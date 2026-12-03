@@ -81,7 +81,7 @@
                 <div class="form-group">
                   <label class="form-label">Max mentoré(e)s *</label>
                   <select v-model.number="form.maxMentees" class="form-select">
-                    <option :value="1">1</option><option :value="2">2</option><option :value="3">3</option><option :value="5">5</option>
+                    <option :value="1">1</option><option :value="2">2</option><option :value="3">3</option>
                   </select>
                 </div>
               </div>
@@ -163,6 +163,15 @@
               <label class="form-label">Confirmer le mot de passe *</label>
               <input v-model="form.confirmPassword" :type="showPw ? 'text' : 'password'" class="form-input" placeholder="Répétez le mot de passe" required >
             </div>
+            <div class="form-group">
+              <label class="consent">
+                <input v-model="form.acceptTerms" type="checkbox" required >
+                <span>
+                  J'accepte les <NuxtLink to="/conditions-utilisation" target="_blank">conditions d'utilisation</NuxtLink>
+                  et la <NuxtLink to="/politique-confidentialite" target="_blank">politique de confidentialité</NuxtLink>. *
+                </span>
+              </label>
+            </div>
             <div class="form-actions-row">
               <button type="button" class="btn btn--outline" @click="step = 2">← Retour</button>
               <button type="submit" class="btn btn--primary btn--lg" :disabled="isLoading" style="flex:1">
@@ -197,6 +206,8 @@ const languagesInput = ref('Français')
 
 const form = reactive({
   name: '', email: '', password: '', confirmPassword: '',
+  // Consentement RGPD : jamais pré-coché.
+  acceptTerms: false,
   status: 'predeparture',
   countryOrigin: '', cityCurrentFr: '', domain: '',
   // Mentor
@@ -255,23 +266,25 @@ function nextStep() {
 async function handleRegister() {
   error.value = ''; success.value = ''
   if (form.password !== form.confirmPassword) { error.value = 'Les mots de passe ne correspondent pas.'; return }
+  if (!form.acceptTerms) { error.value = 'Vous devez accepter les conditions d\'utilisation et la politique de confidentialité.'; return }
   isLoading.value = true
   try {
     const langs = languagesInput.value.split(',').map(l => l.trim()).filter(Boolean)
+    const { confirmPassword: _confirm, ...payload } = form
     const { user } = await register({
-      ...form,
+      ...payload,
       languages: langs,
       linkedinUrl: form.linkedinUrl || undefined,
       arrivalDate: form.arrivalDate || undefined,
     })
     if (user.status === 'mentor') {
-      success.value = 'Compte créé ! Votre profil mentor est en attente de validation.'
-      setTimeout(() => router.push('/auth/login'), 3000)
+      success.value = 'Compte créé ! Confirmez votre adresse email (lien envoyé). Votre profil mentor sera visible après validation par l\'équipe.'
+      setTimeout(() => router.push('/dashboard'), 3000)
     } else {
       router.push('/dashboard')
     }
   } catch (e: any) {
-    error.value = e?.data?.statusMessage || 'Erreur lors de la création du compte.'
+    error.value = e?.data?.message || e?.data?.statusMessage || 'Erreur lors de la création du compte.'
   } finally { isLoading.value = false }
 }
 </script>
@@ -296,6 +309,9 @@ async function handleRegister() {
 .step--done .step__num { border-color: var(--green-500); background: var(--green-50); color: var(--green-600); }
 .step__label { font-size: var(--text-xs); font-weight: 500; color: var(--neutral-400); }
 .step--active .step__label { color: var(--neutral-900); }
+.consent { display: flex; gap: var(--space-3); align-items: flex-start; font-size: var(--text-sm); color: var(--neutral-600); line-height: 1.5; cursor: pointer; }
+.consent input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--green-600); flex-shrink: 0; }
+.consent a { color: var(--green-700); text-decoration: underline; }
 .auth-alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); margin-bottom: var(--space-6); }
 .auth-alert--error { background: var(--red-50); color: var(--red-600); border: 1px solid rgba(199,55,47,0.15); }
 .auth-alert--success { background: var(--green-50); color: var(--green-600); border: 1px solid rgba(27,107,58,0.15); }

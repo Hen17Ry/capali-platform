@@ -1,62 +1,40 @@
+import { z } from 'zod'
+import { and, eq, gt, isNull } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
-import { eq, and, gt } from 'drizzle-orm'
+import { emailService } from '~~/server/utils/email'
+import { httpError, passwordSchema, validateBody } from '~~/server/utils/http'
+import { hashUserPassword } from '~~/server/utils/password'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
-import bcrypt from 'bcryptjs'
+import { deleteAllUserSessions } from '~~/server/utils/session'
+import { hashToken } from '~~/server/utils/tokens'
+
+const resetSchema = z.object({
+  token: z.string().min(20).max(200),
+  newPassword: passwordSchema,
+})
 
 export default defineEventHandler(async (event) => {
-  // 5 requests per minute to prevent brute-forcing the token
-  await checkRateLimit(event, 'reset-password', { windowSeconds: 60, maxRequests: 5 })
+  await checkRateLimit(event, 'reset-password', { windowSeconds: 600, maxRequests: 10 })
+  const { token, newPassword } = await validateBody(event, resetSchema)
+  const tokenHash = hashToken(token)
 
-  const body = await readBody(event)
-  const { token, newPassword } = body
+  const passwordHash = await hashUserPassword(newPassword)
+  // Mise à jour conditionnelle : le jeton n'est utilisable qu'une fois, même en cas de requêtes simultanées.
+  const [user] = await db.update(users)
+    .set({ passwordHash, resetPasswordToken: null, resetPasswordExpires: null })
+    .where(and(
+      eq(users.resetPasswordToken, tokenHash),
+      gt(users.resetPasswordExpires, new Date()),
+      isNull(users.deletedAt),
+    ))
+    .returning({ id: users.id, email: users.email })
 
-  if (!token || !newPassword) {
-    throw createError({ statusCode: 400, message: 'Token et nouveau mot de passe requis' })
-  }
+  if (!user) throw httpError(400, 'Ce lien de réinitialisation est invalide ou a expiré. Faites une nouvelle demande.')
 
-  if (newPassword.length < 8) {
-    throw createError({ statusCode: 400, message: 'Le mot de passe doit faire au moins 8 caractères' })
-  }
+  // Toutes les sessions ouvertes (y compris celle d'un éventuel attaquant) sont fermées.
+  await deleteAllUserSessions(user.id)
+  void emailService.sendSecurityAlert(user.email, 'Le mot de passe de votre compte vient d\'être modifié et toutes vos sessions ont été déconnectées.')
 
-  try {
-    // Chercher l'utilisateur avec ce token et dont la date d'expiration est > maintenant
-    const [user] = await db.select()
-      .from(users)
-      .where(
-        and(
-          eq(users.resetPasswordToken, token),
-          gt(users.resetPasswordExpires, new Date())
-        )
-      )
-
-    if (!user) {
-      throw createError({ statusCode: 400, message: 'Lien de réinitialisation invalide ou expiré' })
-    }
-
-    // Hasher le nouveau mot de passe
-    const passwordHash = await bcrypt.hash(newPassword, 10)
-
-    // Mettre à jour l'utilisateur
-    await db.update(users)
-      .set({ 
-        passwordHash,
-        resetPasswordToken: null, // On invalide le token
-        resetPasswordExpires: null
-      })
-      .where(eq(users.id, user.id))
-
-    return { 
-      success: true, 
-      message: "Mot de passe réinitialisé avec succès" 
-    }
-  } catch (error: any) {
-    // eslint-disable-next-line no-console
-    console.error('Erreur lors de la réinitialisation:', error)
-    if (error.statusCode) throw error
-    throw createError({
-      statusCode: 500,
-      message: 'Erreur serveur lors de la réinitialisation'
-    })
-  }
+  return { success: true, message: 'Mot de passe réinitialisé. Vous pouvez vous connecter.' }
 })

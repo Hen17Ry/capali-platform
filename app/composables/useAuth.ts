@@ -83,6 +83,16 @@ export const useAuth = () => {
    */
   const init = async () => {
     if (!store.state.value.isLoading) return
+    if (import.meta.server) {
+      // Sans cookie de session, inutile d'interroger l'API. On laisse `isLoading` à true pour que le client
+      // revérifie après hydratation : les pages mises en cache (SWR) sont rendues sans cookie et ne doivent pas
+      // figer un état « déconnecté » chez un visiteur connecté.
+      const { cookie } = useRequestHeaders(['cookie'])
+      if (!cookie?.includes('capali_session=')) {
+        store.clearUser()
+        return
+      }
+    }
     await fetchSession()
     store.setLoading(false)
   }
@@ -103,10 +113,10 @@ export const useAuth = () => {
   /**
    * Connexion avec email/mot de passe
    */
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, remember = false) => {
     const response = await $fetch<{ data: { user: AuthUser } }>(
       '/api/auth/login',
-      { method: 'POST', body: { email, password } }
+      { method: 'POST', body: { email, password, remember } }
     )
     store.setUser(response.data.user)
     store.setLoading(false)
@@ -117,6 +127,8 @@ export const useAuth = () => {
    * Déconnexion (Détruit la session côté serveur et nettoie l'état)
    */
   const logout = async () => {
+    // La connexion temps réel est liée à la session : on la ferme sans tentative de reconnexion.
+    if (import.meta.client) useWebsocket().disconnect()
     try {
       await $fetch('/api/auth/logout', { method: 'POST' })
     } catch (error) {

@@ -1,33 +1,25 @@
 import { z } from 'zod'
+import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
-import { eq, isNull, and } from 'drizzle-orm'
-import { verifyUserPassword } from '~~/server/utils/password'
-import { createSession, setSessionCookie } from '~~/server/utils/session'
+import { emailSchema, httpError, validateBody } from '~~/server/utils/http'
+import { hashUserPassword, needsRehash, verifyAgainstDummy, verifyUserPassword } from '~~/server/utils/password'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
+import { createSession, deleteSession, getSessionIdFromEvent, setSessionCookie } from '~~/server/utils/session'
 
 const loginSchema = z.object({
-  email: z.string().email('Email invalide.'),
-  password: z.string().min(1, 'Mot de passe requis.'),
+  email: emailSchema,
+  password: z.string().min(1, 'Mot de passe requis.').max(200),
+  remember: z.boolean().optional().default(false),
 })
 
+const INVALID_CREDENTIALS = 'Email ou mot de passe incorrect.'
+
 export default defineEventHandler(async (event) => {
-  // Limiter à 5 tentatives de connexion par minute par IP
+  // 5 tentatives de connexion par minute et par IP (cahier des charges §8.1)
   await checkRateLimit(event, 'login', { windowSeconds: 60, maxRequests: 5 })
+  const { email, password, remember } = await validateBody(event, loginSchema)
 
-  const body = await readBody(event)
-
-  const parsed = loginSchema.safeParse(body)
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: parsed.error.errors[0]?.message || 'Données invalides.',
-    })
-  }
-
-  const { email, password } = parsed.data
-
-  // Find user by email (non-deleted)
   const [user] = await db
     .select({
       id: users.id,
@@ -37,28 +29,31 @@ export default defineEventHandler(async (event) => {
       status: users.status,
       isAdmin: users.isAdmin,
       avatarUrl: users.avatarUrl,
+      emailVerifiedAt: users.emailVerifiedAt,
+      suspendedAt: users.suspendedAt,
     })
     .from(users)
-    .where(and(eq(users.email, email.toLowerCase()), isNull(users.deletedAt)))
+    .where(and(eq(users.email, email), isNull(users.deletedAt)))
     .limit(1)
 
-  if (!user || !user.passwordHash) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Email ou mot de passe incorrect.',
-    })
+  const valid = user?.passwordHash
+    ? await verifyUserPassword(password, user.passwordHash)
+    : await verifyAgainstDummy(password)
+  if (!user || !valid) throw httpError(401, INVALID_CREDENTIALS, 'UNAUTHORIZED')
+
+  if (user.suspendedAt) {
+    throw httpError(403, 'Votre compte est suspendu. Contactez l\'équipe CAP ALI si vous pensez qu\'il s\'agit d\'une erreur.', 'FORBIDDEN')
   }
 
-  // Verify password
-  const isValid = await verifyUserPassword(password, user.passwordHash)
-  if (!isValid) {
-    throw createError({
-      statusCode: 401,
-      statusMessage: 'Email ou mot de passe incorrect.',
-    })
+  // Anciens mots de passe hachés avec un coût bcrypt plus faible : on les renforce de façon transparente.
+  if (user.passwordHash && needsRehash(user.passwordHash)) {
+    await db.update(users).set({ passwordHash: await hashUserPassword(password) }).where(eq(users.id, user.id))
   }
 
-  // Create session in Redis & set HTTP-only cookie
+  // Nouvelle session à chaque connexion (pas de fixation de session).
+  const previousSessionId = getSessionIdFromEvent(event)
+  if (previousSessionId) await deleteSession(previousSessionId)
+
   const sessionId = await createSession({
     userId: user.id,
     email: user.email,
@@ -66,9 +61,8 @@ export default defineEventHandler(async (event) => {
     status: user.status,
     isAdmin: user.isAdmin,
     avatarUrl: user.avatarUrl,
-  })
-
-  setSessionCookie(event, sessionId)
+  }, { remember })
+  setSessionCookie(event, sessionId, { remember })
 
   return {
     data: {
@@ -79,6 +73,7 @@ export default defineEventHandler(async (event) => {
         status: user.status,
         isAdmin: user.isAdmin,
         avatarUrl: user.avatarUrl,
+        emailVerified: Boolean(user.emailVerifiedAt),
       },
     },
   }

@@ -1,8 +1,14 @@
 import crypto from 'node:crypto'
+import { deleteCookie, getCookie, setCookie, type H3Event } from 'h3'
 import { getRedis } from './redis'
+import { getConfig } from './config'
 
 const SESSION_PREFIX = 'session:'
-const SESSION_TTL = 7 * 24 * 60 * 60 // 7 days in seconds
+const USER_SESSIONS_PREFIX = 'user_sessions:'
+/** Session courte (case « Rester connecté » décochée) : cookie de session navigateur, 24 h glissantes côté serveur. */
+export const SESSION_TTL_SHORT = 24 * 60 * 60
+/** « Rester connecté » : 30 jours glissants (cahier des charges §4.1). */
+export const SESSION_TTL_REMEMBER = 30 * 24 * 60 * 60
 export const SESSION_COOKIE_NAME = 'capali_session'
 
 export interface SessionData {
@@ -14,116 +20,111 @@ export interface SessionData {
   avatarUrl: string | null
 }
 
-/**
- * Create a new session in Redis and return the session ID
- */
-export async function createSession(data: SessionData): Promise<string> {
-  const redis = getRedis()
-  const sessionId = crypto.randomUUID()
-  const key = SESSION_PREFIX + sessionId
+interface StoredSession extends SessionData {
+  remember?: boolean
+  createdAt?: number
+}
 
-  await redis.set(key, JSON.stringify(data), 'EX', SESSION_TTL)
+function ttlFor(session: { remember?: boolean }): number {
+  return session.remember ? SESSION_TTL_REMEMBER : SESSION_TTL_SHORT
+}
+
+/**
+ * Crée une session Redis et l'indexe par utilisateur (pour pouvoir toutes les révoquer sans `KEYS`).
+ */
+export async function createSession(data: SessionData, options: { remember?: boolean } = {}): Promise<string> {
+  const redis = getRedis()
+  const sessionId = crypto.randomBytes(32).toString('base64url')
+  const stored: StoredSession = { ...data, remember: Boolean(options.remember), createdAt: Date.now() }
+  const ttl = ttlFor(stored)
+  const indexKey = USER_SESSIONS_PREFIX + data.userId
+
+  await redis.multi()
+    .set(SESSION_PREFIX + sessionId, JSON.stringify(stored), 'EX', ttl)
+    .sadd(indexKey, sessionId)
+    .expire(indexKey, SESSION_TTL_REMEMBER)
+    .exec()
 
   return sessionId
 }
 
-/**
- * Get session data from Redis by session ID
- */
-export async function getRedisSession(sessionId: string): Promise<SessionData | null> {
-  const redis = getRedis()
-  const raw = await redis.get(SESSION_PREFIX + sessionId)
+export async function getRedisSession(sessionId: string): Promise<StoredSession | null> {
+  if (!sessionId || sessionId.length > 128) return null
+  const raw = await getRedis().get(SESSION_PREFIX + sessionId)
   if (!raw) return null
-
   try {
-    return JSON.parse(raw) as SessionData
-  } catch {
+    return JSON.parse(raw) as StoredSession
+  }
+  catch {
     return null
   }
 }
 
-/**
- * Delete a session from Redis
- */
 export async function deleteSession(sessionId: string): Promise<void> {
   const redis = getRedis()
-  await redis.del(SESSION_PREFIX + sessionId)
+  const session = await getRedisSession(sessionId)
+  const pipeline = redis.multi().del(SESSION_PREFIX + sessionId)
+  if (session) pipeline.srem(USER_SESSIONS_PREFIX + session.userId, sessionId)
+  await pipeline.exec()
 }
 
-/**
- * Refresh session TTL (extend expiry on activity)
- */
+/** Prolonge la session lors d'une activité (expiration glissante). */
 export async function refreshSession(sessionId: string): Promise<void> {
-  const redis = getRedis()
-  await redis.expire(SESSION_PREFIX + sessionId, SESSION_TTL)
+  const session = await getRedisSession(sessionId)
+  if (!session) return
+  await getRedis().expire(SESSION_PREFIX + sessionId, ttlFor(session))
 }
 
-/**
- * Update session data (e.g. after profile change)
- */
+/** Met à jour les données d'une session existante en conservant son expiration. */
 export async function updateRedisSession(sessionId: string, data: Partial<SessionData>): Promise<void> {
   const existing = await getRedisSession(sessionId)
   if (!existing) return
-
   const redis = getRedis()
-  const updated = { ...existing, ...data }
   const ttl = await redis.ttl(SESSION_PREFIX + sessionId)
-
-  await redis.set(SESSION_PREFIX + sessionId, JSON.stringify(updated), 'EX', ttl > 0 ? ttl : SESSION_TTL)
+  await redis.set(SESSION_PREFIX + sessionId, JSON.stringify({ ...existing, ...data }), 'EX', ttl > 0 ? ttl : ttlFor(existing))
 }
 
 /**
- * Delete all sessions for a given user (e.g. on password change)
+ * Révoque toutes les sessions d'un utilisateur (reset de mot de passe, suspension, suppression, changement de rôle).
+ * `exceptSessionId` permet de garder la session courante (changement de mot de passe depuis le profil).
  */
-export async function deleteAllUserSessions(userId: string): Promise<void> {
+export async function deleteAllUserSessions(userId: string, exceptSessionId?: string): Promise<number> {
   const redis = getRedis()
-  const keys = await redis.keys(SESSION_PREFIX + '*')
+  const indexKey = USER_SESSIONS_PREFIX + userId
+  const sessionIds = (await redis.smembers(indexKey)).filter(id => id !== exceptSessionId)
+  if (sessionIds.length === 0) return 0
 
-  for (const key of keys) {
-    const raw = await redis.get(key)
-    if (raw) {
-      try {
-        const data = JSON.parse(raw) as SessionData
-        if (data.userId === userId) {
-          await redis.del(key)
-        }
-      } catch {
-        // skip malformed sessions
-      }
-    }
-  }
+  await redis.multi()
+    .del(...sessionIds.map(id => SESSION_PREFIX + id))
+    .srem(indexKey, ...sessionIds)
+    .exec()
+  return sessionIds.length
 }
 
-/**
- * Set session cookie on the response
- */
-export function setSessionCookie(event: any, sessionId: string): void {
+function cookieIsSecure(): boolean {
+  return getConfig().appUrl.startsWith('https://')
+}
+
+export function setSessionCookie(event: H3Event, sessionId: string, options: { remember?: boolean } = {}): void {
   setCookie(event, SESSION_COOKIE_NAME, sessionId, {
     httpOnly: true,
-    secure: process.env.APP_URL ? process.env.APP_URL.startsWith('https') : process.env.NODE_ENV === 'production',
+    secure: cookieIsSecure(),
     sameSite: 'lax',
     path: '/',
-    maxAge: SESSION_TTL,
+    // Sans « Rester connecté » : cookie de session, supprimé à la fermeture du navigateur.
+    ...(options.remember ? { maxAge: SESSION_TTL_REMEMBER } : {}),
   })
 }
 
-/**
- * Clear session cookie
- */
-export function clearSessionCookie(event: any): void {
+export function clearSessionCookie(event: H3Event): void {
   deleteCookie(event, SESSION_COOKIE_NAME, {
     httpOnly: true,
-    secure: process.env.APP_URL ? process.env.APP_URL.startsWith('https') : process.env.NODE_ENV === 'production',
+    secure: cookieIsSecure(),
     sameSite: 'lax',
     path: '/',
   })
 }
 
-/**
- * Read session from the request cookie
- */
-export async function getSessionFromEvent(event: any): Promise<SessionData | null> {
-  const sessionId = getCookie(event, SESSION_COOKIE_NAME)
-  if (!sessionId) return null
-  return getRedisSession(sessionId)
+export function getSessionIdFromEvent(event: H3Event): string | undefined {
+  return getCookie(event, SESSION_COOKIE_NAME)
 }

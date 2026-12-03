@@ -1,16 +1,12 @@
+import { eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
-import { eq, isNull, and } from 'drizzle-orm'
-import { getSessionFromEvent, refreshSession, SESSION_COOKIE_NAME } from '~~/server/utils/session'
+import { requireUser } from '~~/server/utils/auth'
+import { refreshSession } from '~~/server/utils/session'
 
 export default defineEventHandler(async (event) => {
-  const session = await getSessionFromEvent(event)
+  const authUser = await requireUser(event)
 
-  if (!session) {
-    throw createError({ statusCode: 401, message: 'Non authentifié.' })
-  }
-
-  // Fetch fresh user data from DB
   const [user] = await db
     .select({
       id: users.id,
@@ -23,21 +19,16 @@ export default defineEventHandler(async (event) => {
       cityCurrentFr: users.cityCurrentFr,
       domain: users.domain,
       bio: users.bio,
+      notifEmail: users.notifEmail,
+      emailVerifiedAt: users.emailVerifiedAt,
       createdAt: users.createdAt,
     })
     .from(users)
-    .where(and(eq(users.id, session.userId), isNull(users.deletedAt)))
+    .where(eq(users.id, authUser.id))
     .limit(1)
 
-  if (!user) {
-    throw createError({ statusCode: 401, statusMessage: 'Utilisateur non trouvé.' })
-  }
+  // Expiration glissante de la session à chaque activité.
+  await refreshSession(authUser.sessionId)
 
-  // Extend session TTL on activity
-  const sessionId = getCookie(event, SESSION_COOKIE_NAME)
-  if (sessionId) {
-    await refreshSession(sessionId)
-  }
-
-  return { data: user }
+  return { data: { ...user, emailVerified: Boolean(user?.emailVerifiedAt) } }
 })
