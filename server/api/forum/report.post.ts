@@ -1,39 +1,49 @@
 import { z } from 'zod'
-import { ForumThread } from '~~/server/models/ForumThread'
 import { ForumPost } from '~~/server/models/ForumPost'
-import { connectMongo } from '~~/server/utils/mongo'
-import { getSessionFromEvent } from '~~/server/utils/session'
+import { ForumThread } from '~~/server/models/ForumThread'
+import { requireUser } from '~~/server/utils/auth'
+import { emailService } from '~~/server/utils/email'
+import { httpError, objectIdSchema, validateBody } from '~~/server/utils/http'
+import { requireMongo } from '~~/server/utils/mongo'
+import { checkRateLimit } from '~~/server/utils/rateLimit'
 
 const reportSchema = z.object({
   targetType: z.enum(['thread', 'post']),
-  targetId: z.string(),
-  reason: z.string().min(5),
+  targetId: objectIdSchema,
+  reason: z.string().trim().min(5, 'Précisez le motif (5 caractères minimum).').max(500),
 })
 
+/**
+ * Signalement : le contenu est masqué immédiatement en attendant la décision d'un administrateur
+ * (cahier des charges §4.4), et l'équipe est prévenue par email.
+ */
 export default defineEventHandler(async (event) => {
-  await connectMongo()
+  const user = await requireUser(event)
+  await checkRateLimit(event, 'forum-report', { windowSeconds: 3600, maxRequests: 10, key: user.id })
+  const { targetType, targetId, reason } = await validateBody(event, reportSchema)
+  await requireMongo()
 
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Non authentifié' })
+  const report = { reporterId: user.id, reason, reportedAt: new Date() }
+  // Un même membre ne peut signaler un contenu qu'une fois ; on ne signale pas son propre contenu.
+  const filter = { _id: targetId, authorId: { $ne: user.id }, 'reports.reporterId': { $ne: user.id } }
+  const update = { $push: { reports: report }, $set: { isHidden: true } }
 
-  const body = await readBody(event)
-  const parsed = reportSchema.safeParse(body)
-  if (!parsed.success) throw createError({ statusCode: 400, message: 'Données invalides' })
+  const result = targetType === 'thread'
+    ? await ForumThread.updateOne(filter, update)
+    : await ForumPost.updateOne(filter, update)
 
-  const { targetType, targetId, reason } = parsed.data
-  const report = { reporterId: session.userId, reason, reportedAt: new Date() }
-
-  if (targetType === 'thread') {
-    const thread = await (ForumThread as any).findById(targetId)
-    if (!thread) throw createError({ statusCode: 404, message: 'Discussion introuvable' })
-    thread.reports.push(report)
-    await thread.save()
-  } else {
-    const post = await (ForumPost as any).findById(targetId)
-    if (!post) throw createError({ statusCode: 404, message: 'Réponse introuvable' })
-    post.reports.push(report)
-    await post.save()
+  if (result.matchedCount === 0) {
+    const exists = targetType === 'thread'
+      ? await ForumThread.exists({ _id: targetId })
+      : await ForumPost.exists({ _id: targetId })
+    if (!exists) throw httpError(404, 'Contenu introuvable.', 'NOT_FOUND')
+    // Déjà signalé par ce membre, ou contenu de l'auteur lui-même : réponse identique, sans effet.
+    return { success: true, message: 'Signalement envoyé à l\'équipe de modération.' }
   }
 
-  return { success: true, message: 'Signalement envoyé à l\'administrateur' }
+  void emailService.sendAdminAlert(
+    'Nouveau signalement sur le forum',
+    `Un ${targetType === 'thread' ? 'sujet' : 'message'} a été signalé et masqué en attendant votre décision. Motif : ${reason}`,
+  )
+  return { success: true, message: 'Signalement envoyé à l\'équipe de modération. Le contenu est masqué en attendant sa décision.' }
 })

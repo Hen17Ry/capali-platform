@@ -1,12 +1,30 @@
 import mongoose from 'mongoose'
+import type { ForumReport } from './ForumThread'
 
-const forumPostSchema = new mongoose.Schema({
+export interface ForumPostDoc {
+  threadId: mongoose.Types.ObjectId
+  content: string
+  authorId: string // users.id (PostgreSQL)
+  authorName: string
+  /** Masqué dès le premier signalement, en attente de modération. */
+  isHidden: boolean
+  reports: ForumReport[]
+  upvotes: string[]
+  createdAt: Date
+  updatedAt: Date
+}
+
+const forumPostSchema = new mongoose.Schema<ForumPostDoc>({
   threadId: { type: mongoose.Schema.Types.ObjectId, ref: 'ForumThread', required: true },
-  content: { type: String, required: true },
-  authorId: { type: String, required: true }, // References PostgreSQL users.id
+  content: { type: String, required: true, maxlength: 5000 },
+  authorId: { type: String, required: true, index: true },
   authorName: { type: String, required: true },
-  reports: [{ reporterId: String, reason: String, reportedAt: { type: Date, default: Date.now } }],
-  upvotes: [{ type: String }], // Array of userIds who upvoted
+  isHidden: { type: Boolean, default: false },
+  reports: [{ reporterId: String, reason: String, reportedAt: { type: Date, default: Date.now }, _id: false }],
+  upvotes: [{ type: String }],
 }, { timestamps: true })
 
-export const ForumPost = mongoose.models.ForumPost || mongoose.model('ForumPost', forumPostSchema)
+forumPostSchema.index({ threadId: 1, createdAt: 1 })
+
+export const ForumPost = (mongoose.models.ForumPost as mongoose.Model<ForumPostDoc> | undefined)
+  ?? mongoose.model<ForumPostDoc>('ForumPost', forumPostSchema)

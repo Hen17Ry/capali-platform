@@ -18,7 +18,8 @@
             </div>
           </div>
           <div class="report-card__meta">
-            <span class="report-card__flag">🚩 Signalé</span>
+            <span class="report-card__flag">🚩 {{ report.reportCount > 1 ? `${report.reportCount} signalements` : 'Signalé' }}</span>
+            <span v-if="report.isHidden" class="report-card__hidden">Masqué</span>
             <span class="report-card__date">{{ formatDate(report.flaggedAt || report.createdAt) }}</span>
           </div>
         </div>
@@ -32,10 +33,14 @@
           <p>{{ report.content }}</p>
         </div>
 
+        <ul v-if="report.reasons?.length" class="report-card__reasons">
+          <li v-for="(reason, index) in report.reasons" :key="index">Motif : {{ reason }}</li>
+        </ul>
+
         <div class="report-card__actions">
-          <button class="btn btn--outline btn--sm" @click="moderate(report.id, 'dismiss')">Ignorer le signalement</button>
-          <button class="btn btn--warm btn--sm" @click="moderate(report.id, 'delete_post')">Supprimer le post</button>
-          <button class="btn btn--warm btn--sm" style="background: var(--neutral-800)" @click="moderate(report.id, 'suspend_user')">Suspendre l'utilisateur</button>
+          <button class="btn btn--outline btn--sm" @click="moderate(report.id, 'dismiss', report.type)">Ignorer le signalement</button>
+          <button class="btn btn--warm btn--sm" @click="moderate(report.id, 'delete_post', report.type)">Supprimer le post</button>
+          <button class="btn btn--warm btn--sm" style="background: var(--neutral-800)" @click="moderate(report.id, 'suspend_user', report.type)">Suspendre l'utilisateur</button>
         </div>
       </div>
 
@@ -54,14 +59,14 @@ definePageMeta({ layout: 'admin' })
 const { data: response, refresh } = await useFetch('/api/admin/reports')
 const reports = computed(() => (response.value?.data as any[]) ?? [])
 
-async function moderate(id: string, action: string) {
+async function moderate(id: string, action: string, type?: string) {
   const labels: Record<string, string> = {
     dismiss: 'Ignorer ce signalement ?',
     delete_post: 'Supprimer ce post ? Cette action est irréversible.',
     suspend_user: 'Suspendre cet utilisateur ET supprimer le post ? Cette action est irréversible.',
   }
   if (!confirm(labels[action])) return
-  await $fetch(`/api/admin/reports/${id}`, { method: 'PATCH', body: { action } })
+  await $fetch(`/api/admin/reports/${id}`, { method: 'PATCH', body: { action, type } })
   refresh()
 }
 
@@ -96,6 +101,8 @@ function getColor(name: string) {
 .report-card__content { padding: var(--space-4); background: var(--red-50); border-radius: var(--radius-md); margin-bottom: var(--space-4); }
 .report-card__content p { font-size: var(--text-sm); color: var(--neutral-700); line-height: 1.6; }
 
+.report-card__hidden { font-size: var(--text-xs); font-weight: 600; color: var(--neutral-600); background: var(--neutral-100); padding: 2px 8px; border-radius: var(--radius-full); }
+.report-card__reasons { margin: 0 0 var(--space-4); padding-left: var(--space-5); font-size: var(--text-sm); color: var(--neutral-600); }
 .report-card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
 .empty-state { text-align: center; padding: var(--space-16); color: var(--neutral-400); }
