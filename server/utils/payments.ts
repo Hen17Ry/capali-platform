@@ -31,7 +31,14 @@ export function getStripe(): Stripe {
   if (stripeClient) return stripeClient
   const { secretKey } = getConfig().stripe
   if (!secretKey) throw httpError(503, 'Le paiement par carte est momentanément indisponible.', 'SERVICE_UNAVAILABLE')
-  stripeClient = new Stripe(secretKey, { maxNetworkRetries: 2, timeout: 15_000 })
+  const { apiBase } = getConfig().stripe
+  const endpoint = apiBase ? new URL(apiBase) : null
+  stripeClient = new Stripe(secretKey, {
+    maxNetworkRetries: 2,
+    timeout: 15_000,
+    // Tests d'API : faux service Stripe local (refusé en production par la validation de configuration).
+    ...(endpoint ? { host: endpoint.hostname, port: Number(endpoint.port) || undefined, protocol: endpoint.protocol.replace(':', '') as 'http' | 'https' } : {}),
+  })
   return stripeClient
 }
 
@@ -50,13 +57,12 @@ export interface KkiapayTransaction {
 export type KkiapayFetcher = (transactionId: string) => Promise<KkiapayTransaction>
 
 const defaultKkiapayFetcher: KkiapayFetcher = async (transactionId) => {
-  const { publicKey, secretKey, privateKey, sandbox } = getConfig().kkiapay
+  const { publicKey, secretKey, privateKey, sandbox, apiBase } = getConfig().kkiapay
   if (!publicKey || !secretKey || !privateKey) {
     throw httpError(503, 'Le paiement Mobile Money est momentanément indisponible.', 'SERVICE_UNAVAILABLE')
   }
-  const url = sandbox
-    ? 'https://api-sandbox.kkiapay.me/api/v1/transactions/status'
-    : 'https://api.kkiapay.me/api/v1/transactions/status'
+  const base = apiBase || (sandbox ? 'https://api-sandbox.kkiapay.me' : 'https://api.kkiapay.me')
+  const url = `${base}/api/v1/transactions/status`
   const response = await $fetch<Record<string, unknown>>(url, {
     method: 'POST',
     headers: { 'x-api-key': publicKey, 'x-secret-key': secretKey, 'x-private-key': privateKey },

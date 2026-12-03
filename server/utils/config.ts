@@ -17,8 +17,9 @@ export interface AppConfig {
   mongodbUri: string
   email: { resendApiKey: string; from: string; adminNotificationEmail: string }
   s3: { endpoint: string; publicUrl: string; accessKey: string; secretKey: string; bucket: string; region: string }
-  stripe: { secretKey: string; webhookSecret: string }
-  kkiapay: { publicKey: string; secretKey: string; privateKey: string; sandbox: boolean }
+  /** `apiBase` : uniquement pour les tests (faux service local), interdit en production. */
+  stripe: { secretKey: string; webhookSecret: string; apiBase: string }
+  kkiapay: { publicKey: string; secretKey: string; privateKey: string; sandbox: boolean; apiBase: string }
   trustProxyHops: number
 }
 
@@ -70,6 +71,7 @@ export function loadConfig(env: EnvSource = process.env): AppConfig {
     stripe: {
       secretKey: pick(env, 'NUXT_STRIPE_SECRET_KEY', 'STRIPE_SECRET_KEY'),
       webhookSecret: pick(env, 'NUXT_STRIPE_WEBHOOK_SECRET', 'STRIPE_WEBHOOK_SECRET'),
+      apiBase: normalizeBaseUrl(pick(env, 'NUXT_STRIPE_API_BASE')),
     },
     kkiapay: {
       publicKey: pick(env, 'NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY', 'KKIAPAY_PUBLIC_KEY'),
@@ -77,6 +79,7 @@ export function loadConfig(env: EnvSource = process.env): AppConfig {
       privateKey: pick(env, 'NUXT_KKIAPAY_PRIVATE_KEY', 'KKIAPAY_PRIVATE_KEY'),
       // Bac à sable par défaut hors production ; en production il faut le demander explicitement.
       sandbox: bool(pick(env, 'NUXT_PUBLIC_KKIAPAY_SANDBOX', 'KKIAPAY_SANDBOX'), !isProduction),
+      apiBase: normalizeBaseUrl(pick(env, 'NUXT_KKIAPAY_API_BASE')),
     },
     trustProxyHops: Math.max(0, Number.parseInt(pick(env, 'NUXT_TRUST_PROXY_HOPS', 'TRUST_PROXY_HOPS') || '0', 10) || 0),
   }
@@ -138,6 +141,10 @@ export function validateProductionConfig(config: AppConfig): string[] {
   const kkiapayKeys = [config.kkiapay.publicKey, config.kkiapay.secretKey, config.kkiapay.privateKey]
   if (kkiapayKeys.some(Boolean) && !kkiapayKeys.every(Boolean)) {
     problems.push('Kkiapay : NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY, NUXT_KKIAPAY_SECRET_KEY et NUXT_KKIAPAY_PRIVATE_KEY vont ensemble.')
+  }
+
+  if (config.stripe.apiBase || config.kkiapay.apiBase) {
+    problems.push('NUXT_STRIPE_API_BASE et NUXT_KKIAPAY_API_BASE servent aux tests : ne les définissez pas en production.')
   }
 
   const secrets = [
