@@ -1,11 +1,16 @@
+import { sql } from 'drizzle-orm'
+import { z } from 'zod'
 import { db } from '~~/server/db'
 import { resources } from '~~/server/db/schema'
-import { sql } from 'drizzle-orm'
+import { validateQuery } from '~~/server/utils/http'
+
+const querySchema = z.object({
+  page: z.coerce.number().int().min(1).max(10_000).catch(1).default(1),
+  perPage: z.coerce.number().int().min(1).max(50).catch(20).default(20),
+})
 
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event)
-  const page = Math.max(1, Number(query.page) || 1)
-  const perPage = Math.min(50, Math.max(1, Number(query.perPage) || 20))
+  const { page, perPage } = validateQuery(event, querySchema)
   const offset = (page - 1) * perPage
 
   const countResult = await db

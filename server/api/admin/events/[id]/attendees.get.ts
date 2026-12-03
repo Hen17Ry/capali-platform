@@ -1,14 +1,13 @@
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { eventAttendees, users, events } from '~~/server/db/schema'
-import { eq, desc, sql } from 'drizzle-orm'
+import { eventAttendees, events, users } from '~~/server/db/schema'
+import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
 
 export default defineEventHandler(async (event) => {
-  const eventId = getRouterParam(event, 'id')
-  if (!eventId) throw createError({ statusCode: 400, message: 'ID événement manquant' })
+  const { id: eventId } = validateParams(event, idParamSchema)
 
-  // Vérifier si l'événement existe
   const [evt] = await db.select().from(events).where(eq(events.id, eventId))
-  if (!evt) throw createError({ statusCode: 404, message: 'Événement introuvable' })
+  if (!evt) throw httpError(404, 'Événement introuvable.', 'NOT_FOUND')
 
   // Récupérer les participants inscrits avec leurs informations (issues soit de la table utilisateur soit de la table attendees)
   const attendeesList = await db.select({
@@ -24,9 +23,7 @@ export default defineEventHandler(async (event) => {
   })
   .from(eventAttendees)
   .leftJoin(users, eq(eventAttendees.userId, users.id))
-  .where(
-    sql`${eventAttendees.eventId} = ${eventId} AND ${eventAttendees.paymentStatus} IN ('paid', 'free')`
-  )
+  .where(and(eq(eventAttendees.eventId, eventId), inArray(eventAttendees.paymentStatus, ['paid', 'free'])))
   .orderBy(desc(eventAttendees.registeredAt))
 
   return {

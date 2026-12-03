@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
-import { db, getUser, schema, signedIn, signedInAdmin } from './db'
+import { db, getUser, schema, signedIn, signedInAdmin, uniqueEmail } from './db'
 
 const resource = {
   title: 'Ouvrir un compte bancaire',
@@ -96,5 +96,59 @@ describe('contenus', () => {
     const { client: admin } = await signedInAdmin()
     const { body } = await admin.post('/api/admin/resources', { ...resource, title: 'Brouillon secret', isDraft: true })
     expect((await new ApiClient().get(`/api/resources/${body.data.id}`)).status).toBe(404)
+  })
+})
+
+async function createEvent(admin: ApiClient, overrides: Record<string, unknown> = {}) {
+  const created = await admin.post('/api/admin/events', {
+    title: 'Soirée d\'accueil',
+    type: 'france',
+    city: 'Lyon',
+    eventDate: new Date(Date.now() + 20 * 86_400_000).toISOString(),
+    ...overrides,
+  })
+  expect(created.status).toBe(200)
+  return created.body.data.id as string
+}
+
+describe('galeries et événements', () => {
+  it('valide les galeries (événement existant, images de la plateforme ou https)', async () => {
+    const { client: admin } = await signedInAdmin()
+    const eventId = await createEvent(admin)
+
+    const invalid = await admin.post('/api/admin/galleries', { eventId, images: ['javascript:alert(1)'] })
+    expect(invalid.status).toBe(400)
+    expect((await admin.post('/api/admin/galleries', { eventId, images: [] })).status).toBe(400)
+    expect((await admin.post('/api/admin/galleries', { eventId: crypto.randomUUID(), images: ['/s3/galleries/1-a.png'] })).status).toBe(400)
+
+    const created = await admin.post('/api/admin/galleries', { eventId, description: 'Photos', images: ['/s3/galleries/1-a.png', 'https://cdn.example.org/b.jpg'] })
+    expect(created.status).toBe(200)
+    const id = created.body.data.id as string
+
+    expect((await admin.put(`/api/admin/galleries/${id}`, { eventId, images: ['/s3/galleries/2-b.webp'] })).status).toBe(200)
+    expect((await admin.get(`/api/admin/galleries/${id}`)).body.data.images).toEqual(['/s3/galleries/2-b.webp'])
+    expect((await admin.get('/api/admin/galleries/pas-un-uuid')).status).toBe(400)
+    expect((await admin.delete(`/api/admin/galleries/${id}`)).status).toBe(200)
+    expect((await admin.delete(`/api/admin/galleries/${id}`)).status).toBe(404)
+  })
+
+  it('refuse de supprimer un événement qui a des billets payés', async () => {
+    const { client: admin } = await signedInAdmin()
+    const eventId = await createEvent(admin, { isPaid: true, priceEur: 10 })
+    await db.insert(schema.eventAttendees).values({
+      eventId,
+      name: 'Participante',
+      email: uniqueEmail('billet'),
+      paymentStatus: 'paid',
+      paymentProvider: 'stripe',
+      transactionId: `cs_test_${crypto.randomUUID()}`,
+    })
+    const response = await admin.delete(`/api/admin/events/${eventId}`)
+    expect(response.status).toBe(409)
+    expect(response.body.data.code).toBe('CONFLICT')
+
+    const freeEvent = await createEvent(admin)
+    expect((await admin.delete(`/api/admin/events/${freeEvent}`)).status).toBe(200)
+    expect((await admin.get(`/api/admin/events/${freeEvent}`)).status).toBe(404)
   })
 })

@@ -1,13 +1,11 @@
+import { eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { galleries } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
+import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
 
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'ID manquant' })
-
+  const { id } = validateParams(event, idParamSchema)
   const [gallery] = await db.select().from(galleries).where(eq(galleries.id, id))
-  if (!gallery) throw createError({ statusCode: 404, message: 'Introuvable' })
-
+  if (!gallery) throw httpError(404, 'Galerie introuvable.', 'NOT_FOUND')
   return { data: gallery }
 })

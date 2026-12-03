@@ -67,8 +67,13 @@ function formatDate(d: string) { return new Date(d).toLocaleDateString('fr-FR', 
 
 async function deleteEvent(id: string) {
   if (!confirm('Supprimer cet événement ?')) return
-  await $fetch(`/api/admin/events/${id}`, { method: 'DELETE' })
-  refresh()
+  try {
+    await $fetch(`/api/admin/events/${id}`, { method: 'DELETE' })
+    refresh()
+  }
+  catch (error) {
+    alert(apiErrorMessage(error, 'Suppression impossible.'))
+  }
 }
 </script>
 

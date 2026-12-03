@@ -74,3 +74,13 @@ export function normalizeEventPricing<T extends { isPaid?: boolean, priceEur?: n
   if (result.isLimited === false) result.maxAttendees = null
   return result
 }
+
+/** Galerie photo d'un événement : images déposées sur la plateforme (/s3/…) ou URL https. */
+export const galleryInputSchema = z.object({
+  eventId: z.guid('Choisissez un événement.'),
+  description: nullableText(2000),
+  images: z.array(z.union([
+    z.string().regex(/^\/s3\/[a-z-]+\/[\w.-]+$/, 'Image invalide.'),
+    z.string().trim().url().max(2000).regex(/^https:\/\//, 'L\'image doit être servie en https.'),
+  ])).min(1, 'Ajoutez au moins une photo.').max(200, '200 photos au maximum par galerie.'),
+})

@@ -1,10 +1,15 @@
+import { eq, sql } from 'drizzle-orm'
+import { z } from 'zod'
 import { db } from '~~/server/db'
 import { mentorProfiles, users } from '~~/server/db/schema'
-import { eq, sql } from 'drizzle-orm'
+import { validateQuery } from '~~/server/utils/http'
+
+const querySchema = z.object({
+  filter: z.enum(['all', 'pending', 'validated', 'paused']).catch('all').default('all'),
+})
 
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event)
-  const filter = (query.filter as string) || 'all' // 'all', 'pending', 'validated', 'paused'
+  const { filter } = validateQuery(event, querySchema)
 
   let whereClause
   if (filter === 'pending') {

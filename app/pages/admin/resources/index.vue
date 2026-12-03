@@ -66,7 +66,13 @@ async function togglePublish(r: any) {
 
 async function deleteResource(id: string) {
   if (!confirm('Supprimer cette ressource ?')) return
-  await $fetch(`/api/admin/resources/${id}`, { method: 'DELETE' })
+  try {
+    await $fetch(`/api/admin/resources/${id}`, { method: 'DELETE' })
+  }
+  catch (error) {
+    alert(apiErrorMessage(error, 'Suppression impossible.'))
+    return
+  }
   refresh()
 }
 
