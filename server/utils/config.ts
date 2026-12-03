@@ -105,6 +105,9 @@ const KNOWN_DEFAULT_SECRETS = [
   'capali_mongo_password',
   'whsec_placeholder',
   'sk_test_placeholder',
+  // Valeurs de .env.example
+  'capali_dev_redis',
+  'dev-secret-a-remplacer-en-production',
 ]
 
 /**

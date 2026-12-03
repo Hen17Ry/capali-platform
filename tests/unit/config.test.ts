@@ -60,6 +60,9 @@ describe('validateProductionConfig', () => {
     [{ NUXT_DATABASE_URL: 'postgres://capali:capali_password@postgres/capali' }, 'capali_password'],
     [{ NUXT_STRIPE_SECRET_KEY: 'sk_live_x' }, 'NUXT_STRIPE_WEBHOOK_SECRET'],
     [{ NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY: 'pk' }, 'Kkiapay'],
+    [{ NUXT_APP_SECRET: 'dev-secret-a-remplacer-en-production-0123456789' }, 'valeur par défaut'],
+    [{ NUXT_REDIS_URL: 'redis://:capali_dev_redis@redis:6379' }, 'capali_dev_redis'],
+    [{ NUXT_STRIPE_API_BASE: 'http://127.0.0.1:12111' }, 'tests'],
   ])('refuse une configuration dangereuse (%#)', (override, expected) => {
     const problems = validateProductionConfig(loadConfig({ ...productionEnv, ...override }))
     expect(problems.join(' ')).toContain(expected)

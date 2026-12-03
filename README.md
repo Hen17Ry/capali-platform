@@ -29,7 +29,7 @@ Plateforme web communautaire pour accompagner les jeunes Béninois et Africains 
 
 ### Prérequis
 
-- [Node.js](https://nodejs.org/) >= 20
+- [Node.js](https://nodejs.org/) >= 22
 - [Docker](https://www.docker.com/) et Docker Compose
 - [Git](https://git-scm.com/)
 
@@ -42,7 +42,7 @@ git clone https://github.com/Hen17Ry/capali-platform.git && cd capali-platform
 # 2. Copier la config d'environnement
 cp .env.example .env
 
-# 3. Démarrer les services (PostgreSQL, Redis, MinIO)
+# 3. Démarrer les services (PostgreSQL, Redis, MongoDB, MinIO), accessibles uniquement en local
 docker compose up -d
 
 # 4. Installer les dépendances et préparer Nuxt
@@ -62,7 +62,19 @@ L'application est disponible sur **http://localhost:3000**.
 | Drizzle Studio     | `npm run db:studio`     | —                                   |
 | MinIO Console      | http://localhost:9001    | `capali_minio` / `capali_minio_password` |
 | PostgreSQL         | `localhost:5433`        | `capali` / `capali_password`        |
-| Redis              | `localhost:6379`        | —                                   |
+| Redis              | `localhost:6379`        | mot de passe `REDIS_PASSWORD` (.env) |
+| MongoDB            | `localhost:27018`       | `capali` / `capali_password`        |
+
+Ces identifiants sont publics et réservés au développement : le serveur refuse de démarrer en production
+s'il les retrouve. Pour lancer aussi l'application dans un conteneur : `docker compose --profile app up`.
+
+### Tests
+
+```bash
+npm test                                             # tests unitaires
+docker compose -f docker-compose.test.yml up -d --wait
+npm run build && npm run test:api                    # tests d'API sur le build de production
+```
 
 ---
 
