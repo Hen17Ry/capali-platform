@@ -24,7 +24,12 @@ export const users = pgTable('users', {
   notifSummary: boolean('notif_summary').notNull().default(false),
   resetPasswordToken: varchar('reset_password_token', { length: 255 }),
   resetPasswordExpires: timestamp('reset_password_expires'),
+  /** Consentement aux CGU et à la politique de confidentialité (preuve RGPD). */
+  termsAcceptedAt: timestamp('terms_accepted_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
+  /** Suspension par un administrateur (réversible), distincte de la suppression RGPD. */
+  suspendedAt: timestamp('suspended_at'),
+  /** Suppression du compte : les données personnelles sont anonymisées au même moment. */
   deletedAt: timestamp('deleted_at'),
 })
 

@@ -17,7 +17,7 @@ export const events = pgTable('events', {
   
   // Nouveaux champs pour paiement et limites
   isPaid: boolean('is_paid').default(false).notNull(),
-  priceEur: integer('price_eur').default(0), // Prix en centimes d'Euros
+  priceEur: integer('price_eur').default(0), // Prix en euros entiers (converti en centimes pour Stripe, en XOF pour Kkiapay)
   isLimited: boolean('is_limited').default(false).notNull(),
   maxAttendees: integer('max_attendees'),
   
@@ -38,7 +38,7 @@ export const eventAttendees = pgTable('event_attendees', {
   // Suivi du paiement
   paymentStatus: paymentStatusEnum('payment_status').default('free').notNull(),
   paymentProvider: varchar('payment_provider', { length: 50 }), // 'stripe', 'kkiapay'
-  transactionId: varchar('transaction_id', { length: 255 }), // Idempotence & Reference
+  transactionId: varchar('transaction_id', { length: 255 }).unique(), // Session Stripe ou transaction Kkiapay (unique)
   
   registeredAt: timestamp('registered_at').notNull().defaultNow(),
 })
