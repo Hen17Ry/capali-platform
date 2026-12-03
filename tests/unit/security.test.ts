@@ -1,0 +1,84 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetConfigCache } from '~~/server/utils/config'
+import { checkBodySize, checkCsrf, contentSecurityPolicy, isCsrfExempt, MAX_JSON_BODY_BYTES } from '~~/server/utils/security'
+import { fakeEvent } from '../helpers/h3'
+
+const TOKEN = 'a'.repeat(43)
+
+describe('checkBodySize', () => {
+  it('laisse passer les lectures et les petits corps', () => {
+    expect(checkBodySize(fakeEvent({ method: 'GET' }), '/api/events')).toBeNull()
+    expect(checkBodySize(fakeEvent({ method: 'POST', body: { a: 1 } }), '/api/auth/login')).toBeNull()
+  })
+
+  it('refuse un corps annoncé trop gros', () => {
+    const event = fakeEvent({ method: 'POST', headers: { 'content-length': String(MAX_JSON_BODY_BYTES + 1) } })
+    expect(checkBodySize(event, '/api/forum/threads')).toBe('too_large')
+  })
+
+  it('refuse un corps envoyé par morceaux sans taille annoncée', () => {
+    const event = fakeEvent({ method: 'POST', headers: { 'transfer-encoding': 'chunked' } })
+    expect(checkBodySize(event, '/api/forum/threads')).toBe('length_required')
+  })
+
+  it('laisse les envois de fichiers à leurs propres limites', () => {
+    const event = fakeEvent({ method: 'POST', headers: { 'content-length': String(8 * 1024 * 1024) } })
+    expect(checkBodySize(event, '/api/upload/file')).toBeNull()
+  })
+})
+
+describe('CSRF', () => {
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NUXT_PUBLIC_APP_URL', 'https://capali.org')
+    resetConfigCache()
+  })
+  afterEach(() => resetConfigCache())
+
+  const withCsrf = (headers: Record<string, string>) => fakeEvent({ method: 'POST', body: {}, headers })
+
+  it('accepte un jeton identique au cookie depuis la bonne origine', () => {
+    expect(checkCsrf(withCsrf({ 'origin': 'https://capali.org', 'cookie': `capali_csrf=${TOKEN}`, 'x-csrf-token': TOKEN }))).toBeNull()
+  })
+
+  it('refuse une origine étrangère même avec un jeton valide', () => {
+    expect(checkCsrf(withCsrf({ 'origin': 'https://evil.example', 'cookie': `capali_csrf=${TOKEN}`, 'x-csrf-token': TOKEN }))).toBe('origin')
+  })
+
+  it('refuse un jeton absent ou différent', () => {
+    expect(checkCsrf(withCsrf({ origin: 'https://capali.org', cookie: `capali_csrf=${TOKEN}` }))).toBe('token')
+    expect(checkCsrf(withCsrf({ 'origin': 'https://capali.org', 'cookie': `capali_csrf=${TOKEN}`, 'x-csrf-token': 'b'.repeat(43) }))).toBe('token')
+    expect(checkCsrf(withCsrf({ 'origin': 'https://capali.org', 'x-csrf-token': TOKEN }))).toBe('token')
+  })
+
+  it('n\'exempte que le webhook Stripe et la désinscription en un clic', () => {
+    expect(isCsrfExempt('/api/webhooks/stripe')).toBe(true)
+    expect(isCsrfExempt('/api/unsubscribe')).toBe(true)
+    expect(isCsrfExempt('/api/unsubscribe-all')).toBe(false)
+    expect(isCsrfExempt('/api/auth/login')).toBe(false)
+  })
+})
+
+describe('contentSecurityPolicy', () => {
+  const csp = contentSecurityPolicy('NONCE123', 'https://capali.org')
+
+  it('n\'autorise que les scripts portant le nonce', () => {
+    expect(csp).toContain(`script-src 'self' 'nonce-NONCE123' 'strict-dynamic'`)
+    expect(csp).not.toContain('unsafe-eval')
+    expect(csp).toMatch(/script-src [^;]*$|script-src [^;]*;/)
+    expect(csp.split(';').find(directive => directive.includes('script-src'))).not.toContain('unsafe-inline')
+  })
+
+  it('autorise les services tiers nécessaires (Kkiapay, Stripe, YouTube, Google Fonts)', () => {
+    expect(csp).toContain('https://cdn.kkiapay.me')
+    expect(csp).toContain(`form-action 'self' https://checkout.stripe.com`)
+    expect(csp).toContain('https://www.youtube-nocookie.com')
+    expect(csp).toContain('https://fonts.googleapis.com')
+    expect(csp).toContain('connect-src \'self\' wss://capali.org')
+  })
+
+  it('interdit l\'intégration de la page dans un cadre', () => {
+    expect(csp).toContain(`frame-ancestors 'none'`)
+    expect(csp).toContain(`object-src 'none'`)
+  })
+})
