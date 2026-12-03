@@ -51,6 +51,25 @@ export function isAllowedOrigin(event: H3Event, origin: string): boolean {
   return false
 }
 
+/** Corps JSON maximal accepté par l'API (le plus gros champ, une newsletter, fait 500 000 caractères). */
+export const MAX_JSON_BODY_BYTES = 2 * 1024 * 1024
+
+/**
+ * Refuse avant lecture les corps trop gros ou de taille inconnue (`Transfer-Encoding: chunked` sans
+ * `Content-Length`) : h3 lirait sinon tout le flux en mémoire. Les envois de fichiers ont leurs propres limites.
+ */
+export function checkBodySize(event: H3Event, path: string): 'too_large' | 'length_required' | null {
+  if (!UNSAFE_METHODS.has(event.method) || path.startsWith('/api/upload/')) return null
+  const declared = getRequestHeader(event, 'content-length')
+  if (declared === undefined) {
+    const chunked = /\bchunked\b/i.test(getRequestHeader(event, 'transfer-encoding') ?? '')
+    return chunked ? 'length_required' : null
+  }
+  const length = Number(declared)
+  if (!Number.isFinite(length) || length < 0) return 'length_required'
+  return length > MAX_JSON_BODY_BYTES ? 'too_large' : null
+}
+
 export type CsrfFailure = 'origin' | 'token'
 
 export function checkCsrf(event: H3Event): CsrfFailure | null {

@@ -2,7 +2,7 @@ import { getRequestURL, setResponseHeaders } from 'h3'
 import { getConfig } from '../utils/config'
 import { httpError } from '../utils/http'
 import { logger } from '../utils/logger'
-import { checkCsrf, ensureCsrfCookie, isCsrfExempt, UNSAFE_METHODS } from '../utils/security'
+import { checkBodySize, checkCsrf, ensureCsrfCookie, isCsrfExempt, UNSAFE_METHODS } from '../utils/security'
 
 /**
  * En-têtes de sécurité communs et protection CSRF (double cookie + contrôle de l'origine).
@@ -26,6 +26,10 @@ export default defineEventHandler((event) => {
     if (!path.startsWith('/_nuxt/') && !path.startsWith('/s3/')) ensureCsrfCookie(event)
     return
   }
+
+  const sizeProblem = checkBodySize(event, path)
+  if (sizeProblem === 'too_large') throw httpError(413, 'Requête trop volumineuse.', 'PAYLOAD_TOO_LARGE')
+  if (sizeProblem === 'length_required') throw httpError(411, 'Taille de la requête manquante.')
 
   if (!UNSAFE_METHODS.has(event.method) || isCsrfExempt(path)) return
 
