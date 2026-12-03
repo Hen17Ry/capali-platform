@@ -84,7 +84,7 @@
 
 <script setup lang="ts">
 const route = useRoute()
-const config = useRuntimeConfig()
+const siteUrl = useSiteUrl()
 
 const { data: response, pending, error } = await useFetch<{ data: any }>(`/api/resources/${route.params.id}`)
 const resource = computed(() => response.value?.data)
@@ -102,8 +102,7 @@ function formatDate(d: string | null) {
 }
 
 const currentUrl = computed(() => {
-  if (import.meta.server) return `${config.public.appUrl}${route.path}`
-  return window.location.href
+  return `${siteUrl}${route.path}`
 })
 const encodedUrl = computed(() => encodeURIComponent(currentUrl.value))
 const encodedTitle = computed(() => encodeURIComponent(resource.value?.title || 'Ressource CAP ALI'))

@@ -45,8 +45,8 @@
         <div class="event-content-layout">
           <div class="event-main-content">
             <h2>À propos de l'événement</h2>
-            <!-- eslint-disable-next-line vue/no-v-html -->
-            <div v-if="event.description" class="event-description prose" v-html="formatDescription(event.description)"/>
+            <!-- Texte brut : les retours à la ligne sont conservés par CSS, aucun HTML n'est interprété. -->
+            <div v-if="event.description" class="event-description prose event-description--text">{{ event.description }}</div>
             <p v-else class="text-neutral-500 italic">Aucune description fournie pour cet événement.</p>
           </div>
           
@@ -254,13 +254,10 @@ function formatTime(dateStr: string) {
   return new Date(dateStr).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 }
 
-function formatDescription(text: string) {
-  // Remplacer les retours à la ligne par des <br> ou <p>
-  return text.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>')
-}
 </script>
 
 <style scoped>
+.event-description--text { white-space: pre-line; }
 .loading-state, .empty-state {
   padding: var(--space-24) 0;
   text-align: center;

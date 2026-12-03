@@ -1,74 +1,37 @@
+import { z } from 'zod'
+import { and, eq, ilike, or, sql } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { resources } from '~~/server/db/schema'
-import { eq, and, sql, ilike, or } from 'drizzle-orm'
+import { resourceCountryEnum, resourceLevelEnum, resourceThemeEnum, resourceTypeEnum, resources } from '~~/server/db/schema'
+import { escapeLike, validateQuery } from '~~/server/utils/http'
 
-/**
- * Public resources endpoint — only published resources
- * Supports: full-text search, combinable filters, pagination
- *
- * Query params:
- * - q: search query (searches title + content)
- * - theme: logement|banque|etudes|emploi|vie_quotidienne|sante|orientation|droits
- * - type: article|video|webinar
- * - level: predeparture|first_month|installed
- * - country: benin|france|both
- * - page: page number (default 1)
- * - perPage: items per page (default 20, max 50)
- */
+const querySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  theme: z.enum(resourceThemeEnum.enumValues).optional().catch(undefined),
+  type: z.enum(resourceTypeEnum.enumValues).optional().catch(undefined),
+  level: z.enum(resourceLevelEnum.enumValues).optional().catch(undefined),
+  country: z.enum(resourceCountryEnum.enumValues).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  perPage: z.coerce.number().int().min(1).max(50).default(20),
+})
+
+/** Ressources publiées : recherche plein texte, filtres combinables, pagination. */
 export default defineEventHandler(async (event) => {
-  const query = getQuery(event)
+  const { q, theme, type, level, country, page, perPage } = validateQuery(event, querySchema)
 
-  const page = Math.max(1, Number(query.page) || 1)
-  const perPage = Math.min(50, Math.max(1, Number(query.perPage) || 20))
-  const offset = (page - 1) * perPage
-
-  // Build WHERE conditions
   const conditions = [eq(resources.isDraft, false)]
-
-  // Theme filter
-  if (query.theme && typeof query.theme === 'string') {
-    conditions.push(eq(resources.theme, query.theme as any))
+  if (theme) conditions.push(eq(resources.theme, theme))
+  if (type) conditions.push(eq(resources.type, type))
+  if (level) conditions.push(eq(resources.targetLevel, level))
+  if (country) conditions.push(eq(resources.targetCountry, country))
+  if (q) {
+    const pattern = `%${escapeLike(q)}%`
+    conditions.push(or(ilike(resources.title, pattern), ilike(resources.content, pattern), ilike(resources.excerpt, pattern))!)
   }
+  const where = and(...conditions)
 
-  // Type filter
-  if (query.type && typeof query.type === 'string') {
-    conditions.push(eq(resources.type, query.type as any))
-  }
-
-  // Level filter
-  if (query.level && typeof query.level === 'string') {
-    conditions.push(eq(resources.targetLevel, query.level as any))
-  }
-
-  // Country filter
-  if (query.country && typeof query.country === 'string') {
-    conditions.push(eq(resources.targetCountry, query.country as any))
-  }
-
-  // Full-text search
-  if (query.q && typeof query.q === 'string') {
-    const search = `%${query.q}%`
-    conditions.push(
-      or(
-        ilike(resources.title, search),
-        ilike(resources.content, search),
-        ilike(resources.excerpt, search),
-      )!
-    )
-  }
-
-  const whereClause = and(...conditions)
-
-  // Count
-  const countResult = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(resources)
-    .where(whereClause)
-  const total = countResult[0]?.count ?? 0
-
-  // Fetch rows (without full content for list view — only excerpt)
-  const rows = await db
-    .select({
+  const [[countRow], rows] = await Promise.all([
+    db.select({ count: sql<number>`count(*)::int` }).from(resources).where(where),
+    db.select({
       id: resources.id,
       title: resources.title,
       excerpt: resources.excerpt,
@@ -81,19 +44,13 @@ export default defineEventHandler(async (event) => {
       sourcePlatform: resources.sourcePlatform,
       publishedAt: resources.publishedAt,
     })
-    .from(resources)
-    .where(whereClause)
-    .orderBy(sql`${resources.publishedAt} DESC NULLS LAST`)
-    .limit(perPage)
-    .offset(offset)
+      .from(resources)
+      .where(where)
+      .orderBy(sql`${resources.publishedAt} desc nulls last`)
+      .limit(perPage)
+      .offset((page - 1) * perPage),
+  ])
 
-  return {
-    data: rows,
-    meta: {
-      total,
-      page,
-      perPage,
-      totalPages: Math.ceil(total / perPage),
-    },
-  }
+  const total = countRow?.count ?? 0
+  return { data: rows, meta: { total, page, perPage, totalPages: Math.ceil(total / perPage) } }
 })

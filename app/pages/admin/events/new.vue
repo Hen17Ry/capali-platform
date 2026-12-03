@@ -171,6 +171,15 @@ const deadlineTimeOnly = computed({
   }
 })
 
+// Les champs date/heure sont saisis en heure locale du navigateur ; l'API reçoit une date ISO (UTC).
+function toLocalInput(value: string): string {
+  const date = new Date(value)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+function toIsoOrEmpty(local: string): string {
+  return local ? new Date(local).toISOString() : ''
+}
+
 interface EventData {
   title?: string
   description?: string
@@ -196,8 +205,8 @@ if (isEdit.value) {
       coverImage: d.coverImage || '',
       type: d.type || 'online',
       city: d.city || '',
-      eventDate: d.eventDate ? new Date(d.eventDate).toISOString().slice(0, 16) : '',
-      registrationDeadline: d.registrationDeadline ? new Date(d.registrationDeadline).toISOString().slice(0, 16) : '',
+      eventDate: d.eventDate ? toLocalInput(d.eventDate) : '',
+      registrationDeadline: d.registrationDeadline ? toLocalInput(d.registrationDeadline) : '',
       registrationUrl: d.registrationUrl || '',
       isPaid: !!d.isPaid,
       priceEur: d.priceEur || '',
@@ -232,15 +241,16 @@ async function uploadCover(event: Event) {
 async function submitForm() {
   submitting.value = true
   try {
+    const payload = { ...form, eventDate: toIsoOrEmpty(form.eventDate), registrationDeadline: toIsoOrEmpty(form.registrationDeadline) }
     if (isEdit.value) {
-      await $fetch(`/api/admin/events/${route.params.id}`, { method: 'PATCH', body: form })
+      await $fetch(`/api/admin/events/${route.params.id}`, { method: 'PATCH', body: payload })
     } else {
-      await $fetch('/api/admin/events', { method: 'POST', body: form })
+      await $fetch('/api/admin/events', { method: 'POST', body: payload })
     }
     router.push('/admin/events')
   } catch (e) {
     const error = e as { data?: { statusMessage?: string; message?: string } }
-    alert(error?.data?.statusMessage || error?.data?.message || 'Erreur lors de la sauvegarde.')
+    alert(error?.data?.message || error?.data?.statusMessage || 'Erreur lors de la sauvegarde.')
   } finally {
     submitting.value = false
   }

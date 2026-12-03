@@ -43,6 +43,7 @@
     "drizzle-orm": "^0.45.2",
     "h3-zod": "^0.5.3",
     "ioredis": "^5.10.1",
+    "isomorphic-dompurify": "^2.36.0",
     "jsonwebtoken": "^9.0.3",
     "mitt": "^3.0.1",
     "mongoose": "^9.6.3",

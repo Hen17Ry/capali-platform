@@ -1,4 +1,8 @@
+import { z } from 'zod'
 import { load } from 'cheerio'
+import { httpError, validateBody } from '~~/server/utils/http'
+import { logger } from '~~/server/utils/logger'
+import { assertFetchableUrl, safeFetchText } from '~~/server/utils/safeFetch'
 
 interface ScrapedData {
   title: string
@@ -33,110 +37,75 @@ function detectType(platform: string, url: string): string {
   return 'article'
 }
 
+const bodySchema = z.object({ url: z.string().trim().min(1, 'URL manquante.').max(2000) })
+
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const url = body?.url as string
+  const { url } = await validateBody(event, bodySchema)
+  const platform = detectPlatform(assertFetchableUrl(url).toString())
 
-  if (!url) {
-    throw createError({ statusCode: 400, message: 'URL manquante.' })
-  }
-
-  // Validate URL
+  let page
   try {
-    new URL(url)
-  } catch {
-    throw createError({ statusCode: 400, message: 'URL invalide.' })
-  }
-
-  const platform = detectPlatform(url)
-
-  try {
-    // Fetch the page HTML
-    const response = await fetch(url, {
+    // Récupération protégée contre les requêtes vers le réseau interne (SSRF).
+    page = await safeFetchText(url, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; CapALIBot/1.0; +https://capali.org)',
+        'User-Agent': 'Mozilla/5.0 (compatible; CapALIBot/1.0)',
         'Accept': 'text/html,application/xhtml+xml',
         'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8',
       },
-      signal: AbortSignal.timeout(10000),
-    })
-
-    if (!response.ok) {
-      throw createError({ statusCode: 422, message: `Impossible de récupérer la page (HTTP ${response.status}).` })
-    }
-
-    const html = await response.text()
-    const $ = load(html)
-
-    // Extract Open Graph / meta data
-    const ogTitle = $('meta[property="og:title"]').attr('content')
-      || $('meta[name="twitter:title"]').attr('content')
-      || $('title').text()
-      || ''
-
-    const ogDescription = $('meta[property="og:description"]').attr('content')
-      || $('meta[name="twitter:description"]').attr('content')
-      || $('meta[name="description"]').attr('content')
-      || ''
-
-    const ogImage = $('meta[property="og:image"]').attr('content')
-      || $('meta[name="twitter:image"]').attr('content')
-      || ''
-
-    // Try to extract main content
-    let mainContent = ''
-    let videoId: string | undefined = undefined
-
-    // Platform-specific content extraction
-    if (platform === 'LinkedIn') {
-      mainContent = ogDescription
-    } else if (platform === 'Instagram') {
-      mainContent = ogDescription
-    } else if (platform === 'YouTube') {
-      // YouTube description
-      mainContent = $('meta[name="description"]').attr('content') || ogDescription
-      
-      const extractedId = extractYouTubeId(url)
-      if (extractedId) {
-        videoId = extractedId
-      }
-    } else {
-      // Generic: try to find article content
-      const articleEl = $('article').first()
-      if (articleEl.length) {
-        // Clean up: remove scripts, styles, nav, footer
-        articleEl.find('script, style, nav, footer, .ads, .sidebar').remove()
-        mainContent = articleEl.text() || ''
-      } else {
-        // Fallback: use og:description
-        mainContent = ogDescription
-      }
-    }
-
-    // Build result
-    const result: ScrapedData = {
-      title: ogTitle.trim(),
-      description: ogDescription.trim().slice(0, 500),
-      content: mainContent.trim(),
-      image: resolveImageUrl(ogImage, url),
-      platform,
-      type: detectType(platform, url),
-    }
-
-    if (videoId) {
-      result.videoId = videoId
-    }
-
-    return { data: result }
-  } catch (err: any) {
-    if (err.statusCode) throw err
-    // eslint-disable-next-line no-console
-    console.error('[scrape] Error:', err.message)
-    throw createError({
-      statusCode: 422,
-      message: 'Impossible de récupérer le contenu de ce lien. Vérifiez l\'URL et réessayez.',
     })
   }
+  catch (error) {
+    if ((error as { statusCode?: number }).statusCode) throw error
+    logger.warn('scrape.fetch_failed', { error, host: new URL(url).hostname })
+    throw httpError(422, 'Impossible de récupérer le contenu de ce lien. Vérifiez l\'URL et réessayez.')
+  }
+
+  if (page.status < 200 || page.status >= 300) {
+    throw httpError(422, `Impossible de récupérer la page (HTTP ${page.status}).`)
+  }
+  if (page.contentType && !/html|xml/i.test(page.contentType)) {
+    throw httpError(422, 'Ce lien ne pointe pas vers une page web.')
+  }
+
+  const $ = load(page.body)
+  const ogTitle = $('meta[property="og:title"]').attr('content')
+    || $('meta[name="twitter:title"]').attr('content')
+    || $('title').text()
+    || ''
+  const ogDescription = $('meta[property="og:description"]').attr('content')
+    || $('meta[name="twitter:description"]').attr('content')
+    || $('meta[name="description"]').attr('content')
+    || ''
+  const ogImage = $('meta[property="og:image"]').attr('content')
+    || $('meta[name="twitter:image"]').attr('content')
+    || ''
+
+  let mainContent = ogDescription
+  let videoId: string | undefined
+  if (platform === 'YouTube') {
+    mainContent = $('meta[name="description"]').attr('content') || ogDescription
+    videoId = extractYouTubeId(url) ?? undefined
+  }
+  else if (!['LinkedIn', 'Instagram'].includes(platform)) {
+    const article = $('article').first()
+    if (article.length) {
+      article.find('script, style, nav, footer, .ads, .sidebar').remove()
+      mainContent = article.text() || ogDescription
+    }
+  }
+
+  const result: ScrapedData = {
+    title: ogTitle.trim().slice(0, 255),
+    description: ogDescription.trim().slice(0, 500),
+    // Texte brut uniquement : il sera repris dans l'éditeur puis assaini à l'enregistrement.
+    content: mainContent.trim().slice(0, 20_000),
+    image: resolveImageUrl(ogImage, page.url),
+    platform,
+    type: detectType(platform, url),
+  }
+  if (videoId) result.videoId = videoId
+
+  return { data: result }
 })
 
 /**
@@ -159,10 +128,12 @@ function extractYouTubeId(url: string): string | null {
  */
 function resolveImageUrl(imageUrl: string, pageUrl: string): string {
   if (!imageUrl) return ''
-  if (imageUrl.startsWith('http')) return imageUrl
   try {
-    return new URL(imageUrl, pageUrl).toString()
-  } catch {
+    const resolved = new URL(imageUrl, pageUrl)
+    // Image reprise comme couverture : https uniquement (contenu mixte bloqué par les navigateurs).
+    return resolved.protocol === 'https:' ? resolved.toString() : ''
+  }
+  catch {
     return ''
   }
 }

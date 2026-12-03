@@ -1,13 +1,12 @@
+import { and, eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { resources, users } from '~~/server/db/schema'
-import { eq, and } from 'drizzle-orm'
+import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
+import { sanitizeRichHtml } from '~~/server/utils/sanitize'
 
-/**
- * Public single resource endpoint — only published resources
- */
+/** Ressource publiée. Le HTML est assaini à la lecture aussi (contenus créés avant l'assainissement à l'écriture). */
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'ID manquant.' })
+  const { id } = validateParams(event, idParamSchema)
 
   const [resource] = await db
     .select({
@@ -20,6 +19,7 @@ export default defineEventHandler(async (event) => {
       theme: resources.theme,
       targetCountry: resources.targetCountry,
       targetLevel: resources.targetLevel,
+      videoId: resources.videoId,
       sourceUrl: resources.sourceUrl,
       sourcePlatform: resources.sourcePlatform,
       publishedAt: resources.publishedAt,
@@ -32,9 +32,6 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(resources.id, id), eq(resources.isDraft, false)))
     .limit(1)
 
-  if (!resource) {
-    throw createError({ statusCode: 404, message: 'Ressource non trouvée.' })
-  }
-
-  return { data: resource }
+  if (!resource) throw httpError(404, 'Ressource introuvable.', 'NOT_FOUND')
+  return { data: { ...resource, content: sanitizeRichHtml(resource.content) } }
 })
