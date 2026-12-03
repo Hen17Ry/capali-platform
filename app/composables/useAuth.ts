@@ -8,6 +8,8 @@ export interface AuthUser {
   status: string
   isAdmin: boolean
   avatarUrl: string | null
+  /** Adresse email confirmée (lien reçu à l'inscription) : requis pour publier et demander un mentor. */
+  emailVerified?: boolean
 }
 
 interface AuthState {
@@ -142,6 +144,12 @@ export const useAuth = () => {
     }
   }
 
+  /** Après la suppression du compte : la session n'existe plus côté serveur, on nettoie l'état local. */
+  const forgetSession = () => {
+    if (import.meta.client) useWebsocket().disconnect()
+    store.clearUser()
+  }
+
   return {
     user: computed(() => store.state.value.user),
     isAuthenticated: computed(() => store.state.value.isAuthenticated),
@@ -152,6 +160,7 @@ export const useAuth = () => {
     register,
     login,
     logout,
+    forgetSession,
     fetchSession,
   }
 }

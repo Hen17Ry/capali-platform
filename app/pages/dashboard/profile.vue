@@ -35,6 +35,20 @@
               <label class="form-label">Ville actuelle (France)</label>
               <input v-model="form.cityCurrentFr" type="text" class="form-input" placeholder="Ex: Paris" >
             </div>
+            <div class="form-group">
+              <label class="form-label" for="profile-country">Pays d'origine</label>
+              <input id="profile-country" v-model="form.countryOrigin" type="text" class="form-input" maxlength="100" placeholder="Ex: Bénin" >
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profile-domain">Domaine d'études ou d'activité</label>
+              <input id="profile-domain" v-model="form.domain" type="text" class="form-input" maxlength="100" placeholder="Ex: Informatique, Santé…" >
+            </div>
+          </div>
+
+          <div class="form-group mt-4">
+            <label class="form-label" for="profile-bio">Bio courte</label>
+            <textarea id="profile-bio" v-model="form.bio" class="form-textarea" rows="2" maxlength="280" aria-describedby="profile-bio-count" />
+            <p id="profile-bio-count" class="help-text">{{ form.bio.length }}/280 caractères</p>
           </div>
         </div>
       </div>
@@ -197,12 +211,73 @@
         </div>
       </template>
 
+      <!-- SECTION: Préférences -->
+      <div class="form-section">
+        <h3 class="section-title">Préférences d'email</h3>
+        <div class="section-body">
+          <label class="checkbox-label">
+            <input v-model="form.notifEmail" type="checkbox" >
+            Recevoir la newsletter, les nouvelles ressources, les nouveaux événements et les mentions sur le forum
+          </label>
+          <p class="help-text mt-2">Les emails liés à votre compte et à vos mentorats (demandes, réponses, sécurité) sont toujours envoyés.</p>
+        </div>
+      </div>
+
       <div class="form-actions">
         <button type="submit" class="btn btn--primary btn--lg" :disabled="isSaving" style="min-width: 200px">
           {{ isSaving ? 'Enregistrement...' : 'Enregistrer le profil' }}
         </button>
       </div>
     </form>
+
+    <!-- SECTION: Données personnelles (RGPD) -->
+    <section class="form-section data-section" aria-labelledby="data-title">
+      <h3 id="data-title" class="section-title">Mes données personnelles</h3>
+      <div class="section-body data-section__body">
+        <div class="data-row">
+          <div>
+            <h4 class="data-row__title">Télécharger mes données</h4>
+            <p class="help-text">Un fichier JSON avec votre profil, vos mentorats, vos messages, vos publications et vos inscriptions.</p>
+          </div>
+          <a href="/api/user/export" class="btn btn--outline btn--sm" download>Télécharger (JSON)</a>
+        </div>
+        <div class="data-row data-row--danger">
+          <div>
+            <h4 class="data-row__title">Supprimer mon compte</h4>
+            <p class="help-text">Vos données personnelles seront effacées définitivement. Vos messages sur le forum resteront visibles, sans votre nom.</p>
+          </div>
+          <button type="button" class="btn btn--danger btn--sm" @click="openDeleteModal">Supprimer mon compte</button>
+        </div>
+      </div>
+    </section>
+
+    <UiBaseModal v-model="showDeleteModal" title="Supprimer définitivement votre compte ?">
+      <form id="delete-account-form" class="delete-form" @submit.prevent="deleteAccount">
+        <p>Cette action est <strong>irréversible</strong> :</p>
+        <ul class="delete-form__list">
+          <li>votre profil, vos préférences et vos demandes de mentorat en cours sont supprimés ;</li>
+          <li>vos mentorats actifs sont clôturés ;</li>
+          <li>vos publications sur le forum deviennent anonymes ;</li>
+          <li>les paiements (dons, billets) sont conservés sans lien avec votre compte, comme la loi l'exige.</li>
+        </ul>
+        <p class="help-text">Pensez à <a href="/api/user/export" download>télécharger vos données</a> avant de continuer.</p>
+        <div class="form-group mt-4">
+          <label class="form-label" for="delete-password">Mot de passe</label>
+          <input id="delete-password" v-model="deleteForm.password" type="password" class="form-input" autocomplete="current-password" required >
+        </div>
+        <div class="form-group mt-3">
+          <label class="form-label" for="delete-confirmation">Pour confirmer, saisissez <strong>SUPPRIMER</strong></label>
+          <input id="delete-confirmation" v-model="deleteForm.confirmation" type="text" class="form-input" autocomplete="off" autocapitalize="characters" required >
+        </div>
+        <p v-if="deleteError" class="delete-form__error" role="alert">{{ deleteError }}</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn--outline" @click="showDeleteModal = false">Annuler</button>
+        <button type="submit" form="delete-account-form" class="btn btn--danger" :disabled="!canDelete || deleting">
+          {{ deleting ? 'Suppression…' : 'Supprimer définitivement' }}
+        </button>
+      </template>
+    </UiBaseModal>
 
     <!-- Modals -->
     <UiBaseModal v-model="showValidationModal" title="Information manquante">
@@ -232,7 +307,7 @@
 definePageMeta({ layout: 'dashboard', title: 'Mon Profil' } as any)
 const route = useRoute()
 const router = useRouter()
-const { user } = useAuth()
+const { user, forgetSession } = useAuth()
 
 const requireCompletion = computed(() => route.query.require_completion === '1')
 const isMentor = computed(() => user.value?.status === 'mentor')
@@ -251,6 +326,10 @@ const form = reactive({
   name: '',
   avatarUrl: '',
   cityCurrentFr: '',
+  countryOrigin: '',
+  domain: '',
+  bio: '',
+  notifEmail: true,
   // Mentor specific
   currentProfession: '',
   presentation: '',
@@ -274,6 +353,10 @@ if (response.value?.data) {
   form.name = d.name || ''
   form.avatarUrl = d.avatarUrl || ''
   form.cityCurrentFr = d.cityCurrentFr || ''
+  form.countryOrigin = d.countryOrigin || ''
+  form.domain = d.domain || ''
+  form.bio = d.bio || ''
+  form.notifEmail = d.notifEmail !== false
   
   if (d.mentorProfile) {
     const m = d.mentorProfile
@@ -295,6 +378,38 @@ if (response.value?.data) {
     form.schoolName = s.schoolName || ''
     form.presentation = s.presentation || form.presentation // reuse presentation field if it was set
     targetedCitiesInput.value = form.targetedCities.join(', ')
+  }
+}
+
+// ─── Suppression du compte (double confirmation : mot SUPPRIMER + mot de passe) ───
+const showDeleteModal = ref(false)
+const deleting = ref(false)
+const deleteError = ref('')
+const deleteForm = reactive({ password: '', confirmation: '' })
+const canDelete = computed(() => deleteForm.confirmation.trim().toUpperCase() === 'SUPPRIMER' && deleteForm.password.length > 0)
+
+function openDeleteModal() {
+  deleteForm.password = ''
+  deleteForm.confirmation = ''
+  deleteError.value = ''
+  showDeleteModal.value = true
+}
+
+async function deleteAccount() {
+  if (!canDelete.value) return
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await $fetch('/api/user/delete-account', { method: 'POST', body: deleteForm })
+    showDeleteModal.value = false
+    forgetSession()
+    await navigateTo('/account-deleted')
+  }
+  catch (error) {
+    deleteError.value = apiErrorMessage(error, 'La suppression a échoué. Réessayez dans quelques instants.')
+  }
+  finally {
+    deleting.value = false
   }
 }
 
@@ -509,6 +624,21 @@ async function saveProfile() {
 .btn-remove:hover { text-decoration: underline; }
 
 .form-actions { display: flex; justify-content: flex-end; margin-top: var(--space-8); }
+
+/* Données personnelles */
+.data-section { margin-top: var(--space-10); }
+.data-section__body { display: flex; flex-direction: column; gap: var(--space-5); }
+.data-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.data-row > div { flex: 1 1 280px; }
+.data-row--danger { padding-top: var(--space-5); border-top: 1px solid var(--neutral-100); }
+.data-row__title { font-size: var(--text-sm); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
+.btn--danger { background: var(--red-600); color: var(--neutral-0); border: 1px solid var(--red-600); }
+.btn--danger:hover:not(:disabled) { background: var(--red-700); border-color: var(--red-700); }
+.btn--danger:disabled { opacity: 0.5; cursor: not-allowed; }
+.delete-form { font-size: var(--text-sm); color: var(--neutral-700); line-height: 1.5; }
+.delete-form__list { margin: var(--space-2) 0 var(--space-3); padding-left: 1.25rem; list-style: disc; }
+.delete-form__list li { margin-bottom: var(--space-1); }
+.delete-form__error { margin-top: var(--space-3); color: var(--red-600); font-weight: 600; }
 
 @media (max-width: 768px) {
   .form-grid { grid-template-columns: 1fr; }

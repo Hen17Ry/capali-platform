@@ -55,6 +55,7 @@
       </header>
 
       <div class="dashboard-content">
+        <AccountEmailVerificationBanner />
         <slot />
       </div>
     </main>

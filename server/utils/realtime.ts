@@ -13,7 +13,15 @@ const localPeers = new Map<string, Set<Peer>>()
 let subscriber: Redis | null = null
 let subscribing: Promise<void> | null = null
 
+/** Message de contrôle : ferme les connexions de l'utilisateur (session révoquée, compte suspendu ou supprimé). */
+const DISCONNECT = '__disconnect__'
+
 function deliverLocally(userId: string, payload: string) {
+  if (payload === DISCONNECT) {
+    for (const peer of localPeers.get(userId) ?? []) peer.close(4001, 'Session ended')
+    localPeers.delete(userId)
+    return
+  }
   for (const peer of localPeers.get(userId) ?? []) {
     try {
       peer.send(payload)
@@ -73,6 +81,17 @@ export async function notifyUser(userId: string, data: unknown): Promise<void> {
   catch (error) {
     logger.warn('realtime.publish_failed', { error })
     deliverLocally(userId, payload) // Redis indisponible : au moins les connexions de cette instance.
+  }
+}
+
+/** Ferme les WebSocket d'un utilisateur sur toutes les instances. */
+export async function disconnectUser(userId: string): Promise<void> {
+  try {
+    await getRedis().publish(CHANNEL, JSON.stringify({ userId, payload: DISCONNECT }))
+  }
+  catch (error) {
+    logger.warn('realtime.publish_failed', { error })
+    deliverLocally(userId, DISCONNECT)
   }
 }
 

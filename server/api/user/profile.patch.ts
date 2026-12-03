@@ -22,6 +22,9 @@ const profileSchema = z.object({
   name: z.string().trim().min(2, 'Le nom doit contenir au moins 2 caractères.').max(100).optional(),
   avatarUrl: z.union([z.literal(''), z.string().regex(/^\/s3\/avatars\/[\w.-]+$/, 'Image de profil invalide.')]).optional(),
   cityCurrentFr: optionalText(100),
+  countryOrigin: optionalText(100),
+  domain: optionalText(100),
+  bio: z.string().trim().max(280, 'La bio est limitée à 280 caractères.').optional(),
   notifEmail: z.boolean().optional(),
   // Mentor
   currentProfession: optionalText(255),
@@ -54,6 +57,9 @@ export default defineEventHandler(async (event) => {
       name: body.name,
       avatarUrl: body.avatarUrl === '' ? null : body.avatarUrl,
       cityCurrentFr: body.cityCurrentFr,
+      countryOrigin: body.countryOrigin,
+      domain: body.domain,
+      bio: body.bio,
       notifEmail: body.notifEmail,
     })
     if (Object.keys(userUpdates).length > 0) {
