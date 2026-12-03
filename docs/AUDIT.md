@@ -120,11 +120,11 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Inscription email + mot de passe | ✅ | Zod, rate-limit, bcrypt 12 |
 | Inscription OAuth Google | ❌ | `nuxt-auth-utils`, `@auth/*` installés mais non utilisés |
 | Statut obligatoire (4 profils) | ✅ | |
-| Email de confirmation obligatoire, accès limité sans | ❌ | `email_verified_at` jamais renseigné |
+| Email de confirmation obligatoire, accès limité sans | 🔒 | c4c7ecc : lien signé 48 h, forum/mentorat exigent un email confirmé ; bandeau de renvoi côté front : phase 3 |
 | Redirection vers formulaire mentor étendu | ✅ | Wizard 3 étapes |
 | Connexion, messages explicites | ✅ | |
-| « Rester connecté » (30 j) | 🟡 | Session fixe de 7 j |
-| Reset mot de passe (lien 1 h) | 🟡 | Fonctionne mais 5 failles (cf. SEC-07) |
+| « Rester connecté » (30 j) | 🔒 | c4c7ecc |
+| Reset mot de passe (lien 1 h) | 🔒 | c4c7ecc |
 | Photo de profil (upload + recadrage) | 🟡 | Upload sans recadrage |
 | Infos profil (pays, ville, domaine, bio 280) | 🟡 | `profile.patch` ne modifie que nom/avatar/ville + champs mentor/étudiant |
 | Préférences de notification | ❌ | Colonnes `notif_email`/`notif_summary` présentes, ni API ni UI |
@@ -136,16 +136,16 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Exigence | État | Commentaire |
 |---|---|---|
 | Formulaire mentor (ville, heures, mode, langues, domaine, max 1–3) | ✅ | Enrichi (expériences, LinkedIn…) ; max accepté jusqu'à 10 |
-| Validation admin avant visibilité | 🟡 | Validation existe mais `mentors/*` affichent aussi les profils non validés et en pause |
+| Validation admin avant visibilité | 🔒 | 3886bf9 |
 | Mise en pause par le mentor | 🟡 | Seulement côté admin |
 | Liste filtrée ville / domaine / présentiel-distanciel | 🟡 | Recherche texte côté client uniquement |
-| Message obligatoire ≥ 100 caractères | ❌ | Message par défaut injecté si vide |
-| Une seule demande active à la fois | 🟡 | 2 demandes actives autorisées, pas de contrôle de doublon fiable |
-| Délai de 5 jours ouvrables + annulation automatique | ❌ | Expiration à 7 jours calendaires, jamais appliquée |
-| Capacité max du mentor | 🟡 | Vérifiée à l'acceptation seulement |
+| Message obligatoire ≥ 100 caractères | 🔒 | 3886bf9 |
+| Une seule demande active à la fois | 🔒 | 3886bf9 : pas de doublon par mentor, 2 mentors maximum par mentoré (règle existante conservée) |
+| Délai de 5 jours ouvrables + annulation automatique | 🟡 | 3886bf9 : annulation automatique, mais 5 jours calendaires (phase 3) |
+| Capacité max du mentor | 🔒 | 3886bf9 : vérifiée à la demande et à l'acceptation, sous verrou |
 | Note de refus visible du mentoré | 🟡 | Stockée ; aucune vue « mes demandes » côté mentoré |
 | Coordonnées échangées à l'acceptation | 🟡 | Remplacé par la messagerie interne |
-| Clôture par chacune des parties avec motif | 🟡 | Mentor seulement, sans motif |
+| Clôture par chacune des parties avec motif | 🟡 | 2e68b5e : motif ajouté ; mentor ou admin seulement (phase 3) |
 | Historique des relations clôturées | ❌ | |
 
 ### 2.3 Ressources (§4.3)
@@ -156,25 +156,25 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Recherche plein texte titre + contenu | 🟡 | `ILIKE` (pas de `tsvector`), acceptable au volume actuel |
 | Filtres combinables, 20/page, tri date | ✅ | |
 | Éditeur riche, upload d'images, aperçu, brouillon | ✅ | TipTap + import de lien social |
-| Affichage du contenu riche | ❌ | **Le HTML s'affiche en texte brut** (`{{ resource.content }}`) |
+| Affichage du contenu riche | 🔒 | HTML assaini (DOMPurify) rendu sur la page de la ressource |
 
 ### 2.4 Forum (§4.4, Should Have V1.5)
 
 | Exigence | État | Commentaire |
 |---|---|---|
-| Thématiques identiques aux ressources | 🟡 | Catégories libres différentes |
+| Thématiques identiques aux ressources | 🔒 | b2b4e0f : liste fermée |
 | Fil (titre + message), réponses | ✅ | Réponses à plat (pas d'imbrication à un niveau) |
 | Mentions `@pseudo` | 🟡 | Email si le nom complet correspond exactement |
-| Signalement → masquage immédiat | ❌ | Signalement stocké, contenu toujours visible |
+| Signalement → masquage immédiat | 🔒 | b2b4e0f : masqué jusqu'à la décision d'un modérateur |
 | Épinglage / fermeture par l'admin | ❌ | Champs présents, aucune route |
-| Recherche par mots-clés | 🟡 | Titre uniquement, regex non échappée |
+| Recherche par mots-clés | 🔒 | b2b4e0f : recherche échappée |
 
 ### 2.5 Événements, notifications, messagerie, PWA (§4 récapitulatif)
 
 | Exigence | État | Commentaire |
 |---|---|---|
 | Agenda France/Bénin/En ligne, inscription, archives | ✅ | + billets payants, jauge, galeries |
-| Rappel email 48 h avant | 🟡 | Ignore les invités, inclut les inscriptions non payées, doublons multi-instances |
+| Rappel email 48 h avant | 🔒 | 3886bf9 : invités inclus, places payées seulement, verrou Redis |
 | Notifications in-app (cloche) | ❌ | Table `notifications` inutilisée (V1.5) |
 | Messagerie interne (V2) | ✅ | Livrée en avance ; pas de signalement de message |
 | PWA | ✅ | `@vite-pwa/nuxt` |
@@ -187,29 +187,29 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Mises en relation actives / clôturées / en attente | ✅ | |
 | Ressources les plus consultées | ❌ | Aucun compteur de vues |
 | Événements à venir + nombre d'inscrits | ✅ | Le compteur inclut les paiements en attente/échoués |
-| Posts signalés en attente | ❌ | Compté dans Postgres alors que le forum est dans Mongo → toujours 0 |
-| Recherche / profil / suspension / suppression d'utilisateur | 🟡 | Suspension = `deleted_at` (confondu avec l'effacement RGPD), sessions non révoquées |
+| Posts signalés en attente | 🔒 | b2b4e0f : lus dans MongoDB |
+| Recherche / profil / suspension / suppression d'utilisateur | 🔒 | c3b7aca : `suspended_at` réversible, sessions révoquées |
 | Validation mentors (valider / refuser / demander des compléments) | 🟡 | Pas de « demander des compléments » |
 | Charge des mentors actifs | ❌ | |
-| Newsletter | ❌ | `admin/newsletter/send` est un **mock** (`console.log`) |
+| Newsletter | 🔒 | 252822b : envoi réel par lots, désinscription |
 
 ### 2.7 Sécurité & RGPD (§8)
 
 | Exigence | État |
 |---|---|
-| bcrypt coût 12 | 🟡 (reset en coût 10) |
-| Cookies HttpOnly + Secure + SameSite | 🟡 (Lax) |
+| bcrypt coût 12 | 🔒 |
+| Cookies HttpOnly + Secure + SameSite | ✅ (Lax, complété par le CSRF double-submit) |
 | Permissions centralisées dans des middlewares | 🟡 (admin oui, le reste route par route) |
 | Un utilisateur n'accède qu'à ses données | 🟡 (cf. SEC-03, SEC-04, SEC-10) |
-| HTTPS + headers HSTS / nosniff / X-Frame-Options / CSP | ❌ |
-| Rate limiting Redis (5 connexions/min/IP) | 🟡 (contournable, SEC-15) |
-| CSRF double-submit cookie | ❌ |
-| Zod sur tous les inputs | 🟡 (~1/3 des routes) |
-| DOMPurify sur le HTML | ❌ |
-| Uploads 5 Mo, JPEG/PNG/WebP | ❌ (SVG, GIF, et tout type via `upload/file`) |
+| HTTPS + headers HSTS / nosniff / X-Frame-Options / CSP | 🔒 (CSP avec nonce) |
+| Rate limiting Redis (5 connexions/min/IP) | 🔒 |
+| CSRF double-submit cookie | 🔒 |
+| Zod sur tous les inputs | 🟡 (routes sensibles faites, balayage complet en phase 3) |
+| DOMPurify sur le HTML | 🔒 |
+| Uploads 5 Mo, JPEG/PNG/WebP | 🔒 (type lu dans le contenu) |
 | Effacement (soft delete + anonymisation) | ❌ |
 | Portabilité (export JSON) | ❌ |
-| Consentement CGU non pré-coché | ❌ |
+| Consentement CGU non pré-coché | 🔒 |
 | Politique de confidentialité accessible partout | ✅ (footer) |
 
 ### 2.8 Exigences non fonctionnelles (§9) et architecture (§5)
@@ -221,7 +221,7 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | i18n en place | 🟡 (~100 clés, la plupart des pages en dur) |
 | SEO (meta, sitemap, robots, OG) | 🟡 (15/46 pages avec meta, pas de sitemap) |
 | Nginx (SSL, LB), Docker prod, instances stateless | 🟡 (Dockerfile root/Node 20, WebSocket et cron non stateless) |
-| Sauvegardes, monitoring (Uptime Kuma, Sentry), endpoint `/api/health` | 🟡 (runbook seulement, `/api/health` n'existe pas) |
+| Sauvegardes, monitoring (Uptime Kuma, Sentry), endpoint `/api/health` | 🟡 (`/api/health` ajouté ; sauvegardes : phase 5) |
 | Préfixe `/api/v1`, format d'erreur `{ error, code }`, JWT Bearer | 🟡 écarts assumés (cf. §6) |
 
 ---
@@ -230,63 +230,67 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 
 | ID | Sév. | Où | Problème | Statut |
 |---|---|---|---|---|
-| SEC-01 | **Critique** | `api/upload/image.post.ts`, `file.post.ts`, `utils/s3.ts` | Aucune authentification. `file` accepte **n'importe quel type** (HTML, SVG, JS) jusqu'à 20 Mo, `image` accepte SVG/GIF, le type vient du client, `?folder=` est libre, objets `public-read` servis sur le même domaine via `/s3/**` → XSS stockée, hébergement de phishing sous `capali.org`, remplissage du stockage. | à corriger |
-| SEC-02 | **Critique** | `server/middleware/admin.ts`, `nuxt.config.ts` (vite `allowedHosts`/HMR `capali.org`) | Bypass admin si `import.meta.dev` et pas de session. La config Vite suggère que `nuxt dev` a été exposé sur `capali.org` : dans ce cas **tout le back-office est ouvert à tout le monde**. | à corriger |
-| SEC-03 | **Critique** | `server/routes/ws.ts`, `plugins/socket.io.ts`, `composables/useWebsocket.ts` | Le `userId` est lu dans la query string : n'importe qui (même non connecté) s'abonne aux messages privés de n'importe quel utilisateur. socket.io : même faille, et plugin inutilisé. | à corriger |
-| SEC-04 | **Critique** | `api/events/[id]/verify.post.ts` | La session Stripe n'est pas liée à l'inscription (`client_reference_id`, montant, événement, devise non vérifiés) : **n'importe quel paiement réussi (ex. un don de 1 €) valide n'importe quel billet**. Kkiapay : montant non vérifié, `transactionId` réutilisable. Simulation de succès si `NODE_ENV=development` et clés absentes. | à corriger |
-| SEC-05 | **Critique** | `api/donate/verify-kkiapay.post.ts` | `transactionId` réutilisable pour plusieurs dons (statistiques gonflées) ; en cas d'erreur réseau, n'importe qui passe un don en `failed` ; simulation en dev. | à corriger |
-| SEC-06 | **Critique** | `api/webhooks/stripe.post.ts` | Secret de repli `whsec_placeholder` : si la variable manque, le webhook est falsifiable. | à corriger |
-| SEC-07 | **Critique** | `api/auth/forgot-password.post.ts`, `reset-password.post.ts` | Lien de reset construit avec le header `Host` (empoisonnement → vol de token) ; token stocké en clair ; email non normalisé ; le reset n'invalide pas les sessions ; bcrypt coût 10. | à corriger |
-| SEC-08 | **Critique** | `api/admin/resources/index.post.ts`, `utils/email.ts` | **Fuite RGPD** : l'alerte « nouvelle ressource » envoie un seul email avec `to: [tous les utilisateurs]` (chacun voit toutes les adresses), comptes supprimés inclus, préférence `notif_email` ignorée. L'alerte événement utilise `bcc` mais Resend limite à 50 destinataires → échec silencieux au-delà. | à corriger |
-| SEC-09 | **Critique** | `docker-compose.yml`, `utils/s3.ts`, `utils/jwt.ts`, `scripts/seed-admin.ts`, `.env.example` | Secrets par défaut : mots de passe Postgres/Mongo/MinIO en dur, **Redis sans mot de passe**, ports BDD/Redis/MinIO/Mongo publiés sur `0.0.0.0`, repli `capali_minio_password`, admin seedé avec le mot de passe `CapAli@2026` **publié dans le dépôt**. | à corriger |
-| SEC-10 | Haute | `api/user/profile.get.ts`, `api/admin/users/[id].get.ts` | Renvoient `passwordHash` et `resetPasswordToken` (l'admin voit les tokens de reset de tous → prise de contrôle de compte possible depuis une session admin ou une XSS admin). | à corriger |
-| SEC-11 | Haute | `api/messages/[id].post.ts`, `pages/dashboard/messages/[id].vue` | `mediaUrl` libre, rendu dans `<a :href>`/`<img :src>` → lien `javascript:` (XSS) ou tracking externe. | à corriger |
-| SEC-12 | Haute | `api/forum/**`, `models/*` | `$regex` construit avec l'entrée brute (ReDoS) ; ObjectId non validés (CastError → 500) ; tableau `reports` (avec `reporterId`) renvoyé publiquement (révèle qui a signalé) ; pas de longueur max ; contenu signalé toujours visible ; catégorie libre. | à corriger |
-| SEC-13 | Haute | `api/mentorships/request.post.ts`, `api/mentors/*` | `mentorId` non vérifié (on peut viser un non-mentor, un mentor non validé/en pause, ou soi-même) ; message ≥ 100 non appliqué ; capacité non vérifiée ; mentors non validés listés publiquement. | à corriger |
-| SEC-14 | Haute | `api/admin/users/[id].patch.ts`, `utils/session.ts` | Suspension et retrait du rôle admin sans révocation des sessions (données de session figées) ; `deleteAllUserSessions` fait `KEYS session:*` (bloquant, O(n)). | à corriger |
-| SEC-15 | Haute | `utils/rateLimit.ts` | `X-Forwarded-For` accepté sans condition → rate-limit contourné en changeant l'en-tête (force brute illimitée sur la connexion). | à corriger |
-| SEC-16 | Haute | global | Pas de protection CSRF (seulement SameSite=Lax), aucun header de sécurité (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy). | à corriger |
-| SEC-17 | Haute | `api/admin/resources/scrape.post.ts` | SSRF : toute URL (`http://localhost:9001`, `169.254.169.254`, réseau Docker), pas de limite de taille ni de contrôle des redirections. | à corriger |
-| SEC-18 | Haute | `pages/events/[id].vue`, `pages/resources/[id].vue` | Description d'événement injectée en `v-html` sans échappement ; contenu des ressources (HTML TipTap) non assaini côté serveur (et affiché en texte brut). | à corriger |
-| SEC-19 | Moyenne | `user/profile.patch.ts`, `newsletter/subscribe`, `donate/*`, `events/[id]/register`, `admin/{events,resources,galleries,users}` | Pas de validation Zod : 500 sur entrées invalides, `avatarUrl` arbitraire, `status` arbitraire côté admin, montants décimaux → erreur Stripe. | à corriger |
-| SEC-20 | Moyenne | `newsletter/subscribe`, `events/[id]/register`, `donate/*` | Aucun rate-limit : envoi d'emails en masse vers des adresses arbitraires depuis notre domaine (réputation d'envoi, spam). | à corriger |
-| SEC-21 | Moyenne | `plugins/cron.ts` | Avec plusieurs instances, chaque instance envoie les rappels (doublons). | à corriger |
-| SEC-22 | Moyenne | dépendances | `npm audit` : 111 vulnérabilités (6 critiques, 69 hautes), quasi toutes corrigeables sans montée majeure. | à corriger |
-| SEC-23 | Moyenne | `utils/email.ts` (emails HTML inline) | Variables (titre, lieu) interpolées sans échappement dans le HTML des emails. | à corriger |
-| SEC-24 | Moyenne | `api/donate/verify.post.ts` | Non idempotent : chaque appel renvoie l'email de remerciement et l'alerte admin. | à corriger |
+| SEC-01 | **Critique** | `api/upload/image.post.ts`, `file.post.ts`, `utils/s3.ts` | Aucune authentification. `file` accepte **n'importe quel type** (HTML, SVG, JS) jusqu'à 20 Mo, `image` accepte SVG/GIF, le type vient du client, `?folder=` est libre, objets `public-read` servis sur le même domaine via `/s3/**` → XSS stockée, hébergement de phishing sous `capali.org`, remplissage du stockage. | 🔒 f119ed3 |
+| SEC-02 | **Critique** | `server/middleware/admin.ts`, `nuxt.config.ts` (vite `allowedHosts`/HMR `capali.org`) | Bypass admin si `import.meta.dev` et pas de session. La config Vite suggère que `nuxt dev` a été exposé sur `capali.org` : dans ce cas **tout le back-office est ouvert à tout le monde**. | 🔒 c3b7aca, f98b59f |
+| SEC-03 | **Critique** | `server/routes/ws.ts`, `plugins/socket.io.ts`, `composables/useWebsocket.ts` | Le `userId` est lu dans la query string : n'importe qui (même non connecté) s'abonne aux messages privés de n'importe quel utilisateur. socket.io : même faille, et plugin inutilisé. | 🔒 2a4e25c |
+| SEC-04 | **Critique** | `api/events/[id]/verify.post.ts` | La session Stripe n'est pas liée à l'inscription (`client_reference_id`, montant, événement, devise non vérifiés) : **n'importe quel paiement réussi (ex. un don de 1 €) valide n'importe quel billet**. Kkiapay : montant non vérifié, `transactionId` réutilisable. Simulation de succès si `NODE_ENV=development` et clés absentes. | 🔒 357bca5 |
+| SEC-05 | **Critique** | `api/donate/verify-kkiapay.post.ts` | `transactionId` réutilisable pour plusieurs dons (statistiques gonflées) ; en cas d'erreur réseau, n'importe qui passe un don en `failed` ; simulation en dev. | 🔒 357bca5 |
+| SEC-06 | **Critique** | `api/webhooks/stripe.post.ts` | Secret de repli `whsec_placeholder` : si la variable manque, le webhook est falsifiable. | 🔒 357bca5 |
+| SEC-07 | **Critique** | `api/auth/forgot-password.post.ts`, `reset-password.post.ts` | Lien de reset construit avec le header `Host` (empoisonnement → vol de token) ; token stocké en clair ; email non normalisé ; le reset n'invalide pas les sessions ; bcrypt coût 10. | 🔒 c4c7ecc |
+| SEC-08 | **Critique** | `api/admin/resources/index.post.ts`, `utils/email.ts` | **Fuite RGPD** : l'alerte « nouvelle ressource » envoie un seul email avec `to: [tous les utilisateurs]` (chacun voit toutes les adresses), comptes supprimés inclus, préférence `notif_email` ignorée. L'alerte événement utilise `bcc` mais Resend limite à 50 destinataires → échec silencieux au-delà. | 🔒 e368a8a, 252822b |
+| SEC-09 | **Critique** | `docker-compose.yml`, `utils/s3.ts`, `utils/jwt.ts`, `scripts/seed-admin.ts`, `.env.example` | Secrets par défaut : mots de passe Postgres/Mongo/MinIO en dur, **Redis sans mot de passe**, ports BDD/Redis/MinIO/Mongo publiés sur `0.0.0.0`, repli `capali_minio_password`, admin seedé avec le mot de passe `CapAli@2026` **publié dans le dépôt**. | 🔒 c4c7ecc, e49aae2, 242356d (compose de production : phase 5) |
+| SEC-10 | Haute | `api/user/profile.get.ts`, `api/admin/users/[id].get.ts` | Renvoient `passwordHash` et `resetPasswordToken` (l'admin voit les tokens de reset de tous → prise de contrôle de compte possible depuis une session admin ou une XSS admin). | 🔒 c3b7aca |
+| SEC-11 | Haute | `api/messages/[id].post.ts`, `pages/dashboard/messages/[id].vue` | `mediaUrl` libre, rendu dans `<a :href>`/`<img :src>` → lien `javascript:` (XSS) ou tracking externe. | 🔒 2e68b5e |
+| SEC-12 | Haute | `api/forum/**`, `models/*` | `$regex` construit avec l'entrée brute (ReDoS) ; ObjectId non validés (CastError → 500) ; tableau `reports` (avec `reporterId`) renvoyé publiquement (révèle qui a signalé) ; pas de longueur max ; contenu signalé toujours visible ; catégorie libre. | 🔒 b2b4e0f |
+| SEC-13 | Haute | `api/mentorships/request.post.ts`, `api/mentors/*` | `mentorId` non vérifié (on peut viser un non-mentor, un mentor non validé/en pause, ou soi-même) ; message ≥ 100 non appliqué ; capacité non vérifiée ; mentors non validés listés publiquement. | 🔒 3886bf9 |
+| SEC-14 | Haute | `api/admin/users/[id].patch.ts`, `utils/session.ts` | Suspension et retrait du rôle admin sans révocation des sessions (données de session figées) ; `deleteAllUserSessions` fait `KEYS session:*` (bloquant, O(n)). | 🔒 c3b7aca (index `user_sessions:<id>`) |
+| SEC-15 | Haute | `utils/rateLimit.ts` | `X-Forwarded-For` accepté sans condition → rate-limit contourné en changeant l'en-tête (force brute illimitée sur la connexion). | 🔒 e49aae2 |
+| SEC-16 | Haute | global | Pas de protection CSRF (seulement SameSite=Lax), aucun header de sécurité (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy). | 🔒 7c13b3e |
+| SEC-17 | Haute | `api/admin/resources/scrape.post.ts` | SSRF : toute URL (`http://localhost:9001`, `169.254.169.254`, réseau Docker), pas de limite de taille ni de contrôle des redirections. | 🔒 0e11e9e |
+| SEC-18 | Haute | `pages/events/[id].vue`, `pages/resources/[id].vue` | Description d'événement injectée en `v-html` sans échappement ; contenu des ressources (HTML TipTap) non assaini côté serveur (et affiché en texte brut). | 🔒 0e11e9e |
+| SEC-19 | Moyenne | `user/profile.patch.ts`, `newsletter/subscribe`, `donate/*`, `events/[id]/register`, `admin/{events,resources,galleries,users}` | Pas de validation Zod : 500 sur entrées invalides, `avatarUrl` arbitraire, `status` arbitraire côté admin, montants décimaux → erreur Stripe. | 🟡 routes listées corrigées ; balayage complet en phase 3 |
+| SEC-20 | Moyenne | `newsletter/subscribe`, `events/[id]/register`, `donate/*` | Aucun rate-limit : envoi d'emails en masse vers des adresses arbitraires depuis notre domaine (réputation d'envoi, spam). | 🔒 252822b, 357bca5 |
+| SEC-21 | Moyenne | `plugins/cron.ts` | Avec plusieurs instances, chaque instance envoie les rappels (doublons). | 🔒 3886bf9 |
+| SEC-22 | Moyenne | dépendances | `npm audit` : 111 vulnérabilités (6 critiques, 69 hautes), quasi toutes corrigeables sans montée majeure. | 🔒 56f3875, 0189ea0 (reste : `tar`, outillage de build, risque accepté) |
+| SEC-23 | Moyenne | `utils/email.ts` (emails HTML inline) | Variables (titre, lieu) interpolées sans échappement dans le HTML des emails. | 🔒 e368a8a |
+| SEC-24 | Moyenne | `api/donate/verify.post.ts` | Non idempotent : chaque appel renvoie l'email de remerciement et l'alerte admin. | 🔒 357bca5 |
 | SEC-25 | Basse | `api/messages/[id].get.ts` | Les admins lisent toutes les conversations privées (à mentionner dans la politique de confidentialité ou restreindre aux signalements). | à documenter |
-| SEC-26 | Basse | `api/mentors/recommended.get.ts` | Clé de cache construite avec l'identifiant de session brut. | à corriger |
+| SEC-26 | Basse | `api/mentors/recommended.get.ts` | Clé de cache construite avec l'identifiant de session brut. | 🔒 3886bf9 (cache supprimé) |
 
 ## 4. Bugs fonctionnels et de production
 
 | ID | Sév. | Problème | Statut |
 |---|---|---|---|
-| BUG-01 | **Critique** | **Les emails à template plantent une fois buildés** : `@vue-email/compiler` compile les SFC à l'exécution, le code généré importe `@vue-email/components` (absent de `.output`) et est écrit dans `node_modules` (impossible avec un utilisateur non-root). Reproduit : `Error: Cannot find module '@vue-email/components'`. | à corriger |
-| BUG-02 | **Critique** | `config.public.siteUrl` n'existe pas → les `success_url`/`cancel_url` Stripe (dons et billets) pointent vers `http://localhost:3000` en production. | à corriger |
-| BUG-03 | **Critique** | `runtimeConfig` lit `process.env` au build : l'image Docker n'embarque aucune valeur, et les secrets ne peuvent pas être injectés au démarrage. | à corriger |
-| BUG-04 | Haute | Webhook Stripe : ne traite pas les billets d'événements ; n'envoie pas d'email. | à corriger |
-| BUG-05 | Haute | `admin/newsletter/send` est un mock. | à corriger |
-| BUG-06 | Haute | KPI « posts signalés » (admin) et « membres actifs du forum » (dashboard) lus dans les tables Postgres inutilisées → toujours 0. | à corriger |
-| BUG-07 | Haute | Contenu des ressources affiché en HTML brut. | à corriger |
-| BUG-08 | Moyenne | Rappels 48 h : ignorent les inscrits invités (jointure interne sur `users`), incluent les paiements en attente/échoués. | à corriger |
-| BUG-09 | Moyenne | Demandes de mentorat : expiration 7 j calendaires au lieu de 5 j ouvrables, jamais appliquée. | à corriger |
-| BUG-10 | Moyenne | Seul le mentor peut clôturer la relation, sans motif. | à corriger |
-| BUG-11 | Moyenne | Suspension = `deleted_at` : impossible de distinguer un compte suspendu d'un compte effacé (RGPD). | à corriger |
-| BUG-12 | Moyenne | `MONGODB_URI` absent → les routes forum/messagerie attendent 10 s puis renvoient 500. | à corriger |
-| BUG-13 | Moyenne | `wsPeers` : une seule socket par utilisateur (le 2ᵉ onglet « vole » les notifications), non partagé entre instances. | à corriger |
-| BUG-14 | Basse | `events.price_eur` commenté « centimes » mais traité en euros. | à corriger |
-| BUG-15 | Basse | `Dockerfile` : Node 20 (CI en 22), root, pas de healthcheck ; `/api/health` référencé par le runbook mais absent. | à corriger |
+| BUG-01 | **Critique** | **Les emails à template plantent une fois buildés** : `@vue-email/compiler` compile les SFC à l'exécution, le code généré importe `@vue-email/components` (absent de `.output`) et est écrit dans `node_modules` (impossible avec un utilisateur non-root). Reproduit : `Error: Cannot find module '@vue-email/components'`. | 🔒 e368a8a |
+| BUG-02 | **Critique** | `config.public.siteUrl` n'existe pas → les `success_url`/`cancel_url` Stripe (dons et billets) pointent vers `http://localhost:3000` en production. | 🔒 357bca5 |
+| BUG-03 | **Critique** | `runtimeConfig` lit `process.env` au build : l'image Docker n'embarque aucune valeur, et les secrets ne peuvent pas être injectés au démarrage. | 🔒 f98b59f |
+| BUG-04 | Haute | Webhook Stripe : ne traite pas les billets d'événements ; n'envoie pas d'email. | 🔒 357bca5 |
+| BUG-05 | Haute | `admin/newsletter/send` est un mock. | 🔒 252822b |
+| BUG-06 | Haute | KPI « posts signalés » (admin) et « membres actifs du forum » (dashboard) lus dans les tables Postgres inutilisées → toujours 0. | 🔒 c3b7aca, b2b4e0f |
+| BUG-07 | Haute | Contenu des ressources affiché en HTML brut. | 🔒 (cette PR, rendu HTML assaini) |
+| BUG-08 | Moyenne | Rappels 48 h : ignorent les inscrits invités (jointure interne sur `users`), incluent les paiements en attente/échoués. | 🔒 3886bf9 |
+| BUG-09 | Moyenne | Demandes de mentorat : expiration 7 j calendaires au lieu de 5 j ouvrables, jamais appliquée. | 🟡 3886bf9 : expiration appliquée (cron) mais en 5 jours calendaires → phase 3 |
+| BUG-10 | Moyenne | Seul le mentor peut clôturer la relation, sans motif. | 🟡 2e68b5e : motif ajouté, mentor ou admin seulement → phase 3 |
+| BUG-11 | Moyenne | Suspension = `deleted_at` : impossible de distinguer un compte suspendu d'un compte effacé (RGPD). | 🔒 7c986c9, c3b7aca |
+| BUG-12 | Moyenne | `MONGODB_URI` absent → les routes forum/messagerie attendent 10 s puis renvoient 500. | 🔒 b2b4e0f |
+| BUG-13 | Moyenne | `wsPeers` : une seule socket par utilisateur (le 2ᵉ onglet « vole » les notifications), non partagé entre instances. | 🔒 2a4e25c (Redis pub/sub) |
+| BUG-14 | Basse | `events.price_eur` commenté « centimes » mais traité en euros. | 🔒 7c986c9 (commentaire corrigé : euros entiers) |
+| BUG-15 | Basse | `Dockerfile` : Node 20 (CI en 22), root, pas de healthcheck ; `/api/health` référencé par le runbook mais absent. | 🟡 `/api/health` ajouté (8538777) ; Dockerfile en phase 5 |
+| BUG-16 | Moyenne | *Trouvé pendant la PR.* Les pages en cache SWR (`/`, `/events`…) sont rendues sans cookie : un membre connecté y apparaissait déconnecté. | 🔒 c4c7ecc (`useAuth` revérifie la session après hydratation) |
+| BUG-17 | Moyenne | *Trouvé pendant la PR.* `mentors/recommended` mis en cache sans les cookies : répondait toujours 401. | 🔒 3886bf9 |
+| BUG-18 | Moyenne | *Trouvé pendant la PR.* Formulaires d'événements de l'admin : l'heure saisie était décalée (conversion UTC). | 🔒 0e11e9e |
+| BUG-19 | Basse | *Trouvé pendant la PR.* L'image `minio/minio` n'est plus téléchargeable sur Docker Hub ni quay.io (seules les copies déjà en cache fonctionnent). | Tests et CI sur SeaweedFS (S3) ; choix du stockage de production : phase 5 |
 
 ## 5. Dette technique
 
 | Sév. | Constat | Statut |
 |---|---|---|
-| Haute | Aucun test automatisé ; CI sans tests. | à corriger |
-| Moyenne | Code mort : `utils/mail.ts`, `templates/email.ts`, `utils/jwt.ts`, `plugins/socket.io.ts`, `scripts/fix-urls.ts` ; fichiers racine `test_compiler.ts`, `test_email.cjs`, `test_vue_email.ts`, `generate_emails.{js,cjs}`, `audit.json`, scripts de board `*.sh`. | à corriger |
-| Moyenne | Dépendances inutilisées : `@auth/core`, `@auth/drizzle-adapter`, `h3-zod`, `mitt`, `socket.io`, `socket.io-client`, `engine.io`, `jsonwebtoken`, `@aws-sdk/s3-request-presigner`, `@vue-email/*` (après refonte). | à corriger |
+| Haute | Aucun test automatisé ; CI sans tests. | 🔒 149 tests unitaires + 66 tests d'API, CI (7349541) |
+| Moyenne | Code mort : `utils/mail.ts`, `templates/email.ts`, `utils/jwt.ts`, `plugins/socket.io.ts`, `scripts/fix-urls.ts` ; fichiers racine `test_compiler.ts`, `test_email.cjs`, `test_vue_email.ts`, `generate_emails.{js,cjs}`, `audit.json`, scripts de board `*.sh`. | 🔒 1172526, e368a8a, c4c7ecc, 2a4e25c (reste `server/scripts/fix-urls.ts`, `update_branches.sh` : phase 3) |
+| Moyenne | Dépendances inutilisées : `@auth/core`, `@auth/drizzle-adapter`, `h3-zod`, `mitt`, `socket.io`, `socket.io-client`, `engine.io`, `jsonwebtoken`, `@aws-sdk/s3-request-presigner`, `@vue-email/*` (après refonte). | 🔒 56f3875 |
 | Moyenne | Format d'erreur et de réponse hétérogène (`message` vs `statusMessage`, `{ data }` vs tableau nu vs `{ success }`). | à harmoniser (erreurs) |
-| Moyenne | Client Stripe instancié dans 4 fichiers avec des clés de repli ; vérification Kkiapay dupliquée. | à corriger |
-| Basse | Nombreux `as any` sur les modèles Mongoose ; `console.*` dispersés au lieu d'un logger. | à améliorer |
+| Moyenne | Client Stripe instancié dans 4 fichiers avec des clés de repli ; vérification Kkiapay dupliquée. | 🔒 357bca5 (`server/utils/payments.ts`) |
+| Basse | Nombreux `as any` sur les modèles Mongoose ; `console.*` dispersés au lieu d'un logger. | 🔒 b2b4e0f (modèles typés), e49aae2 (logger JSON) |
 | Basse | Documentation : ADR-0004 (JWT) ne reflète pas l'implémentation (sessions Redis) ; README (Node 20, identifiants par défaut). | à corriger |
 | Basse | i18n partielle ; SEO incomplet ; pas de skeletons. | phase UI |
 

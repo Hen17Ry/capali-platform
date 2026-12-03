@@ -14,48 +14,51 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
 ## Phase 1 — Sécurité (critique)
 
-- [ ] SEC-01 Uploads : authentification, dossiers autorisés, type réel (magic bytes), JPEG/PNG/WebP ≤ 5 Mo, documents en `attachment`, CSP sandbox sur `/s3/**`
-- [ ] SEC-02 Suppression du bypass admin en dev
-- [ ] SEC-03 WebSocket authentifié par cookie de session (+ contrôle d'origine), suppression de socket.io, diffusion multi-instances via Redis
-- [ ] SEC-04 / SEC-05 / SEC-24 Paiements : liaison paiement ↔ inscription/don, contrôle montant/devise, `transactionId` unique (migration), idempotence, plus de simulation
-- [ ] SEC-06 Webhook Stripe : refus si secret absent, prise en charge des billets
-- [ ] SEC-07 Mot de passe oublié : `APP_URL`, email normalisé, token haché, sessions révoquées, bcrypt 12
-- [ ] SEC-08 Emails de masse : envoi individuel par lots (API batch Resend), `notif_email` respecté, comptes supprimés exclus
-- [ ] SEC-09 Secrets : échec au démarrage en production si un secret manque ou vaut une valeur par défaut ; compose sans mot de passe en dur
-- [ ] BUG-02 `siteUrl` → `APP_URL` ; montants validés (entiers)
+- [x] SEC-01 Uploads : authentification, dossiers autorisés, type réel (magic bytes), JPEG/PNG/WebP ≤ 5 Mo, documents en `attachment`, CSP sandbox sur `/s3/**`
+- [x] SEC-02 Suppression du bypass admin en dev
+- [x] SEC-03 WebSocket authentifié par cookie de session (+ contrôle d'origine), suppression de socket.io, diffusion multi-instances via Redis
+- [x] SEC-04 / SEC-05 / SEC-24 Paiements : liaison paiement ↔ inscription/don, contrôle montant/devise, `transactionId` unique (migration), idempotence, plus de simulation
+- [x] SEC-06 Webhook Stripe : refus si secret absent, prise en charge des billets
+- [x] SEC-07 Mot de passe oublié : `APP_URL`, email normalisé, token haché, sessions révoquées, bcrypt 12
+- [x] SEC-08 Emails de masse : envoi individuel par lots (API batch Resend), `notif_email` respecté, comptes supprimés exclus
+- [x] SEC-09 Secrets : échec au démarrage en production si un secret manque ou vaut une valeur par défaut ; compose sans mot de passe en dur
+- [x] BUG-02 `siteUrl` → `APP_URL` ; montants validés (entiers)
 
 ## Phase 1 bis — Sécurité (haute / moyenne)
 
-- [ ] SEC-10 Plus de `passwordHash` / token de reset dans les réponses
-- [ ] SEC-11 `mediaUrl` des messages limité à nos images
-- [ ] SEC-12 Forum : regex échappée, ObjectId validés, signalements privés, longueurs max, masquage immédiat, thématiques = ressources
-- [ ] SEC-13 Mentorat : mentor validé/disponible, pas soi-même, message ≥ 100, une demande active, capacité, 5 jours ouvrables + annulation auto, clôture par les deux parties avec motif
-- [ ] SEC-14 Index Redis des sessions par utilisateur, révocation à la suspension / au changement de rôle
-- [ ] SEC-15 IP client fiable uniquement derrière le proxy (`NUXT_TRUST_PROXY_HOPS`)
-- [ ] SEC-16 CSRF double-submit cookie + headers de sécurité (CSP avec nonce, HSTS, XFO, nosniff…)
-- [ ] SEC-17 Import de lien : anti-SSRF (IP privées, redirections, taille, délai)
-- [ ] SEC-18 HTML assaini (DOMPurify) à l'enregistrement et à l'affichage ; description d'événement en texte
-- [ ] SEC-19 / SEC-20 Validation Zod et rate-limit sur les routes publiques
-- [ ] SEC-21 Verrou Redis sur les tâches planifiées
-- [ ] SEC-22 `npm audit fix` sans montée majeure
-- [ ] SEC-23 Variables échappées dans tous les emails
-- [ ] Nouveaux points trouvés en cours de route : voir « Journal » en bas
+- [x] SEC-10 Plus de `passwordHash` / token de reset dans les réponses
+- [x] SEC-11 `mediaUrl` des messages limité à nos images
+- [x] SEC-12 Forum : regex échappée, ObjectId validés, signalements privés, longueurs max, masquage immédiat, thématiques = ressources
+- [x] SEC-13 Mentorat : mentor validé/disponible, pas soi-même, message ≥ 100, une demande active, capacité, 5 jours ouvrables + annulation auto, clôture par les deux parties avec motif
+- [x] SEC-14 Index Redis des sessions par utilisateur, révocation à la suspension / au changement de rôle
+- [x] SEC-15 IP client fiable uniquement derrière le proxy (`NUXT_TRUST_PROXY_HOPS`)
+- [x] SEC-16 CSRF double-submit cookie + headers de sécurité (CSP avec nonce, HSTS, XFO, nosniff…)
+- [x] SEC-17 Import de lien : anti-SSRF (IP privées, redirections, taille, délai)
+- [x] SEC-18 HTML assaini (DOMPurify) à l'enregistrement et à l'affichage ; description d'événement en texte
+- [~] SEC-19 / SEC-20 Validation Zod et rate-limit sur les routes publiques (rate-limit fait ; Zod sur les routes sensibles, balayage complet en phase 3)
+- [x] SEC-21 Verrou Redis sur les tâches planifiées
+- [x] SEC-22 `npm audit fix` sans montée majeure
+- [x] SEC-23 Variables échappées dans tous les emails
+- [x] Nouveaux points trouvés en cours de route : voir « Journal » en bas et `AUDIT.md` (BUG-16 à BUG-19)
 
 ## Phase 2 — Tests
 
-- [ ] Vitest : tests unitaires (validation, utilitaires, paiements, permissions)
-- [ ] Tests d'API d'intégration (Postgres/Redis/Mongo/MinIO réels, Stripe/Kkiapay/Resend simulés)
-- [ ] `docker-compose.test.yml`
-- [ ] Job `test` dans la CI GitHub Actions
+- [x] Vitest : 149 tests unitaires (validation, CSRF/CSP, config, jetons, assainissement, SSRF, uploads, emails, auth) — `npm test`
+- [x] 66 tests d'API sur le build de production (Postgres/Redis/Mongo/S3 réels, Stripe/Kkiapay simulés, emails journalisés) — `npm run test:api`
+- [x] `docker-compose.test.yml` (S3 via SeaweedFS : l'image MinIO n'est plus publiée)
+- [x] CI GitHub Actions : lint, typage (app + tests), tests unitaires, `npm audit` (critique), build, tests d'API
 
 ## Phase 3 — Qualité & conformité
 
-- [ ] Un seul système d'email (templates TypeScript échappés), suppression de `mail.ts`, `templates/email.ts`, `emails/*.vue`
+- [x] Un seul système d'email (templates TypeScript échappés), suppression de `mail.ts`, `templates/email.ts`, `emails/*.vue`
 - [ ] Zod sur toutes les routes qui reçoivent des données, format d'erreur homogène
-- [ ] Nettoyage : fichiers de test racine, `generate_emails.*`, `audit.json`, scripts de board, code mort, dépendances inutilisées
-- [ ] RGPD : suppression de compte (double confirmation, anonymisation), export JSON, case CGU, vérification d'email
-- [ ] Newsletter réelle (Resend, lots, désinscription)
-- [ ] KPI admin et dashboard lus dans MongoDB
+- [~] Nettoyage : fichiers de test racine, `generate_emails.*`, `audit.json`, scripts de board, dépendances inutilisées (faits) ; reste `server/scripts/fix-urls.ts`, `update_branches.sh`, code mort front
+- [~] RGPD : case CGU et vérification d'email (faits) ; suppression de compte (double confirmation, anonymisation), export JSON, bandeau « email non confirmé »
+- [ ] Préférences de notification (`notif_email`) dans le profil
+- [ ] Mentorat : 5 jours **ouvrables**, clôture possible par le mentoré (BUG-09, BUG-10), vue « mes demandes » côté mentoré
+- [x] Newsletter réelle (Resend, lots, désinscription)
+- [x] KPI admin et dashboard lus dans MongoDB
+- [ ] Liste des sujets hors périmètre (cf. `AUDIT.md` §7)
 
 ## Phase 4 — UI / UX
 
@@ -66,13 +69,21 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
 ## Phase 5 — Production
 
-- [ ] `runtimeConfig` surchargeable au runtime (`NUXT_*`), devtools coupés en prod, plus d'`allowedHosts`/HMR, Kkiapay chargé à la demande
-- [ ] `Dockerfile` : Node 22, utilisateur non-root, healthcheck, `/api/health`
+- [x] `runtimeConfig` surchargeable au runtime (`NUXT_*`), devtools coupés en prod, plus d'`allowedHosts`/HMR, Kkiapay chargé à la demande
+- [~] `Dockerfile` : Node 22, utilisateur non-root, healthcheck (`/api/health` fait)
 - [ ] `docker-compose.prod.yml` (+ reverse proxy, sauvegardes)
-- [ ] Documentation de déploiement (`docs/DEPLOYMENT.md`), `.env.example` complet
+- [~] Documentation de déploiement (`docs/DEPLOYMENT.md`) ; `.env.example` complet (fait), `docker-compose.yml` de dev limité à 127.0.0.1 (fait)
 - [ ] PR vers `develop`
 
 ## Journal
 
+- 2026-12-03 — Phase 2 terminée : 149 tests unitaires, 66 tests d'API, CI. Vérifications : lint 0 erreur, typecheck ✅,
+  build ✅ (aussi sans `.env`), tests ✅. Corrigés en route : affichage du contenu des ressources (BUG-07, oublié en
+  phase 1), valeurs par défaut de `.env.example` refusées en production.
+- 2026-12-03 — Phases 1 et 1 bis terminées (sécurité). Points trouvés en route : pages SWR rendues sans cookie
+  (BUG-16), `mentors/recommended` toujours en 401 (BUG-17), décalage horaire des formulaires d'événements (BUG-18),
+  image MinIO introuvable (BUG-19), `$fetch` auto-importé figé (le jeton CSRF passe par `window.fetch`), Zod 4 applique
+  les valeurs par défaut aux clés absentes des PATCH (`validatePatchBody`). `npm audit --omit=dev` : 6 critiques →
+  0 ; reste `tar` (outillage de build via `@vercel/nft`, absent de l'image) : risque accepté.
 - 2026-12-03 — Audit initial. Constat critique supplémentaire non listé dans la mission : les emails à template
   (`@vue-email/compiler`) ne fonctionnent pas dans le build de production (BUG-01).
