@@ -2,11 +2,11 @@ import { eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { events } from '~~/server/db/schema'
 import { eventPatchSchema, normalizeEventPricing } from '~~/server/utils/content'
-import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { httpError, idParamSchema, validatePatchBody, validateParams } from '~~/server/utils/http'
 
 export default defineEventHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
-  const body = normalizeEventPricing(await validateBody(event, eventPatchSchema))
+  const body = normalizeEventPricing(await validatePatchBody(event, eventPatchSchema))
   if (Object.keys(body).length === 0) throw httpError(400, 'Aucune modification fournie.')
 
   const [updated] = await db.update(events)

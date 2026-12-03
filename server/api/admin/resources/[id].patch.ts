@@ -3,12 +3,12 @@ import { db } from '~~/server/db'
 import { resources } from '~~/server/db/schema'
 import { announceNewResource } from '~~/server/utils/alerts'
 import { resourceInputSchema } from '~~/server/utils/content'
-import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { httpError, idParamSchema, validatePatchBody, validateParams } from '~~/server/utils/http'
 import { sanitizeRichHtml } from '~~/server/utils/sanitize'
 
 export default defineEventHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
-  const body = await validateBody(event, resourceInputSchema.partial())
+  const body = await validatePatchBody(event, resourceInputSchema.partial())
 
   const [current] = await db.select({ isDraft: resources.isDraft, publishedAt: resources.publishedAt }).from(resources).where(eq(resources.id, id)).limit(1)
   if (!current) throw httpError(404, 'Ressource introuvable.', 'NOT_FOUND')

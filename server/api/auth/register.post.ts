@@ -18,7 +18,7 @@ const registerSchema = z.object({
   status: z.enum(['predeparture', 'newcomer', 'installed', 'mentor']).default('predeparture'),
   // Consentement RGPD explicite : la case n'est jamais pré-cochée côté interface.
   acceptTerms: z.literal(true, {
-    errorMap: () => ({ message: 'Vous devez accepter les conditions d\'utilisation et la politique de confidentialité.' }),
+    error: 'Vous devez accepter les conditions d\'utilisation et la politique de confidentialité.',
   }),
   countryOrigin: text(100),
   cityCurrentFr: text(100),

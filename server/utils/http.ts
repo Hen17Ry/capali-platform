@@ -61,38 +61,39 @@ export function httpError(statusCode: number, message: string, code?: ErrorCode,
 }
 
 // ─── Messages Zod en français ──────────────────────────────────────────────
+// Les messages génériques sont marqués (caractère invisible) pour être préfixés par le nom du champ ;
+// les messages écrits dans un schéma (`.min(8, '…')`, `{ error: '…' }`) sont prioritaires et affichés tels quels.
 const GENERIC = '\u200B'
 
-function genericMessage(issue: z.ZodIssueOptionalMessage, ctx: z.ErrorMapCtx): string {
+function genericMessage(issue: z.core.$ZodRawIssue): string {
   switch (issue.code) {
-    case z.ZodIssueCode.invalid_type:
-      if (issue.received === 'undefined' || issue.received === 'null') return 'champ obligatoire.'
+    case 'invalid_type':
+      if (issue.input === undefined || issue.input === null) return 'champ obligatoire.'
+      if (issue.expected === 'date') return 'date invalide.'
       return 'format invalide.'
-    case z.ZodIssueCode.invalid_string:
-      if (issue.validation === 'email') return 'adresse email invalide.'
-      if (issue.validation === 'url') return 'adresse web invalide.'
-      if (issue.validation === 'uuid') return 'identifiant invalide.'
+    case 'invalid_format':
+      if (issue.format === 'email') return 'adresse email invalide.'
+      if (issue.format === 'url') return 'adresse web invalide.'
+      if (issue.format === 'uuid' || issue.format === 'guid') return 'identifiant invalide.'
+      if (issue.format === 'datetime' || issue.format === 'date') return 'date invalide.'
       return 'format invalide.'
-    case z.ZodIssueCode.too_small:
-      if (issue.type === 'string') return `au moins ${issue.minimum} caractère(s).`
-      if (issue.type === 'array') return `au moins ${issue.minimum} élément(s).`
+    case 'too_small':
+      if (issue.origin === 'string') return `au moins ${issue.minimum} caractère(s).`
+      if (issue.origin === 'array' || issue.origin === 'set') return `au moins ${issue.minimum} élément(s).`
       return `valeur minimale : ${issue.minimum}.`
-    case z.ZodIssueCode.too_big:
-      if (issue.type === 'string') return `au plus ${issue.maximum} caractère(s).`
-      if (issue.type === 'array') return `au plus ${issue.maximum} élément(s).`
+    case 'too_big':
+      if (issue.origin === 'string') return `au plus ${issue.maximum} caractère(s).`
+      if (issue.origin === 'array' || issue.origin === 'set') return `au plus ${issue.maximum} élément(s).`
       return `valeur maximale : ${issue.maximum}.`
-    case z.ZodIssueCode.invalid_enum_value:
-    case z.ZodIssueCode.not_multiple_of:
+    case 'invalid_value':
+    case 'not_multiple_of':
       return 'valeur non autorisée.'
-    case z.ZodIssueCode.invalid_date:
-      return 'date invalide.'
     default:
-      return ctx.defaultError
+      return 'valeur invalide.'
   }
 }
 
-const frenchErrorMap: z.ZodErrorMap = (issue, ctx) => ({ message: GENERIC + genericMessage(issue, ctx) })
-z.setErrorMap(frenchErrorMap)
+z.config({ customError: issue => GENERIC + genericMessage(issue) })
 
 /** Libellés des champs les plus courants, pour des messages compréhensibles par l'utilisateur. */
 const FIELD_LABELS: Record<string, string> = {
@@ -115,7 +116,7 @@ const FIELD_LABELS: Record<string, string> = {
   token: 'Lien',
 }
 
-function formatIssue(issue: { path: (string | number)[], message: string }): string {
+function formatIssue(issue: { path: PropertyKey[], message: string }): string {
   if (!issue.message.startsWith(GENERIC)) return issue.message
   const field = [...issue.path].reverse().find(segment => typeof segment === 'string') as string | undefined
   const label = field ? (FIELD_LABELS[field] ?? field) : 'Valeur'
@@ -126,21 +127,35 @@ function formatIssue(issue: { path: (string | number)[], message: string }): str
 export function validateInput<T extends ZodTypeAny>(schema: T, input: unknown): z.infer<T> {
   const result = schema.safeParse(input)
   if (!result.success) {
-    const issues = result.error.issues.map(issue => ({ path: issue.path.join('.'), message: formatIssue(issue) }))
+    const issues = result.error.issues.map(issue => ({ path: issue.path.map(String).join('.'), message: formatIssue(issue) }))
     throw httpError(400, issues[0]?.message ?? 'Données invalides.', 'VALIDATION_ERROR', { issues })
   }
   return result.data
 }
 
-export async function validateBody<T extends ZodTypeAny>(event: H3Event, schema: T): Promise<z.infer<T>> {
-  let body: unknown
+async function readRequestBody(event: H3Event): Promise<unknown> {
   try {
-    body = await readBody(event)
+    return (await readBody(event)) ?? {}
   }
   catch {
     throw httpError(400, 'Corps de requête invalide.', 'VALIDATION_ERROR')
   }
-  return validateInput(schema, body ?? {})
+}
+
+export async function validateBody<T extends ZodTypeAny>(event: H3Event, schema: T): Promise<z.infer<T>> {
+  return validateInput(schema, await readRequestBody(event))
+}
+
+/**
+ * Corps d'une modification partielle (PATCH) : seules les clés envoyées par le client sont conservées.
+ * Zod 4 applique `.default()` et les transformations même aux champs absents : sans ce filtre, modifier
+ * un seul champ réinitialiserait les autres (brouillon, prix, image…).
+ */
+export async function validatePatchBody<T extends ZodTypeAny>(event: H3Event, schema: T): Promise<Partial<z.infer<T>>> {
+  const body = await readRequestBody(event)
+  const parsed = validateInput(schema, body) as Record<string, unknown>
+  const provided = new Set(body && typeof body === 'object' ? Object.keys(body) : [])
+  return Object.fromEntries(Object.entries(parsed).filter(([key]) => provided.has(key))) as Partial<z.infer<T>>
 }
 
 export function validateQuery<T extends ZodTypeAny>(event: H3Event, schema: T): z.infer<T> {
@@ -152,7 +167,8 @@ export function validateParams<T extends ZodTypeAny>(event: H3Event, schema: T):
 }
 
 // ─── Schémas réutilisables ─────────────────────────────────────────────────
-export const uuidSchema = z.string().uuid()
+// Format 8-4-4-4-12 (tolérant sur la version, comme Zod 3) : suffit à protéger les requêtes SQL.
+export const uuidSchema = z.guid()
 export const idParamSchema = z.object({ id: uuidSchema })
 export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Identifiant invalide.')
 export const objectIdParamSchema = z.object({ id: objectIdSchema })
