@@ -1,60 +1,49 @@
-import { db } from '~~/server/db'
-import { mentorshipRequests } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
-import { getSessionFromEvent } from '~~/server/utils/session'
-import { connectMongo } from '~~/server/utils/mongo'
-import { Message } from '~~/server/models/Message'
-import { checkRateLimit } from '~~/server/utils/rateLimit'
-import { notifyUser } from '~~/server/utils/ws'
 import { z } from 'zod'
+import { Message } from '~~/server/models/Message'
+import { requireUser } from '~~/server/utils/auth'
+import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { getMentorshipForParticipant } from '~~/server/utils/mentorship'
+import { requireMongo } from '~~/server/utils/mongo'
+import { checkRateLimit } from '~~/server/utils/rateLimit'
+import { notifyUser } from '~~/server/utils/realtime'
 
-const messageSchema = z.object({
-  content: z.string().optional(),
-  type: z.enum(['text', 'image']).default('text'),
-  mediaUrl: z.string().optional()
-})
+const messageSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('text'),
+    content: z.string().trim().min(1, 'Message vide.').max(5000, 'Message trop long (5 000 caractères maximum).'),
+  }),
+  z.object({
+    type: z.literal('image'),
+    // Uniquement une image déposée via /api/upload/image?folder=messages : pas de lien vers un site externe.
+    mediaUrl: z.string().regex(/^\/s3\/messages\/[\w.-]+$/, 'Image invalide.'),
+    content: z.string().trim().max(500).optional(),
+  }),
+])
 
 export default defineEventHandler(async (event) => {
-  // Limite anti-spam: 30 messages par minute
-  await checkRateLimit(event, 'send-message', { windowSeconds: 60, maxRequests: 30 })
+  const user = await requireUser(event)
+  const { id } = validateParams(event, idParamSchema)
+  await checkRateLimit(event, 'send-message', { windowSeconds: 60, maxRequests: 30, key: user.id })
+  const body = await validateBody(event, z.preprocess(
+    value => (value && typeof value === 'object' && !('type' in value) ? { ...value, type: 'text' } : value),
+    messageSchema,
+  ))
 
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Non authentifié' })
-
-  const mentorshipId = getRouterParam(event, 'id')
-  if (!mentorshipId) throw createError({ statusCode: 400, message: 'ID manquant' })
-
-  const body = await readBody(event)
-  const parsed = messageSchema.safeParse(body)
-  if (!parsed.success) throw createError({ statusCode: 400, message: 'Données invalides' })
-  if (parsed.data.type === 'text' && !parsed.data.content?.trim()) throw createError({ statusCode: 400, message: 'Message vide' })
-
-  const [mentorship] = await db.select().from(mentorshipRequests).where(eq(mentorshipRequests.id, mentorshipId)).limit(1)
-  
-  if (!mentorship) throw createError({ statusCode: 404, message: 'Conversation introuvable' })
-  if (mentorship.menteeId !== session.userId && mentorship.mentorId !== session.userId) {
-    throw createError({ statusCode: 403, message: 'Accès refusé' })
+  const { mentorship, isParticipant } = await getMentorshipForParticipant(id, user)
+  if (!isParticipant || mentorship.status !== 'accepted') {
+    throw httpError(403, 'Vous ne pouvez plus envoyer de messages dans cette conversation.', 'FORBIDDEN')
   }
 
-  if (mentorship.status !== 'accepted') {
-    throw createError({ statusCode: 403, message: 'Vous ne pouvez plus envoyer de messages dans cette conversation.' })
-  }
-
-  await connectMongo()
-
-  const msg = new Message({
-    mentorshipId,
-    senderId: session.userId,
-    content: parsed.data.content,
-    type: parsed.data.type,
-    mediaUrl: parsed.data.mediaUrl
+  await requireMongo()
+  const message = await Message.create({
+    mentorshipId: id,
+    senderId: user.id,
+    type: body.type,
+    content: body.content,
+    mediaUrl: body.type === 'image' ? body.mediaUrl : undefined,
   })
 
-  await msg.save()
-
-  // Notify receiver via WebSocket
-  const receiverId = mentorship.menteeId === session.userId ? mentorship.mentorId : mentorship.menteeId
-  notifyUser(receiverId, { type: 'new_message', data: msg })
-
-  return { data: msg }
+  const receiverId = mentorship.menteeId === user.id ? mentorship.mentorId : mentorship.menteeId
+  void notifyUser(receiverId, { type: 'new_message', data: message.toObject() })
+  return { data: message }
 })

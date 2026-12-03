@@ -1,41 +1,22 @@
-import { db } from '~~/server/db'
-import { mentorshipRequests } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
-import { getSessionFromEvent } from '~~/server/utils/session'
-import { connectMongo } from '~~/server/utils/mongo'
 import { Message } from '~~/server/models/Message'
+import { requireUser } from '~~/server/utils/auth'
+import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
+import { getMentorshipForParticipant } from '~~/server/utils/mentorship'
+import { requireMongo } from '~~/server/utils/mongo'
 
 export default defineEventHandler(async (event) => {
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Non authentifié' })
+  const user = await requireUser(event)
+  const { id } = validateParams(event, idParamSchema)
+  // Les administrateurs peuvent consulter une conversation (modération), sans la marquer comme lue.
+  const { mentorship, isParticipant } = await getMentorshipForParticipant(id, user, { allowAdmin: true })
+  if (isParticipant && mentorship.status !== 'accepted') throw httpError(403, 'Cette conversation est terminée.', 'FORBIDDEN')
 
-  const mentorshipId = getRouterParam(event, 'id')
-  if (!mentorshipId) throw createError({ statusCode: 400, message: 'ID manquant' })
+  await requireMongo()
+  const messages = await Message.find({ mentorshipId: id }).sort({ createdAt: -1 }).limit(500).lean()
+  messages.reverse()
 
-  const [mentorship] = await db.select().from(mentorshipRequests).where(eq(mentorshipRequests.id, mentorshipId)).limit(1)
-  
-  if (!mentorship) throw createError({ statusCode: 404, message: 'Conversation introuvable' })
-  if (mentorship.menteeId !== session.userId && mentorship.mentorId !== session.userId && !session.isAdmin) {
-    throw createError({ statusCode: 403, message: 'Accès refusé' })
+  if (isParticipant) {
+    await Message.updateMany({ mentorshipId: id, senderId: { $ne: user.id }, isRead: false }, { $set: { isRead: true } })
   }
-
-  // Only accepted relationships or admin can read messages
-  if (mentorship.status !== 'accepted' && !session.isAdmin) {
-    throw createError({ statusCode: 403, message: 'Cette conversation est terminée.' })
-  }
-
-  await connectMongo()
-
-  const messages = await (Message as any).find({ mentorshipId }).sort({ createdAt: 1 }).lean()
-
-  // Mark messages as read if the current user is not the sender
-  const unreadMessages = messages.filter((m: any) => !m.isRead && m.senderId !== session.userId)
-  if (unreadMessages.length > 0) {
-    await (Message as any).updateMany(
-      { _id: { $in: unreadMessages.map((m: any) => m._id) } },
-      { $set: { isRead: true } }
-    )
-  }
-
   return { data: messages }
 })

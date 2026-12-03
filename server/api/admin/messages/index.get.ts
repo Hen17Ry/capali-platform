@@ -1,12 +1,9 @@
 import { db } from '~~/server/db'
 import { mentorshipRequests, users } from '~~/server/db/schema'
 import { inArray, eq } from 'drizzle-orm'
-import { getSessionFromEvent } from '~~/server/utils/session'
 
-export default defineEventHandler(async (event) => {
-  const session = await getSessionFromEvent(event)
-  if (!session || !session.isAdmin) throw createError({ statusCode: 403, message: 'Accès refusé' })
-
+// Accès réservé aux administrateurs (server/middleware/admin.ts).
+export default defineEventHandler(async () => {
   // Admin gets all active and closed conversations
   const mentorships = await db.select({
     id: mentorshipRequests.id,
