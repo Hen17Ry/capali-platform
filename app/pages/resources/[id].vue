@@ -392,6 +392,8 @@ useHead(() => {
 .content-text :deep(h3) { font-size: var(--text-xl); margin: var(--space-6) 0 var(--space-2); line-height: 1.35; }
 .content-text :deep(p) { margin: 0 0 var(--space-4); }
 .content-text :deep(ul), .content-text :deep(ol) { margin: 0 0 var(--space-4); padding-left: 1.5rem; }
+.content-text :deep(ul) { list-style: disc; }
+.content-text :deep(ol) { list-style: decimal; }
 .content-text :deep(li) { margin-bottom: var(--space-1); }
 .content-text :deep(a) { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; }
 .content-text :deep(blockquote) { margin: 0 0 var(--space-4); padding-left: var(--space-4); border-left: 3px solid var(--color-primary); color: var(--neutral-600); }

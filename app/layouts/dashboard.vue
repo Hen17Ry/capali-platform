@@ -1,12 +1,18 @@
 <template>
   <div class="dashboard-layout">
-    <!-- Sidebar -->
-    <aside class="dashboard-sidebar">
+    <!-- Fond du menu mobile -->
+    <div v-if="menuOpen" class="sidebar-backdrop" aria-hidden="true" @click="menuOpen = false" />
+
+    <!-- Sidebar (tiroir sous 900 px) -->
+    <aside id="dashboard-menu" class="dashboard-sidebar" :class="{ 'is-open': menuOpen }" aria-label="Menu de l'espace membre">
       <div class="sidebar-header">
         <NuxtLink to="/">
           <img src="/logo.png" alt="CAP ALI" width="48" height="48" >
         </NuxtLink>
         <div class="brand-text">CAP <strong>ALI</strong></div>
+        <button ref="closeButton" type="button" class="menu-close" aria-label="Fermer le menu" @click="menuOpen = false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
       </div>
       
       <nav class="sidebar-nav">
@@ -43,6 +49,17 @@
     <!-- Main Content -->
     <main class="dashboard-main">
       <header class="dashboard-header">
+        <button
+          type="button"
+          class="menu-toggle"
+          aria-controls="dashboard-menu"
+          :aria-expanded="menuOpen"
+          aria-label="Ouvrir le menu"
+          @click="menuOpen = true"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+          <span v-if="unreadMessagesCount > 0" class="menu-toggle__dot" />
+        </button>
         <h2 class="header-title">{{ route.meta.title || 'Mon espace' }}</h2>
         <div class="header-user">
           <div class="user-info">
@@ -67,9 +84,20 @@ const { user, logout } = useAuth()
 const { connect, unreadMessagesCount } = useWebsocket()
 const route = useRoute()
 
+// Menu mobile : fermé à chaque navigation et avec la touche Échap.
+const menuOpen = ref(false)
+const closeButton = ref<HTMLButtonElement | null>(null)
+watch(() => route.fullPath, () => { menuOpen.value = false })
+watch(menuOpen, (open) => { if (open) nextTick(() => closeButton.value?.focus()) })
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') menuOpen.value = false
+}
+
 onMounted(() => {
   connect()
+  window.addEventListener('keydown', onKeydown)
 })
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 async function handleLogout() {
   await logout()
@@ -256,5 +284,54 @@ async function handleLogout() {
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
+}
+
+.menu-toggle {
+  display: none;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: calc(-1 * var(--space-2));
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--neutral-700);
+  cursor: pointer;
+}
+.menu-toggle:hover { background: var(--neutral-100); }
+.menu-toggle__dot { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--red-500); }
+.sidebar-backdrop { display: none; }
+.menu-close { display: none; margin-left: auto; width: 40px; height: 40px; align-items: center; justify-content: center; border: none; border-radius: var(--radius-lg); background: transparent; color: var(--neutral-600); cursor: pointer; }
+.menu-close:hover { background: var(--neutral-100); }
+
+@media (max-width: 900px) {
+  .dashboard-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(280px, 85vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform var(--transition-base), visibility 0s linear 300ms;
+    box-shadow: var(--shadow-xl);
+  }
+  .dashboard-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--transition-base);
+  }
+  .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.4); }
+  .menu-toggle, .menu-close { display: inline-flex; }
+  .dashboard-header { height: 60px; padding: 0 var(--space-4); gap: var(--space-2); }
+  .header-title { flex: 1; font-size: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-info { display: none; }
+  .user-avatar { width: 36px; height: 36px; }
+  .dashboard-content { padding: var(--space-4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-sidebar, .dashboard-sidebar.is-open { transition: none; }
 }
 </style>
