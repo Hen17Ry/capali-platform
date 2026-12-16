@@ -138,7 +138,7 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Formulaire mentor (ville, heures, mode, langues, domaine, max 1–3) | ✅ | Enrichi (expériences, LinkedIn…) ; max accepté jusqu'à 10 |
 | Validation admin avant visibilité | 🔒 | 3886bf9 |
 | Mise en pause par le mentor | 🟡 | Seulement côté admin |
-| Liste filtrée ville / domaine / présentiel-distanciel | 🟡 | Recherche texte côté client uniquement |
+| Liste filtrée ville / domaine / présentiel-distanciel | 🔒 | 357fbd0 : filtres sujet, ville et format combinables, disponibilité affichée |
 | Message obligatoire ≥ 100 caractères | 🔒 | 3886bf9 |
 | Une seule demande active à la fois | 🔒 | 3886bf9 : pas de doublon par mentor, 2 mentors maximum par mentoré (règle existante conservée) |
 | Délai de 5 jours ouvrables + annulation automatique | 🔒 | bdb6446 : lundi–vendredi, heure de Paris (jours fériés non décomptés) |
@@ -210,16 +210,16 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Effacement (soft delete + anonymisation) | 🔒 |
 | Portabilité (export JSON) | 🔒 |
 | Consentement CGU non pré-coché | 🔒 |
-| Politique de confidentialité accessible partout | ✅ (footer) |
+| Politique de confidentialité accessible partout | 🔒 (le pied de page n'était rendu que sur l'accueil : BUG-22, ddeb044) |
 
 ### 2.8 Exigences non fonctionnelles (§9) et architecture (§5)
 
 | Exigence | État |
 |---|---|
-| Mobile-first 375 px, WCAG 2.1 AA, skeletons | 🟡 / 🟡 / ❌ |
-| Bundle JS initial < 200 Ko gzip, < 2 s en 3G | à mesurer |
+| Mobile-first 375 px, WCAG 2.1 AA, skeletons | 🔒 (Lighthouse accessibilité 96–100 sur les pages publiques, skeletons sur les listes) |
+| Bundle JS initial < 200 Ko gzip, < 2 s en 3G | 🔒 ≈ 125 Ko de JS (brotli) au premier chargement ; polices auto-hébergées ; HTML compressé par le reverse proxy |
 | i18n en place | 🟡 (~100 clés, la plupart des pages en dur) |
-| SEO (meta, sitemap, robots, OG) | 🟡 (15/46 pages avec meta, pas de sitemap) |
+| SEO (meta, sitemap, robots, OG) | 🔒 1b21075, ef75fe3 (Lighthouse SEO 100 sur les pages publiques) |
 | Nginx (SSL, LB), Docker prod, instances stateless | 🟡 (Dockerfile root/Node 20, WebSocket et cron non stateless) |
 | Sauvegardes, monitoring (Uptime Kuma, Sentry), endpoint `/api/health` | 🟡 (`/api/health` ajouté ; sauvegardes : phase 5) |
 | Préfixe `/api/v1`, format d'erreur `{ error, code }`, JWT Bearer | 🟡 écarts assumés (cf. §6) |
@@ -282,6 +282,9 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | BUG-19 | Basse | *Trouvé pendant la PR.* L'image `minio/minio` n'est plus téléchargeable sur Docker Hub ni quay.io (seules les copies déjà en cache fonctionnent). | Tests et CI sur SeaweedFS (S3) ; choix du stockage de production : phase 5 |
 | BUG-20 | Haute | *Trouvé pendant la PR.* Espace membre inutilisable sur mobile : barre latérale fixe de 260 px, 115 px restants pour le contenu à 375 px. | 🔒 f0c1fc6 (menu en tiroir) |
 | BUG-21 | Moyenne | *Trouvé pendant la PR.* Supprimer un événement efface en cascade les billets payés (traces comptables). | 🔒 b0cce68 (suppression refusée, 409) |
+| BUG-22 | Haute | *Trouvé pendant la PR.* Le menu et le pied de page n'étaient rendus que sur l'accueil : aucune navigation ni lien légal sur `/mentors`, `/resources`, `/forum`, `/events`, pages légales… ; les liens du menu étaient des ancres de l'accueil. | 🔒 ddeb044 |
+| BUG-23 | Moyenne | *Trouvé pendant la PR.* Les sections de l'accueil étaient en `opacity: 0` dans le HTML serveur : page vide jusqu'à l'hydratation (réseau lent, sans JS) ; animations `box-shadow` infinies (repeint continu, blocage 2 s sur mobile). | 🔒 675e4d6 |
+| BUG-24 | Basse | *Trouvé pendant la PR.* Chiffres de l'accueil écrits en dur (« 500+ membres actifs », « 50+ mentors validés », « 100+ ressources ») : à confirmer par l'association ou à brancher sur les compteurs réels. | à décider (contenu) |
 
 ## 5. Dette technique
 
@@ -294,7 +297,7 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Moyenne | Client Stripe instancié dans 4 fichiers avec des clés de repli ; vérification Kkiapay dupliquée. | 🔒 357bca5 (`server/utils/payments.ts`) |
 | Basse | Nombreux `as any` sur les modèles Mongoose ; `console.*` dispersés au lieu d'un logger. | 🔒 b2b4e0f (modèles typés), e49aae2 (logger JSON) |
 | Basse | Documentation : ADR-0004 (JWT) ne reflète pas l'implémentation (sessions Redis) ; README (Node 20, identifiants par défaut). | à corriger |
-| Basse | i18n partielle ; SEO incomplet ; pas de skeletons. | phase UI |
+| Basse | i18n partielle ; SEO incomplet ; pas de skeletons. | 🔒 SEO et skeletons ; i18n : menu, pied de page et accueil traduits, le reste en français (cf. §7) |
 
 ## 6. Écarts d'architecture assumés (décisions)
 

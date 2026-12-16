@@ -62,10 +62,12 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
 ## Phase 4 — UI / UX
 
-- [ ] Analyse de sites de référence → principes
-- [ ] Accueil, inscription/connexion, mentors (liste + fiche), ressources, forum, dashboard, back-office
-- [~] Mobile 375 px (espace membre corrigé : menu en tiroir), WCAG 2.1 AA, skeletons, performance 3G, i18n, SEO (meta, sitemap, robots, OG)
-- [ ] Avant / après
+- [x] Analyse de sites de référence → principes (`docs/UI.md`) : ADPList, Campus France, dons Wikimedia, Linear (MentorCruise refuse l'accès automatisé)
+- [x] Navigation : menu, pied de page et lien d'évitement sur toutes les pages publiques (BUG-22)
+- [x] Accueil (contenu visible sans JS, animations composées : BUG-23), mentors (filtres, disponibilité, sujets lisibles), fiche mentor, forum, ressources, espace membre, back-office
+- [x] Mobile 375 px, WCAG 2.1 AA (Lighthouse accessibilité 96–100), skeletons, performance 3G (≈ 125 Ko de JS, polices locales, images allégées), SEO (meta, sitemap, robots, OG : Lighthouse 100)
+- [~] i18n : module en place, menu/pied de page/accueil traduits ; les autres pages restent en français (anglais complet : V2)
+- [x] Avant / après : captures mobile et bureau sur le build de production (données de démonstration)
 
 ## Phase 5 — Production
 
@@ -76,6 +78,13 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 - [ ] PR vers `develop`
 
 ## Journal
+
+- 2026-12-17 — Phase 4 terminée. Trouvés en route : menu et pied de page absents de toutes les pages sauf l'accueil
+  (BUG-22, l'audit disait la politique de confidentialité « accessible partout »), contenu de l'accueil invisible avant
+  l'hydratation et animations coûteuses (BUG-23), chiffres de l'accueil en dur (BUG-24, à décider), manifeste PWA en
+  double (`public/manifest.webmanifest` sans icônes), HTML non compressé par Node (à faire par le reverse proxy).
+  Ajout de `npm run db:seed:demo`. Vérifications : lint 0 erreur 0 avertissement, typecheck ✅, build ✅,
+  166 tests unitaires, 75 tests d'API.
 
 - 2026-12-03 — Phase 3 terminée. Zod et format d'erreur sur les dernières routes admin (galeries notamment), refus de
   supprimer un événement avec des billets payés, RGPD (suppression anonymisée, export), préférences d'email, mentorat
