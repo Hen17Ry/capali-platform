@@ -12,12 +12,12 @@
         <div class="form-main">
           <div class="form-card">
             <div class="form-group">
-              <label class="form-label">Titre *</label>
-              <input v-model="form.title" type="text" class="form-input form-input--lg" placeholder="Titre de l'événement" required >
+              <label for="events-title" class="form-label">Titre *</label>
+              <input id="events-title" v-model="form.title" type="text" class="form-input form-input--lg" placeholder="Titre de l'événement" required >
             </div>
             <div class="form-group">
-              <label class="form-label">Description</label>
-              <textarea v-model="form.description" class="form-textarea" rows="8" placeholder="Description détaillée de l'événement..." />
+              <label for="events-description" class="form-label">Description</label>
+              <textarea id="events-description" v-model="form.description" class="form-textarea" rows="8" placeholder="Description détaillée de l'événement..." />
             </div>
           </div>
           
@@ -32,7 +32,7 @@
               <div v-if="form.isPaid" class="form-group mb-0" style="flex:1; margin-left: 1rem;">
                 <label class="form-label">Prix (en EUR)</label>
                 <div style="position: relative;">
-                  <input v-model="form.priceEur" type="number" min="1" step="1" class="form-input" placeholder="Ex: 50" required>
+                  <input v-model="form.priceEur" aria-label="Prix en euros" type="number" min="1" step="1" class="form-input" placeholder="Ex: 50" required>
                   <span style="position: absolute; right: 12px; top: 10px; color: var(--neutral-500);">€</span>
                 </div>
               </div>
@@ -45,8 +45,8 @@
               </label>
               
               <div v-if="form.isLimited" class="form-group mb-0" style="flex:1; margin-left: 1rem;">
-                <label class="form-label">Nombre maximum de places</label>
-                <input v-model="form.maxAttendees" type="number" min="1" step="1" class="form-input" placeholder="Ex: 100" required>
+                <label for="events-maxAttendees" class="form-label">Nombre maximum de places</label>
+                <input id="events-maxAttendees" v-model="form.maxAttendees" type="number" min="1" step="1" class="form-input" placeholder="Ex: 100" required>
               </div>
             </div>
           </div>
@@ -79,34 +79,34 @@
           <div class="form-card">
             <h3 class="form-card__title">Détails</h3>
             <div class="form-group">
-              <label class="form-label">Lieu / Type *</label>
-              <select v-model="form.type" class="form-select" required>
+              <label for="events-type" class="form-label">Lieu / Type *</label>
+              <select id="events-type" v-model="form.type" class="form-select" required>
                 <option value="france">🇫🇷 France</option>
                 <option value="benin">🇧🇯 Bénin</option>
                 <option value="online">🌐 En ligne</option>
               </select>
             </div>
             <div v-if="form.type !== 'online'" class="form-group">
-              <label class="form-label">Ville</label>
-              <input v-model="form.city" type="text" class="form-input" placeholder="Ex: Paris, Cotonou..." >
+              <label for="events-city" class="form-label">Ville</label>
+              <input id="events-city" v-model="form.city" type="text" class="form-input" placeholder="Ex: Paris, Cotonou..." >
             </div>
             <div class="form-group">
               <label class="form-label">Date et heure de l'événement *</label>
               <div class="date-time-grid">
-                <input v-model="eventDateOnly" type="date" class="form-input" required >
-                <input v-model="eventTimeOnly" type="time" class="form-input" required >
+                <input v-model="eventDateOnly" aria-label="Date de l'événement" type="date" class="form-input" required >
+                <input v-model="eventTimeOnly" aria-label="Heure de l'événement" type="time" class="form-input" required >
               </div>
             </div>
             <div class="form-group">
               <label class="form-label">Date limite d'inscription</label>
               <div class="date-time-grid">
-                <input v-model="deadlineDateOnly" type="date" class="form-input" required >
-                <input v-model="deadlineTimeOnly" type="time" class="form-input" required >
+                <input v-model="deadlineDateOnly" aria-label="Date limite d'inscription" type="date" class="form-input" required >
+                <input v-model="deadlineTimeOnly" aria-label="Heure limite d'inscription" type="time" class="form-input" required >
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label">Lien d'inscription (externe)</label>
-              <input v-model="form.registrationUrl" type="url" class="form-input" placeholder="https://..." >
+              <label for="events-registrationUrl" class="form-label">Lien d'inscription (externe)</label>
+              <input id="events-registrationUrl" v-model="form.registrationUrl" type="url" class="form-input" placeholder="https://..." >
             </div>
           </div>
         </div>

@@ -311,7 +311,7 @@ function setColor(event: Event) {
 .editor-content :deep(.tiptap p.is-editor-empty:first-child::before) {
   content: attr(data-placeholder);
   float: left;
-  color: var(--neutral-400);
+  color: var(--neutral-500);
   pointer-events: none;
   height: 0;
 }

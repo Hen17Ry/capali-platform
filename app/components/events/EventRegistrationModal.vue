@@ -12,23 +12,23 @@
       
       <form v-if="!paymentPending" class="register-form" @submit.prevent="submitForm">
         <div class="form-group">
-          <label class="form-label">Nom complet *</label>
-          <input v-model="form.name" type="text" class="form-input" required placeholder="Jean Dupont">
+          <label for="event-registration-modal-name" class="form-label">Nom complet *</label>
+          <input id="event-registration-modal-name" v-model="form.name" type="text" class="form-input" required placeholder="Jean Dupont">
         </div>
         
         <div class="form-group">
-          <label class="form-label">Adresse Email *</label>
-          <input v-model="form.email" type="email" class="form-input" required placeholder="jean.dupont@example.com">
+          <label for="event-registration-modal-email" class="form-label">Adresse Email *</label>
+          <input id="event-registration-modal-email" v-model="form.email" type="email" class="form-input" required placeholder="jean.dupont@example.com">
         </div>
         
         <div class="form-group">
-          <label class="form-label">Téléphone (Optionnel)</label>
-          <input v-model="form.phone" type="tel" class="form-input" placeholder="+229 ...">
+          <label for="event-registration-modal-phone" class="form-label">Téléphone (Optionnel)</label>
+          <input id="event-registration-modal-phone" v-model="form.phone" type="tel" class="form-input" placeholder="+229 ...">
         </div>
         
         <div class="form-group">
-          <label class="form-label">Profession / Études (Optionnel)</label>
-          <input v-model="form.profession" type="text" class="form-input" placeholder="Ex: Développeur Web">
+          <label for="event-registration-modal-profession" class="form-label">Profession / Études (Optionnel)</label>
+          <input id="event-registration-modal-profession" v-model="form.profession" type="text" class="form-input" placeholder="Ex: Développeur Web">
         </div>
         
         <div v-if="event.isPaid" class="form-group payment-methods">

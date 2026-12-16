@@ -85,7 +85,7 @@ function formatPaymentStatus(status: string) {
 <style scoped>
 .admin-page-header { margin-bottom: var(--space-6); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 .back-link { font-size: var(--text-sm); color: var(--neutral-500); display: inline-block; margin-bottom: var(--space-2); }
 .back-link:hover { color: var(--green-600); }
 
@@ -107,7 +107,7 @@ function formatPaymentStatus(status: string) {
 .status-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); display: inline-block; }
 .status-badge--free { background: var(--neutral-100); color: var(--neutral-700); }
 .status-badge--paid { background: var(--green-50); color: var(--green-700); }
-.status-badge--pending { background: var(--gold-50); color: var(--gold-700); }
+.status-badge--pending { background: var(--gold-50); color: var(--gold-800); }
 .status-badge--failed { background: var(--red-50); color: var(--red-700); }
 
 .payment-provider { margin-top: 2px; font-size: 11px; text-transform: capitalize; }

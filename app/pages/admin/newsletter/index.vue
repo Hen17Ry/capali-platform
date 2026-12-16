@@ -47,8 +47,8 @@
     <UiBaseModal v-model="showComposeModal" title="Nouvelle Newsletter" max-width="750px">
       <form class="compose-form" @submit.prevent="sendNewsletter">
         <div class="f-field">
-          <label class="f-label">Objet de l'email</label>
-          <input v-model="form.subject" class="f-input" required placeholder="Ex: Nouveautés de ce mois-ci sur Cap Ali !">
+          <label for="newsletter-subject" class="f-label">Objet de l'email</label>
+          <input id="newsletter-subject" v-model="form.subject" class="f-input" required placeholder="Ex: Nouveautés de ce mois-ci sur Cap Ali !">
         </div>
 
         <div class="f-field">
@@ -111,8 +111,8 @@
 
     <UiBaseModal v-model="showLinkModal" title="Insérer un lien">
       <div class="f-field">
-        <label class="f-label">Adresse Web (URL)</label>
-        <input v-model="linkUrl" class="f-input" placeholder="https://..." autofocus @keyup.enter="confirmLink">
+        <label for="newsletter-linkUrl" class="f-label">Adresse Web (URL)</label>
+        <input id="newsletter-linkUrl" v-model="linkUrl" class="f-input" placeholder="https://..." autofocus @keyup.enter="confirmLink">
       </div>
       <div class="modal-actions">
         <button class="btn btn--outline" @click="showLinkModal = false">Annuler</button>

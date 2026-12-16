@@ -294,7 +294,7 @@
 
 <script setup lang="ts">
 useHead({
-  title: 'Politique de confidentialité | CAP ALI',
+  title: 'Politique de confidentialité',
   meta: [
     {
       name: 'description',
@@ -536,7 +536,7 @@ useHead({
 }
 
 .privacy-sidebar nav a span {
-  color: #8d9995;
+  color: #5f6b66;
   font-size: 0.7rem;
   letter-spacing: 0.05em;
 }
@@ -847,7 +847,7 @@ useHead({
   align-items: center;
   margin: 36px calc(0px - var(--privacy-card-padding)) calc(0px - var(--privacy-card-padding));
   padding: 24px var(--privacy-card-padding);
-  color: #7a8782;
+  color: #5f6b66;
   border-top: 1px solid var(--privacy-border);
   background: #fafbfa;
   font-size: 0.78rem;

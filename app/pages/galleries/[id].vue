@@ -196,8 +196,9 @@ interface GalleryData {
 const { data: response, pending, error } = await useFetch<{ data: GalleryData }>(`/api/galleries/${id}`)
 const gallery = computed(() => response.value?.data)
 
-useHead({
-  title: computed(() => (gallery.value?.eventTitle ? `${gallery.value.eventTitle} | Galeries` : 'Galerie | CAP ALI'))
+useSeoMeta({
+  title: () => (gallery.value?.eventTitle ? `${gallery.value.eventTitle} · Galeries` : 'Galerie'),
+  description: () => gallery.value?.eventTitle ? `Les photos de l'événement « ${gallery.value.eventTitle} » organisé par CAP ALI.` : undefined,
 })
 
 // Logique Modal

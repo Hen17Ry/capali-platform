@@ -19,7 +19,7 @@
 const route = useRoute()
 
 useHead({
-  title: 'Merci pour votre don ! — CAP ALI'
+  title: 'Merci pour votre don !'
 })
 
 onMounted(async () => {

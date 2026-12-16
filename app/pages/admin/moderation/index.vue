@@ -80,7 +80,7 @@ function getColor(name: string) {
 <style scoped>
 .admin-page-header { margin-bottom: var(--space-6); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 
 .reports-list { display: flex; flex-direction: column; gap: var(--space-4); }
 
@@ -90,11 +90,11 @@ function getColor(name: string) {
 .report-card__user { display: flex; align-items: center; gap: var(--space-3); }
 .report-card__avatar { width: 36px; height: 36px; border-radius: var(--radius-full); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--text-sm); flex-shrink: 0; }
 .report-card__name { display: block; font-weight: 600; font-size: var(--text-sm); color: var(--neutral-900); }
-.report-card__email { font-size: var(--text-xs); color: var(--neutral-400); }
+.report-card__email { font-size: var(--text-xs); color: var(--neutral-500); }
 
 .report-card__meta { text-align: right; }
 .report-card__flag { display: block; font-size: var(--text-xs); font-weight: 600; color: var(--red-500); margin-bottom: 2px; }
-.report-card__date { font-size: var(--text-xs); color: var(--neutral-400); }
+.report-card__date { font-size: var(--text-xs); color: var(--neutral-500); }
 
 .report-card__thread { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--neutral-500); margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--neutral-50); border-radius: var(--radius-md); }
 
@@ -105,7 +105,7 @@ function getColor(name: string) {
 .report-card__reasons { margin: 0 0 var(--space-4); padding-left: var(--space-5); font-size: var(--text-sm); color: var(--neutral-600); }
 .report-card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
-.empty-state { text-align: center; padding: var(--space-16); color: var(--neutral-400); }
+.empty-state { text-align: center; padding: var(--space-16); color: var(--neutral-500); }
 .empty-state svg { margin: 0 auto var(--space-4); }
 .empty-state h3 { font-size: var(--text-lg); font-weight: 600; color: var(--neutral-600); margin-bottom: var(--space-2); }
 .empty-state p { font-size: var(--text-sm); }

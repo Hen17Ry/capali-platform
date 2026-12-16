@@ -100,7 +100,7 @@ const stats = computed(() => statsData.value?.data)
 <style scoped>
 .admin-page-header { margin-bottom: var(--space-8); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 
 /* KPI Grid */
 .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
@@ -116,7 +116,7 @@ const stats = computed(() => statsData.value?.data)
 .kpi-card__icon { width: 44px; height: 44px; border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; }
 .kpi-card--green .kpi-card__icon { background: var(--green-50); color: var(--green-600); }
 .kpi-card--gold .kpi-card__icon { background: var(--gold-50); color: var(--gold-600); }
-.kpi-card--blue .kpi-card__icon { background: #eff6ff; color: #3b82f6; }
+.kpi-card--blue .kpi-card__icon { background: #eff6ff; color: #1d4ed8; }
 .kpi-card--red .kpi-card__icon { background: var(--red-50); color: var(--red-500); }
 
 .kpi-card__number { font-size: var(--text-3xl); font-weight: 700; color: var(--neutral-900); display: block; }
@@ -125,11 +125,11 @@ const stats = computed(() => statsData.value?.data)
 .kpi-card__badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); background: var(--green-50); color: var(--green-600); align-self: flex-start; }
 .kpi-card__link { font-size: var(--text-sm); font-weight: 600; color: var(--green-600); }
 .kpi-card__link:hover { text-decoration: underline; }
-.kpi-card__sub { font-size: var(--text-xs); color: var(--neutral-400); }
+.kpi-card__sub { font-size: var(--text-xs); color: var(--neutral-500); }
 
 /* Stats row */
 .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-bottom: var(--space-8); }
-.stat-card { background: var(--neutral-0); border-radius: var(--radius-lg); padding: var(--space-5); border: 1px solid var(--neutral-100); display: flex; align-items: center; gap: var(--space-4); color: var(--neutral-400); }
+.stat-card { background: var(--neutral-0); border-radius: var(--radius-lg); padding: var(--space-5); border: 1px solid var(--neutral-100); display: flex; align-items: center; gap: var(--space-4); color: var(--neutral-500); }
 .stat-card__number { font-size: var(--text-xl); font-weight: 700; color: var(--neutral-900); display: block; }
 .stat-card__label { font-size: var(--text-sm); color: var(--neutral-500); }
 

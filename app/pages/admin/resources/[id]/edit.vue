@@ -32,13 +32,13 @@
         <!-- Main content -->
         <div class="form-main">
           <div class="form-group">
-            <label class="form-label">Titre *</label>
-            <input v-model="form.title" type="text" class="form-input form-input--lg" placeholder="Titre de la ressource" required >
+            <label for="resources-title" class="form-label">Titre *</label>
+            <input id="resources-title" v-model="form.title" type="text" class="form-input form-input--lg" placeholder="Titre de la ressource" required >
           </div>
 
           <div class="form-group">
-            <label class="form-label">Résumé</label>
-            <textarea v-model="form.excerpt" class="form-textarea form-textarea--sm" rows="3" maxlength="500" placeholder="Court résumé affiché dans les cartes (max 500 car.)"/>
+            <label for="resources-excerpt" class="form-label">Résumé</label>
+            <textarea id="resources-excerpt" v-model="form.excerpt" class="form-textarea form-textarea--sm" rows="3" maxlength="500" placeholder="Court résumé affiché dans les cartes (max 500 car.)"/>
             <span class="form-hint">{{ (form.excerpt || '').length }}/500</span>
           </div>
 
@@ -116,29 +116,29 @@
           <div class="form-card">
             <h3 class="form-card__title">Métadonnées</h3>
             <div class="form-group">
-              <label class="form-label">Type *</label>
-              <select v-model="form.type" class="form-select">
+              <label for="resources-type" class="form-label">Type *</label>
+              <select id="resources-type" v-model="form.type" class="form-select">
                 <option value="article">📄 Article</option>
                 <option value="video">🎥 Vidéo</option>
                 <option value="webinar">🎙️ Webinaire</option>
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Thème *</label>
-              <select v-model="form.theme" class="form-select" required>
+              <label for="resources-theme" class="form-label">Thème *</label>
+              <select id="resources-theme" v-model="form.theme" class="form-select" required>
                 <option value="">Choisir...</option>
                 <option v-for="(label, key) in themeLabels" :key="key" :value="key">{{ label }}</option>
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Niveau cible *</label>
-              <select v-model="form.targetLevel" class="form-select" required>
+              <label for="resources-targetLevel" class="form-label">Niveau cible *</label>
+              <select id="resources-targetLevel" v-model="form.targetLevel" class="form-select" required>
                 <option v-for="(label, key) in levelLabels" :key="key" :value="key">{{ label }}</option>
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Pays cible</label>
-              <select v-model="form.targetCountry" class="form-select">
+              <label for="resources-targetCountry" class="form-label">Pays cible</label>
+              <select id="resources-targetCountry" v-model="form.targetCountry" class="form-select">
                 <option value="both">🌍 Bénin et France</option>
                 <option value="benin">🇧🇯 Bénin</option>
                 <option value="france">🇫🇷 France</option>
@@ -301,9 +301,9 @@ async function submitForm() {
 .import-bar { background: var(--neutral-0); border: 2px dashed var(--neutral-200); border-radius: var(--radius-xl); padding: var(--space-5); margin-bottom: var(--space-6); transition: border-color 0.2s; }
 .import-bar:focus-within { border-color: var(--green-400); }
 .import-bar__inner { display: flex; align-items: center; gap: var(--space-3); }
-.import-bar__inner svg { color: var(--neutral-400); flex-shrink: 0; }
+.import-bar__inner svg { color: var(--neutral-500); flex-shrink: 0; }
 .import-bar__input { flex: 1; border: none; outline: none; font-size: var(--text-sm); color: var(--neutral-800); background: transparent; }
-.import-bar__input::placeholder { color: var(--neutral-400); }
+.import-bar__input::placeholder { color: var(--neutral-500); }
 .import-bar__error { margin-top: var(--space-2); font-size: var(--text-xs); color: var(--red-500); }
 .import-bar__success { margin-top: var(--space-2); font-size: var(--text-xs); color: var(--green-600); }
 .btn-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 6px; }
@@ -318,7 +318,7 @@ async function submitForm() {
 
 .form-group { margin-bottom: var(--space-4); }
 .form-label { display: block; font-size: var(--text-sm); font-weight: 500; color: var(--neutral-700); margin-bottom: var(--space-2); }
-.form-hint { font-size: 11px; color: var(--neutral-400); margin-top: 4px; display: block; text-align: right; }
+.form-hint { font-size: 11px; color: var(--neutral-500); margin-top: 4px; display: block; text-align: right; }
 
 .form-input, .form-select, .form-textarea { width: 100%; padding: var(--space-3); font-size: var(--text-sm); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); background: var(--neutral-0); color: var(--neutral-800); font-family: var(--font-sans); transition: border-color var(--transition-fast); }
 .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27,107,58,0.1); }
@@ -348,7 +348,7 @@ async function submitForm() {
 
 /* Source info */
 .source-info { display: flex; flex-direction: column; gap: 4px; }
-.source-platform { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-400); }
+.source-platform { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-500); }
 .source-link { font-size: var(--text-sm); color: var(--green-600); }
 .source-link:hover { text-decoration: underline; }
 
@@ -360,7 +360,7 @@ async function submitForm() {
 .preview-excerpt { font-size: var(--text-base); color: var(--neutral-500); margin-bottom: var(--space-4); line-height: 1.6; }
 .preview-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .preview-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-full); background: var(--green-50); color: var(--green-700); }
-.preview-badge--type { background: #eff6ff; color: #3b82f6; }
+.preview-badge--type { background: #eff6ff; color: #1d4ed8; }
 .preview-badge--level { background: #fef3c7; color: #92400e; }
 .preview-divider { border: none; border-top: 1px solid var(--neutral-100); margin: var(--space-6) 0; }
 .preview-content { font-size: 15px; line-height: 1.75; color: var(--neutral-700); }

@@ -8,9 +8,7 @@
     </section>
 
     <div class="container events-container">
-      <div v-if="pending" class="events-loading">
-        Chargement des événements...
-      </div>
+      <UiSkeletonList v-if="pending" :count="3" label="Chargement des événements…" />
       
       <div v-else class="events-sections">
         <!-- Événements à venir -->
@@ -31,7 +29,7 @@
               </div>
               
               <div class="event-card__body">
-                <h3 class="event-card__title">{{ event.title }}</h3>
+                <h3 class="event-card__title"><NuxtLink :to="`/events/${event.id}`" class="event-card__title-link" @click.stop>{{ event.title }}</NuxtLink></h3>
                 <p v-if="event.description" class="event-card__desc">{{ event.description }}</p>
                 
                 <div class="event-card__details">
@@ -108,7 +106,7 @@
 
 <script setup lang="ts">
 useHead({
-  title: 'Événements — CAP ALI',
+  title: 'Événements',
   meta: [{ name: 'description', content: 'Découvrez les événements organisés par CAP ALI : rencontres, ateliers et webinaires.' }]
 })
 
@@ -188,6 +186,8 @@ function formatDateCustom(dateStr: string) {
 
 .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 32px; }
 
+.event-card__title-link { color: inherit; text-decoration: none; }
+.event-card__title-link:hover { text-decoration: underline; }
 .event-card { 
   background: var(--neutral-0); 
   border-radius: 24px; 
@@ -294,7 +294,7 @@ function formatDateCustom(dateStr: string) {
 }
 .btn-register.btn-disabled {
   background: var(--neutral-100);
-  color: var(--neutral-400);
+  color: var(--neutral-500);
   pointer-events: none;
   box-shadow: none;
 }

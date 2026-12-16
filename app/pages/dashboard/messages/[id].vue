@@ -39,7 +39,7 @@
             📎
             <input type="file" accept="image/*" class="hidden" :disabled="isUploading" @change="uploadImage" >
           </label>
-          <input v-model="newMessage" type="text" placeholder="Écrivez un message..." class="form-input chat-input" :disabled="isSending" >
+          <input v-model="newMessage" type="text" aria-label="Votre message" placeholder="Écrivez un message..." class="form-input chat-input" :disabled="isSending" >
           <button type="submit" class="btn btn--primary send-btn" :disabled="!newMessage.trim() || isSending">
             Envoyer
           </button>
@@ -208,7 +208,7 @@ async function closeMentorship() {
 .badge--closed { background: var(--red-100); color: var(--red-700); font-size: 12px; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
 
 .chat-messages { flex: 1; overflow-y: auto; padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); background: var(--neutral-50); }
-.empty-chat { margin: auto; color: var(--neutral-400); font-style: italic; }
+.empty-chat { margin: auto; color: var(--neutral-500); font-style: italic; }
 
 .message-wrapper { display: flex; justify-content: flex-start; }
 .message-wrapper.mine { justify-content: flex-end; }
@@ -218,7 +218,7 @@ async function closeMentorship() {
 
 .message-bubble p { margin: 0; font-size: var(--text-sm); line-height: 1.5; white-space: pre-wrap; }
 .message-image { max-width: 100%; max-height: 300px; border-radius: 8px; display: block; margin-bottom: 4px; }
-.message-time { display: block; font-size: 10px; color: var(--neutral-400); text-align: right; margin-top: 4px; }
+.message-time { display: block; font-size: 10px; color: var(--neutral-500); text-align: right; margin-top: 4px; }
 .message-wrapper.mine .message-time { color: rgba(255,255,255,0.7); }
 
 .chat-input-area { padding: var(--space-4); background: white; border-top: 1px solid var(--neutral-200); }

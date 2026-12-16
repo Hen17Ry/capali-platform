@@ -12,19 +12,17 @@
       <div class="mentors-toolbar">
         <div class="search-box">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input v-model="searchQuery" type="text" placeholder="Rechercher un mentor, un métier, une ville..." class="search-input" >
+          <input v-model="searchQuery" type="search" aria-label="Rechercher un mentor" placeholder="Rechercher un mentor, un métier, une ville..." class="search-input" >
         </div>
       </div>
 
-      <div v-if="pending" class="mentors-loading">
-        <span class="spinner"/> Chargement des mentors...
-      </div>
+      <UiSkeletonList v-if="pending" variant="cards" :count="6" label="Chargement des mentors…" />
       
       <div v-else-if="filteredMentors.length" class="mentors-grid">
-        <div v-for="mentor in filteredMentors" :key="mentor.id" class="mentor-card" @click="navigateTo(`/mentors/${mentor.id}`)">
+        <NuxtLink v-for="mentor in filteredMentors" :key="mentor.id" :to="`/mentors/${mentor.id}`" class="mentor-card">
           <div class="mentor-card__header">
             <div class="mentor-avatar">
-              <img v-if="mentor.avatarUrl" :src="mentor.avatarUrl" :alt="mentor.name">
+              <img v-if="mentor.avatarUrl" :src="mentor.avatarUrl" alt="" loading="lazy">
               <span v-else>{{ mentor.name.charAt(0).toUpperCase() }}</span>
             </div>
             <div class="mentor-info">
@@ -56,10 +54,10 @@
           <div class="mentor-card__footer">
             <span class="btn-view">
               Voir le profil
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </span>
           </div>
-        </div>
+        </NuxtLink>
       </div>
       
       <div v-else class="mentors-empty">
@@ -73,9 +71,9 @@
 </template>
 
 <script setup lang="ts">
-useHead({
-  title: 'Trouver un Mentor',
-  meta: [{ name: 'description', content: 'Découvrez la liste de nos mentors expérimentés prêts à vous accompagner.' }]
+useSeoMeta({
+  title: 'Trouver un mentor',
+  description: 'Des étudiants et professionnels installés en France vous accompagnent bénévolement : études, logement, démarches, premier emploi.',
 })
 
 const { data: response, pending } = await useFetch<{ data: any[] }>('/api/mentors')
@@ -136,9 +134,9 @@ const filteredMentors = computed(() => {
   box-shadow: 0 8px 32px rgba(27, 107, 58, 0.12);
   border-color: var(--green-300);
 }
-.search-box svg { color: var(--neutral-400); margin-right: 12px; }
+.search-box svg { color: var(--neutral-500); margin-right: 12px; }
 .search-input { border: none; background: transparent; width: 100%; padding: 12px 0; font-size: 16px; color: var(--neutral-800); outline: none; }
-.search-input::placeholder { color: var(--neutral-400); }
+.search-input::placeholder { color: var(--neutral-500); }
 
 .mentors-loading { text-align: center; color: var(--neutral-500); padding: 60px; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .spinner { width: 24px; height: 24px; border: 3px solid var(--neutral-200); border-top-color: var(--green-600); border-radius: 50%; animation: spin 0.8s linear infinite; }
@@ -187,7 +185,7 @@ const filteredMentors = computed(() => {
 
 .mentor-card__body { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .mentor-detail { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--neutral-600); }
-.mentor-detail svg { color: var(--neutral-400); flex-shrink: 0; }
+.mentor-detail svg { color: var(--neutral-500); flex-shrink: 0; }
 
 .mentor-topics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--neutral-100); }
 .topic-tag { background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; }

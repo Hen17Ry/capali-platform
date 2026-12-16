@@ -32,15 +32,13 @@
       <main class="forum-main">
         <div class="forum-filters">
           <input v-model="searchQuery" type="text" placeholder="Rechercher une discussion..." class="form-input search-input" >
-          <select v-model="sortBy" class="form-select sort-select">
+          <select v-model="sortBy" class="form-select sort-select" aria-label="Trier les discussions">
             <option value="newest">Plus récents</option>
             <option value="popular">Plus populaires</option>
           </select>
         </div>
 
-        <div v-if="pending" class="loading-state">
-          <span class="spinner"/> Chargement des discussions...
-        </div>
+        <UiSkeletonList v-if="pending" :count="4" label="Chargement des discussions…" />
         <div v-else-if="error" class="error-state">
           Erreur lors du chargement des discussions.
         </div>
@@ -79,22 +77,22 @@
         <h2>Créer une discussion</h2>
         <form class="form" @submit.prevent="createThread">
           <div class="form-group">
-            <label>Titre *</label>
-            <input v-model="newThread.title" type="text" required class="form-input" placeholder="Titre de votre discussion" minlength="5" maxlength="150" >
+            <label for="forum-title">Titre *</label>
+            <input id="forum-title" v-model="newThread.title" type="text" required class="form-input" placeholder="Titre de votre discussion" minlength="5" maxlength="150" >
           </div>
           <div class="form-group">
-            <label>Catégorie *</label>
-            <select v-model="newThread.category" required class="form-select">
+            <label for="forum-category">Catégorie *</label>
+            <select id="forum-category" v-model="newThread.category" required class="form-select">
               <option v-for="cat in categories.filter(c => c !== 'Tous')" :key="cat" :value="cat">{{ cat }}</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Contenu *</label>
-            <textarea v-model="newThread.content" required class="form-textarea" rows="6" placeholder="Posez votre question ou partagez votre expérience..."/>
+            <label for="forum-content">Contenu *</label>
+            <textarea id="forum-content" v-model="newThread.content" required class="form-textarea" rows="6" placeholder="Posez votre question ou partagez votre expérience..."/>
           </div>
           <div class="form-group">
-            <label>Tags (séparés par des virgules)</label>
-            <input v-model="newThread.tags" type="text" class="form-input" placeholder="Ex: logement, crous, garants" >
+            <label for="forum-tags">Tags (séparés par des virgules)</label>
+            <input id="forum-tags" v-model="newThread.tags" type="text" class="form-input" placeholder="Ex: logement, crous, garants" >
           </div>
           
           <div v-if="createError" class="auth-alert auth-alert--error">{{ createError }}</div>
@@ -113,8 +111,9 @@
 
 <script setup lang="ts">
 
-useHead({
-  title: 'Forum Communautaire',
+useSeoMeta({
+  title: 'Forum communautaire',
+  description: 'Posez vos questions et partagez votre expérience : logement, études, démarches, emploi. Le forum d\'entraide de la communauté CAP ALI.',
 })
 
 const { isAuthenticated } = useAuth()
@@ -331,7 +330,7 @@ async function createThread() {
   margin-right: var(--space-2);
 }
 .badge--category { background: var(--neutral-100); color: var(--neutral-600); }
-.badge--pinned { background: var(--gold-100); color: var(--gold-700); }
+.badge--pinned { background: var(--gold-100); color: var(--gold-800); }
 
 .thread-title {
   font-size: var(--text-lg);

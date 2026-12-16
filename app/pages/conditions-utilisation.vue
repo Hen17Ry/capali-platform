@@ -310,7 +310,7 @@
 
 <script setup lang="ts">
 useHead({
-  title: "Conditions d’utilisation | CAP ALI",
+  title: 'Conditions d’utilisation',
   meta: [
     {
       name: 'description',
@@ -556,7 +556,7 @@ useHead({
 }
 
 .legal-sidebar nav a span {
-  color: #8d9995;
+  color: #5f6b66;
   font-size: 0.7rem;
   letter-spacing: 0.05em;
 }
@@ -863,7 +863,7 @@ useHead({
   align-items: center;
   margin: 36px calc(0px - var(--legal-card-padding)) calc(0px - var(--legal-card-padding));
   padding: 24px var(--legal-card-padding);
-  color: #7a8782;
+  color: #5f6b66;
   border-top: 1px solid var(--legal-border);
   background: #fafbfa;
   font-size: 0.78rem;

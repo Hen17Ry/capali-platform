@@ -48,7 +48,7 @@ function formatTime(d: string) {
 .admin-page-header { margin-bottom: var(--space-6); }
 .back-link { display: inline-block; color: var(--neutral-500); text-decoration: none; font-weight: 500; margin-bottom: var(--space-4); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 
 .chat-container { background: white; border-radius: var(--radius-xl); border: 1px solid var(--neutral-200); padding: var(--space-6); min-height: 50vh; }
 .chat-messages { display: flex; flex-direction: column; gap: var(--space-4); }
@@ -57,7 +57,7 @@ function formatTime(d: string) {
 .message-author { display: block; font-size: 10px; font-weight: 600; color: var(--neutral-500); margin-bottom: 4px; }
 .message-bubble p { margin: 0; font-size: var(--text-sm); line-height: 1.5; white-space: pre-wrap; color: var(--neutral-800); }
 .message-image { max-width: 100%; max-height: 300px; border-radius: 4px; margin-top: 8px; }
-.message-time { display: block; font-size: 10px; color: var(--neutral-400); text-align: right; margin-top: 8px; }
+.message-time { display: block; font-size: 10px; color: var(--neutral-500); text-align: right; margin-top: 8px; }
 
 .loading-state, .empty-state { text-align: center; color: var(--neutral-500); padding: var(--space-8); }
 </style>

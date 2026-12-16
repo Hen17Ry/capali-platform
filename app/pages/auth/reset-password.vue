@@ -3,7 +3,7 @@
     <div class="auth-page__side">
       <div class="auth-page__brand">
         <NuxtLink to="/">
-          <img src="/logo.png" alt="CAP ALI" width="60" height="60" >
+          <img src="/logo-192.png" alt="CAP ALI" width="60" height="60" >
         </NuxtLink>
         <h1>CAP <strong>ALI</strong></h1>
       </div>
@@ -26,10 +26,10 @@
 
         <form v-if="!successMessage" class="auth-form" @submit.prevent="handleResetPassword">
           <div class="form-group">
-            <label class="form-label">Nouveau mot de passe</label>
+            <label for="reset-password" class="form-label">Nouveau mot de passe</label>
             <div class="input-password">
-              <input v-model="form.password" :type="showPassword ? 'text' : 'password'" class="form-input" placeholder="••••••••" required minlength="8" >
-              <button type="button" class="input-password__toggle" :aria-label="showPassword ? 'Masquer' : 'Afficher'" @click="showPassword = !showPassword">
+              <input id="reset-password" v-model="form.password" :type="showPassword ? 'text' : 'password'" class="form-input" placeholder="••••••••" required minlength="8" >
+              <button type="button" class="input-password__toggle" :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" @click="showPassword = !showPassword">
                 <svg v-if="!showPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
               </button>
@@ -37,9 +37,9 @@
           </div>
           
           <div class="form-group">
-            <label class="form-label">Confirmez le mot de passe</label>
+            <label for="reset-password-confirm" class="form-label">Confirmez le mot de passe</label>
             <div class="input-password">
-              <input v-model="form.passwordConfirm" :type="showPassword ? 'text' : 'password'" class="form-input" placeholder="••••••••" required minlength="8" >
+              <input id="reset-password-confirm" v-model="form.passwordConfirm" :type="showPassword ? 'text' : 'password'" class="form-input" placeholder="••••••••" required minlength="8" >
             </div>
           </div>
 
@@ -55,6 +55,7 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: false })
+useSeoMeta({ title: 'Nouveau mot de passe' })
 
 const route = useRoute()
 const token = route.query.token as string
@@ -130,7 +131,7 @@ async function handleResetPassword() {
 .form-input:focus { outline: none; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27, 107, 58, 0.1); }
 .input-password { position: relative; }
 .input-password .form-input { padding-right: 44px; }
-.input-password__toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--neutral-400); padding: 4px; cursor: pointer; border: none; background: transparent; }
+.input-password__toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--neutral-500); padding: 4px; cursor: pointer; border: none; background: transparent; }
 .input-password__toggle:hover { color: var(--neutral-600); }
 .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 8px; }
 .mt-4 { margin-top: 1rem; }

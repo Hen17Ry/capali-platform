@@ -71,18 +71,18 @@ async function deleteGallery(id: string) {
 <style scoped>
 .admin-page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-6); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 .admin-table-wrap { background: var(--neutral-0); border-radius: var(--radius-xl); border: 1px solid var(--neutral-100); overflow-x: auto; }
 .admin-table { width: 100%; border-collapse: collapse; }
 .admin-table th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-500); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--neutral-100); background: var(--neutral-50); }
 .admin-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--neutral-50); font-size: var(--text-sm); }
 .admin-table tr:hover td { background: #fafbfc; }
 .text-muted { color: var(--neutral-500); }
-.empty-row { text-align: center; color: var(--neutral-400); padding: var(--space-10) !important; }
+.empty-row { text-align: center; color: var(--neutral-500); padding: var(--space-10) !important; }
 .event-title { font-weight: 500; color: var(--neutral-800); }
 .type-badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: var(--radius-full); background: var(--neutral-100); color: var(--neutral-600); }
 .action-btns { display: flex; gap: var(--space-2); }
-.action-btn { width: 30px; height: 30px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--neutral-400); transition: all var(--transition-fast); }
+.action-btn { width: 30px; height: 30px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--neutral-500); transition: all var(--transition-fast); }
 .action-btn:hover { background: var(--neutral-100); color: var(--neutral-700); }
 .action-btn--danger:hover { background: var(--red-50); color: var(--red-500); }
 </style>

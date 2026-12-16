@@ -20,8 +20,8 @@
             <h3 class="form-card__title">Détails de la galerie</h3>
             
             <div class="form-group">
-              <label class="form-label">Événement Associé *</label>
-              <select v-model="form.eventId" class="form-select" required>
+              <label for="galleries-eventId" class="form-label">Événement Associé *</label>
+              <select id="galleries-eventId" v-model="form.eventId" class="form-select" required>
                 <option value="" disabled>Sélectionnez un événement</option>
                 <option v-for="evt in events" :key="evt.id" :value="evt.id">
                   {{ evt.title }} ({{ new Date(evt.eventDate).toLocaleDateString('fr-FR') }})
@@ -30,8 +30,8 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label">Description (Optionnel)</label>
-              <textarea v-model="form.description" class="form-textarea" rows="4" placeholder="Quelques mots sur cette galerie..." />
+              <label for="galleries-description" class="form-label">Description (Optionnel)</label>
+              <textarea id="galleries-description" v-model="form.description" class="form-textarea" rows="4" placeholder="Quelques mots sur cette galerie..." />
             </div>
           </div>
 

@@ -50,7 +50,7 @@ function formatDate(d: string) {
 <style scoped>
 .admin-page-header { margin-bottom: var(--space-6); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 
 .reports-list { display: flex; flex-direction: column; gap: var(--space-4); }
 .report-card { background: var(--neutral-0); border-radius: var(--radius-xl); padding: var(--space-6); border: 1px solid var(--neutral-100); border-left: 4px solid var(--neutral-400); }
@@ -64,9 +64,9 @@ function formatDate(d: string) {
 .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 12px; }
 .badge--active { background: var(--green-100); color: var(--green-800); }
 .badge--closed { background: var(--red-100); color: var(--red-800); }
-.report-card__date { font-size: var(--text-xs); color: var(--neutral-400); }
+.report-card__date { font-size: var(--text-xs); color: var(--neutral-500); }
 
 .report-card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
-.empty-state { text-align: center; padding: var(--space-16); color: var(--neutral-400); }
+.empty-state { text-align: center; padding: var(--space-16); color: var(--neutral-500); }
 </style>

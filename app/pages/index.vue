@@ -22,13 +22,6 @@
 <script setup lang="ts">
 useScrollReveal()
 
-useHead({
-  title: 'CAP ALI',
-  meta: [
-    {
-      name: 'description',
-      content: 'CAP ALI accompagne les jeunes Béninois et Africains francophones dans leur parcours vers et en France. Mentorat, ressources, communauté.',
-    },
-  ],
-})
+// Titre et description par défaut (app.vue).
+useSeoMeta({ title: '' })
 </script>

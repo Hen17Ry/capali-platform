@@ -3,7 +3,7 @@
     <div class="auth-page__side">
       <div class="auth-page__brand">
         <NuxtLink to="/">
-          <img src="/logo.png" alt="CAP ALI" width="60" height="60" >
+          <img src="/logo-192.png" alt="CAP ALI" width="60" height="60" >
         </NuxtLink>
         <h1>CAP <strong>ALI</strong></h1>
       </div>
@@ -21,8 +21,8 @@
 
         <form v-if="!successMessage" class="auth-form" @submit.prevent="handleForgotPassword">
           <div class="form-group">
-            <label class="form-label">Email</label>
-            <input v-model="email" type="email" class="form-input" placeholder="votre@email.com" required autocomplete="email" >
+            <label for="forgot-password-email" class="form-label">Email</label>
+            <input id="forgot-password-email" v-model="email" type="email" class="form-input" placeholder="votre@email.com" required autocomplete="email" >
           </div>
 
           <button type="submit" class="btn btn--primary btn--lg" :disabled="isLoading" style="width: 100%">
@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: false })
+useSeoMeta({ title: 'Mot de passe oublié' })
 
 const email = ref('')
 const isLoading = ref(false)

@@ -5,9 +5,7 @@
       <p>Échangez avec vos {{ user?.status === 'mentor' ? 'mentorés' : 'mentors' }}.</p>
     </header>
 
-    <div v-if="pending" class="loading-state">
-      <span class="spinner"/> Chargement des conversations...
-    </div>
+    <UiSkeletonList v-if="pending" :count="3" label="Chargement des conversations…" />
     
     <div v-else-if="!conversations.length" class="empty-state">
       <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -69,7 +67,7 @@ function getColor(name: string) {
 .conv-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
 .conv-header h3 { font-weight: 600; font-size: var(--text-base); color: var(--neutral-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .conversation-card.is-unread .conv-header h3 { font-weight: 800; }
-.date { font-size: var(--text-xs); color: var(--neutral-400); flex-shrink: 0; }
+.date { font-size: var(--text-xs); color: var(--neutral-500); flex-shrink: 0; }
 .last-message { font-size: var(--text-sm); color: var(--neutral-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .last-message.text-bold { font-weight: 700; color: var(--neutral-900); }
 
@@ -83,6 +81,6 @@ function getColor(name: string) {
 }
 
 .empty-state { text-align: center; padding: var(--space-16); color: var(--neutral-500); background: white; border-radius: var(--radius-xl); border: 1px dashed var(--neutral-300); }
-.empty-state svg { margin: 0 auto var(--space-4); color: var(--neutral-400); }
+.empty-state svg { margin: 0 auto var(--space-4); color: var(--neutral-500); }
 .loading-state { padding: var(--space-12) 0; text-align: center; color: var(--neutral-500); }
 </style>

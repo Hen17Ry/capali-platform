@@ -67,7 +67,7 @@ const { data: response, pending, error } = await useFetch<{ data: any[] }>('/api
 const galleries = computed(() => response.value?.data || [])
 
 useHead({
-  title: 'Galeries Photos | CAP ALI',
+  title: 'Galeries photos',
   meta: [
     { name: 'description', content: 'Revivez les moments forts de nos événements et rencontres communautaires.' }
   ]

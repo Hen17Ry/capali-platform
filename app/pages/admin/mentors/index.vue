@@ -92,7 +92,7 @@ function getColor(name: string) {
 <style scoped>
 .admin-page-header { margin-bottom: var(--space-6); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 
 .admin-tabs { display: flex; gap: var(--space-1); margin-bottom: var(--space-6); background: var(--neutral-0); border-radius: var(--radius-lg); padding: 4px; border: 1px solid var(--neutral-200); width: fit-content; }
 .admin-tab { padding: var(--space-2) var(--space-4); font-size: var(--text-sm); font-weight: 500; color: var(--neutral-500); border-radius: var(--radius-md); transition: all var(--transition-fast); display: flex; align-items: center; gap: var(--space-2); }
@@ -109,7 +109,7 @@ function getColor(name: string) {
 .mentor-card__header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .mentor-card__avatar { width: 40px; height: 40px; border-radius: var(--radius-full); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; flex-shrink: 0; }
 .mentor-card__name { font-weight: 600; font-size: var(--text-base); color: var(--neutral-900); }
-.mentor-card__email { font-size: var(--text-xs); color: var(--neutral-400); }
+.mentor-card__email { font-size: var(--text-xs); color: var(--neutral-500); }
 .mentor-card__status { margin-left: auto; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: var(--radius-full); background: #fef3c7; color: #92400e; }
 .mentor-card__status--validated { background: var(--green-50); color: var(--green-600); }
 .mentor-card__status--paused { background: var(--neutral-100); color: var(--neutral-500); }
@@ -122,7 +122,7 @@ function getColor(name: string) {
 
 .mentor-card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
-.empty-state { text-align: center; padding: var(--space-12); color: var(--neutral-400); grid-column: 1 / -1; }
+.empty-state { text-align: center; padding: var(--space-12); color: var(--neutral-500); grid-column: 1 / -1; }
 
 @media (max-width: 640px) { .mentor-grid { grid-template-columns: 1fr; } .mentor-card__details { grid-template-columns: 1fr; } }
 </style>

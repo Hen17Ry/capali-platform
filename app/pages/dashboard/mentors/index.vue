@@ -5,9 +5,7 @@
       <p class="page-subtitle">Découvrez notre communauté de mentors prêts à vous accompagner dans votre projet.</p>
     </div>
 
-    <div v-if="pending" class="loading-state">
-      Chargement des mentors...
-    </div>
+    <UiSkeletonList v-if="pending" variant="cards" :count="6" label="Chargement des mentors…" />
     <div v-else-if="mentors.length === 0" class="empty-state">
       Aucun mentor n'est disponible pour le moment.
     </div>

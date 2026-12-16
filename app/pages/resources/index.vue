@@ -11,6 +11,7 @@
           <input
             v-model="searchQuery"
             type="search"
+            aria-label="Rechercher une ressource"
             class="search-bar__input"
             placeholder="Rechercher une ressource..."
             @input="debouncedSearch"
@@ -240,9 +241,9 @@ function formatDate(d: string | null) {
 .resources-hero__desc { color: rgba(255,255,255,0.7); font-size: var(--text-base); margin-bottom: var(--space-6); }
 
 .search-bar { display: flex; align-items: center; gap: var(--space-3); background: white; border-radius: var(--radius-full); padding: 12px 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-width: 520px; margin: 0 auto; }
-.search-bar svg { color: var(--neutral-400); flex-shrink: 0; }
+.search-bar svg { color: var(--neutral-500); flex-shrink: 0; }
 .search-bar__input { flex: 1; border: none; outline: none; font-size: var(--text-sm); color: var(--neutral-800); background: transparent; }
-.search-bar__clear { color: var(--neutral-400); font-size: 16px; cursor: pointer; border: none; background: none; }
+.search-bar__clear { color: var(--neutral-500); font-size: 16px; cursor: pointer; border: none; background: none; }
 
 /* Layout */
 .resources-layout { display: grid; grid-template-columns: 260px 1fr; gap: var(--space-6); max-width: 1280px; margin: 0 auto; padding: var(--space-6) var(--space-5); }
@@ -250,7 +251,7 @@ function formatDate(d: string | null) {
 /* Filters sidebar */
 .filters-sidebar { position: sticky; top: 80px; }
 .filter-section { margin-bottom: var(--space-5); }
-.filter-title { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-400); margin-bottom: var(--space-3); }
+.filter-title { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-500); margin-bottom: var(--space-3); }
 .filter-chip { display: block; width: 100%; text-align: left; padding: 8px 12px; font-size: var(--text-sm); color: var(--neutral-600); border: none; background: transparent; border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s; }
 .filter-chip:hover { background: var(--neutral-100); color: var(--neutral-900); }
 .filter-chip.active { background: var(--green-50); color: var(--green-700); font-weight: 600; }
@@ -284,11 +285,11 @@ function formatDate(d: string | null) {
 .resource-card__title { font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-2); line-height: 1.3; display: -webkit-box; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .resource-card__excerpt { font-size: var(--text-sm); color: var(--neutral-500); line-height: 1.5; display: -webkit-box; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: var(--space-3); }
 .resource-card__footer { display: flex; justify-content: space-between; align-items: center; }
-.resource-card__date { font-size: var(--text-xs); color: var(--neutral-400); }
-.resource-card__source { font-size: var(--text-xs); color: var(--neutral-400); font-style: italic; }
+.resource-card__date { font-size: var(--text-xs); color: var(--neutral-500); }
+.resource-card__source { font-size: var(--text-xs); color: var(--neutral-500); font-style: italic; }
 
 /* Empty */
-.resources-empty { text-align: center; padding: var(--space-16) var(--space-6); color: var(--neutral-400); }
+.resources-empty { text-align: center; padding: var(--space-16) var(--space-6); color: var(--neutral-500); }
 .resources-empty svg { margin: 0 auto var(--space-4); }
 .resources-empty h3 { font-size: var(--text-lg); font-weight: 600; color: var(--neutral-600); margin-bottom: var(--space-2); }
 .resources-empty p { font-size: var(--text-sm); }

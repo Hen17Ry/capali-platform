@@ -1,10 +1,11 @@
 <template>
   <div class="profile-page">
-    <div v-if="requireCompletion" class="alert-box alert-box--warning mb-6">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <div v-if="requireCompletion" class="alert-box alert-box--warning mb-6" role="status">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       <div>
-        <h4 class="font-bold">Complétez votre profil obligatoire</h4>
-        <p>Afin de pouvoir commencer votre activité de mentor, vous devez impérativement renseigner votre profession, une présentation et votre parcours (CV).</p>
+        <h2 class="alert-box__title">Complétez votre profil pour commencer</h2>
+        <p v-if="isMentor">Pour être visible des mentorés, renseignez votre profession, une présentation et votre parcours.</p>
+        <p v-else>Pour être mis en relation avec un mentor, renseignez votre niveau d'études, votre date d'arrivée en France et une courte présentation.</p>
       </div>
     </div>
 
@@ -28,12 +29,12 @@
 
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label">Nom complet</label>
-              <input v-model="form.name" type="text" class="form-input" required >
+              <label for="profile-name" class="form-label">Nom complet</label>
+              <input id="profile-name" v-model="form.name" type="text" class="form-input" required >
             </div>
             <div class="form-group">
-              <label class="form-label">Ville actuelle (France)</label>
-              <input v-model="form.cityCurrentFr" type="text" class="form-input" placeholder="Ex: Paris" >
+              <label for="profile-cityCurrentFr" class="form-label">Ville actuelle (France)</label>
+              <input id="profile-cityCurrentFr" v-model="form.cityCurrentFr" type="text" class="form-input" placeholder="Ex: Paris" >
             </div>
             <div class="form-group">
               <label class="form-label" for="profile-country">Pays d'origine</label>
@@ -60,22 +61,23 @@
           <div class="section-body">
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label">Profession actuelle *</label>
-                <input v-model="form.currentProfession" type="text" class="form-input" placeholder="Ex: Développeur Senior, Chef de Projet..." required >
+                <label for="profile-currentProfession" class="form-label">Profession actuelle *</label>
+                <input id="profile-currentProfession" v-model="form.currentProfession" type="text" class="form-input" placeholder="Ex: Développeur Senior, Chef de Projet..." required >
               </div>
               <div class="form-group">
-                <label class="form-label">Lien LinkedIn *</label>
-                <input v-model="form.linkedinUrl" type="url" class="form-input" placeholder="https://linkedin.com/in/..." required >
+                <label for="profile-linkedinUrl" class="form-label">Lien LinkedIn *</label>
+                <input id="profile-linkedinUrl" v-model="form.linkedinUrl" type="url" class="form-input" placeholder="https://linkedin.com/in/..." required >
               </div>
               <div class="form-group">
-                <label class="form-label">Années d'expérience *</label>
-                <input v-model="form.yearsExperience" type="number" min="0" class="form-input" required >
+                <label for="profile-yearsExperience" class="form-label">Années d'expérience *</label>
+                <input id="profile-yearsExperience" v-model="form.yearsExperience" type="number" min="0" class="form-input" required >
               </div>
             </div>
 
             <div class="form-group mt-4">
-              <label class="form-label">Centres d'intérêt / Domaines d'expertise</label>
-              <input 
+              <label for="profile-topicsInput" class="form-label">Centres d'intérêt / Domaines d'expertise</label>
+              <input
+                id="profile-topicsInput"
                 v-model="topicsInput" 
                 type="text" 
                 class="form-input" 
@@ -91,9 +93,9 @@
             </div>
             
             <div class="form-group mt-4">
-              <label class="form-label">À propos de moi *</label>
-              <p class="help-text mb-2">Décrivez votre parcours, vos passions et ce que vous souhaitez apporter en tant que mentor.</p>
-              <textarea v-model="form.presentation" class="form-textarea" rows="5" required/>
+              <label for="profile-presentation-mentor" class="form-label">À propos de moi *</label>
+              <p id="profile-presentation-mentor-help" class="help-text mb-2">Décrivez votre parcours, vos passions et ce que vous souhaitez apporter en tant que mentor.</p>
+              <textarea id="profile-presentation-mentor" v-model="form.presentation" class="form-textarea" rows="5" required aria-describedby="profile-presentation-mentor-help"/>
             </div>
           </div>
         </div>
@@ -117,23 +119,23 @@
               
               <div class="form-grid mt-3">
                 <div class="form-group">
-                  <label class="form-label">Titre du poste / Formation *</label>
-                  <input v-model="exp.title" type="text" class="form-input" required >
+                  <label :for="`profile-title-${idx}`" class="form-label">Titre du poste / Formation *</label>
+                  <input :id="`profile-title-${idx}`" v-model="exp.title" type="text" class="form-input" required >
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Entreprise / École *</label>
-                  <input v-model="exp.company" type="text" class="form-input" required >
+                  <label :for="`profile-company-${idx}`" class="form-label">Entreprise / École *</label>
+                  <input :id="`profile-company-${idx}`" v-model="exp.company" type="text" class="form-input" required >
                 </div>
               </div>
 
               <div class="form-grid mt-3">
                 <div class="form-group">
-                  <label class="form-label">Date de début *</label>
-                  <input v-model="exp.startDate" type="month" class="form-input" required >
+                  <label :for="`profile-startDate-${idx}`" class="form-label">Date de début *</label>
+                  <input :id="`profile-startDate-${idx}`" v-model="exp.startDate" type="month" class="form-input" required >
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Date de fin</label>
-                  <input v-model="exp.endDate" type="month" class="form-input" :disabled="exp.current" >
+                  <label :for="`profile-endDate-${idx}`" class="form-label">Date de fin</label>
+                  <input :id="`profile-endDate-${idx}`" v-model="exp.endDate" type="month" class="form-input" :disabled="exp.current" >
                   <label class="checkbox-label mt-2">
                     <input
                       v-model="exp.current"
@@ -146,8 +148,8 @@
               </div>
 
               <div class="form-group mt-3">
-                <label class="form-label">Description (optionnel)</label>
-                <textarea v-model="exp.description" class="form-textarea" rows="2"/>
+                <label :for="`profile-description-${idx}`" class="form-label">Description (optionnel)</label>
+                <textarea :id="`profile-description-${idx}`" v-model="exp.description" class="form-textarea" rows="2"/>
               </div>
             </div>
           </div>
@@ -161,8 +163,8 @@
           <div class="section-body">
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label">Niveau d'études *</label>
-                <select v-model="form.educationLevel" class="form-input" required>
+                <label for="profile-educationLevel" class="form-label">Niveau d'études *</label>
+                <select id="profile-educationLevel" v-model="form.educationLevel" class="form-input" required>
                   <option value="" disabled>Sélectionnez un niveau</option>
                   <option value="Baccalauréat">Baccalauréat / Lycée</option>
                   <option value="Licence">Licence / Bachelor</option>
@@ -172,16 +174,17 @@
                 </select>
               </div>
               <div class="form-group">
-                <label class="form-label">École ciblée ou actuelle</label>
-                <input v-model="form.schoolName" type="text" class="form-input" placeholder="Ex: Sorbonne Université, INSA Lyon..." >
+                <label for="profile-schoolName" class="form-label">École ciblée ou actuelle</label>
+                <input id="profile-schoolName" v-model="form.schoolName" type="text" class="form-input" placeholder="Ex: Sorbonne Université, INSA Lyon..." >
               </div>
               <div class="form-group">
-                <label class="form-label">Date d'arrivée prévue ou réelle en France *</label>
-                <input v-model="form.arrivalDate" type="month" class="form-input" required >
+                <label for="profile-arrivalDate" class="form-label">Date d'arrivée prévue ou réelle en France *</label>
+                <input id="profile-arrivalDate" v-model="form.arrivalDate" type="month" class="form-input" required >
               </div>
               <div class="form-group">
-                <label class="form-label">Villes ciblées en France</label>
-                <input 
+                <label for="profile-targetedCitiesInput" class="form-label">Villes ciblées en France</label>
+                <input
+                  id="profile-targetedCitiesInput"
                   v-model="targetedCitiesInput" 
                   type="text" 
                   class="form-input" 
@@ -203,9 +206,9 @@
             </div>
 
             <div class="form-group mt-4">
-              <label class="form-label">À propos de moi *</label>
-              <p class="help-text mb-2">Présentez-vous brièvement et expliquez vos objectifs. Cela aidera nos mentors à mieux vous accompagner.</p>
-              <textarea v-model="form.presentation" class="form-textarea" rows="4" required/>
+              <label for="profile-presentation-student" class="form-label">À propos de moi *</label>
+              <p id="profile-presentation-student-help" class="help-text mb-2">Présentez-vous brièvement et expliquez vos objectifs. Cela aidera nos mentors à mieux vous accompagner.</p>
+              <textarea id="profile-presentation-student" v-model="form.presentation" class="form-textarea" rows="4" required aria-describedby="profile-presentation-student-help"/>
             </div>
           </div>
         </div>
@@ -518,6 +521,7 @@ async function saveProfile() {
   color: #92400e;
 }
 .alert-box svg { flex-shrink: 0; color: #d97706; }
+.alert-box__title { font-size: var(--text-base); font-weight: 700; margin-bottom: var(--space-1); }
 
 .form-section {
   background: white;
@@ -597,7 +601,7 @@ async function saveProfile() {
 }
 .form-input:focus, .form-textarea:focus { outline: none; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27,107,58,0.1); }
 .form-textarea { resize: vertical; }
-.form-input:disabled { background: var(--neutral-50); color: var(--neutral-400); }
+.form-input:disabled { background: var(--neutral-50); color: var(--neutral-500); }
 
 .help-text { font-size: 12px; color: var(--neutral-500); }
 

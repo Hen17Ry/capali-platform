@@ -78,7 +78,7 @@ function formatDate(d: string) {
 <style scoped>
 .admin-page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-8); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 .back-link { font-size: var(--text-sm); color: var(--neutral-500); display: inline-block; margin-bottom: var(--space-2); }
 .back-link:hover { color: var(--green-600); }
 
@@ -92,7 +92,7 @@ function formatDate(d: string) {
 
 .status-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); }
 .status-badge--active { background: var(--green-50); color: var(--green-600); }
-.status-badge--mentor { background: var(--gold-50); color: var(--gold-700); }
+.status-badge--mentor { background: var(--gold-50); color: var(--gold-800); }
 
 .header-actions { display: flex; gap: var(--space-2); }
 

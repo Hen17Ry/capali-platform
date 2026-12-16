@@ -136,7 +136,6 @@
 </template>
 
 <script setup lang="ts">
-useHead({ title: 'Profil Mentor — CAP ALI' })
 
 const route = useRoute()
 const router = useRouter()
@@ -144,6 +143,10 @@ const { isAuthenticated } = useAuth()
 
 const { data: response, pending } = await useFetch<{ data: any }>(`/api/mentors/${route.params.id}`)
 const mentor = computed(() => response.value?.data)
+useSeoMeta({
+  title: () => mentor.value?.name ? `${mentor.value.name}, mentor` : 'Profil mentor',
+  description: () => mentor.value ? `${mentor.value.name}${mentor.value.currentProfession ? `, ${mentor.value.currentProfession}` : ''} : mentor bénévole CAP ALI.` : undefined,
+})
 
 const isRequesting = ref(false)
 const showConfirmModal = ref(false)

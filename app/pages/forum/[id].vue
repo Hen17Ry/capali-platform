@@ -20,7 +20,7 @@
 
       <div class="post original-post">
         <div v-if="editingThread" class="edit-form">
-          <input v-model="editThreadData.title" class="form-input mb-2" >
+          <input v-model="editThreadData.title" class="form-input mb-2" aria-label="Titre de la discussion" >
           <textarea v-model="editThreadData.content" class="form-textarea mb-2" rows="4"/>
           <div class="flex-actions">
             <button class="btn btn--outline btn--sm" @click="editingThread = false">Annuler</button>
@@ -250,7 +250,7 @@ async function submitReport() {
 .reply-post { padding: var(--space-5); }
 .post-meta { display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: var(--text-sm); }
 .post-meta strong { color: var(--neutral-900); }
-.post-meta .date { color: var(--neutral-400); }
+.post-meta .date { color: var(--neutral-500); }
 
 .empty-replies { text-align: center; color: var(--neutral-500); padding: var(--space-8) 0; font-style: italic; }
 

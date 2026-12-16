@@ -230,11 +230,11 @@ function handleRegistrationSuccess() {
   refresh() // Rafraîchir les données (utile si places limitées)
 }
 
-useHead({
-  title: computed(() => event.value?.title ? `${event.value.title} — Événements CAP ALI` : 'Événement CAP ALI'),
-  meta: [
-    { name: 'description', content: computed(() => event.value?.description || 'Détails de l\'événement CAP ALI') }
-  ]
+const absoluteUrl = useAbsoluteUrl()
+useSeoMeta({
+  title: () => event.value?.title ? `${event.value.title} · Événements` : 'Événement',
+  description: () => (event.value?.description || 'Détails de l\'événement CAP ALI').slice(0, 300),
+  ogImage: () => absoluteUrl(event.value?.coverImage),
 })
 
 function getTypeLabel(type: string) {

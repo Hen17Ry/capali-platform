@@ -8,7 +8,7 @@
           Retour aux ressources
         </NuxtLink>
 
-        <div v-if="pending" class="resource-loading">Chargement...</div>
+        <UiSkeletonList v-if="pending" variant="text" :count="3" label="Chargement de la ressource…" />
         <div v-else-if="error" class="resource-error">
           Impossible de charger cette ressource. Elle a peut-être été supprimée ou rendue privée.
         </div>
@@ -116,18 +116,13 @@ function copyLink() {
 }
 
 // SEO Meta
-useHead(() => {
-  if (!resource.value) return { title: 'Ressource — CAP ALI' }
-  return {
-    title: `${resource.value.title} — CAP ALI`,
-    meta: [
-      { name: 'description', content: resource.value.excerpt || `Ressource CAP ALI sur le thème ${themeLabels[resource.value.theme] || resource.value.theme}` },
-      { property: 'og:title', content: resource.value.title },
-      { property: 'og:description', content: resource.value.excerpt },
-      { property: 'og:image', content: resource.value.coverImage },
-      { name: 'twitter:card', content: 'summary_large_image' },
-    ]
-  }
+const absoluteUrl = useAbsoluteUrl()
+useSeoMeta({
+  title: () => resource.value?.title ?? 'Ressource',
+  description: () => resource.value ? (resource.value.excerpt || `Ressource CAP ALI sur le thème ${themeLabels[resource.value.theme] || resource.value.theme}`) : undefined,
+  ogTitle: () => resource.value?.title,
+  ogDescription: () => resource.value?.excerpt ?? undefined,
+  ogImage: () => absoluteUrl(resource.value?.coverImage),
 })
 </script>
 
@@ -171,7 +166,7 @@ useHead(() => {
   background: var(--green-50);
   color: var(--green-700);
 }
-.resource-badge--type { background: #eff6ff; color: #3b82f6; }
+.resource-badge--type { background: #eff6ff; color: #1d4ed8; }
 .resource-badge--level { background: #fef3c7; color: #92400e; }
 
 .resource-title {
@@ -254,7 +249,7 @@ useHead(() => {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--neutral-400);
+  color: var(--neutral-500);
   margin-bottom: var(--space-3);
 }
 

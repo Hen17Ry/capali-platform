@@ -8,9 +8,7 @@
       </p>
     </header>
 
-    <div v-if="pending" class="state" aria-busy="true">
-      <div v-for="n in 2" :key="n" class="request-card request-card--skeleton" />
-    </div>
+    <UiSkeletonList v-if="pending" :count="2" label="Chargement de vos demandes…" />
 
     <div v-else-if="error" class="state state--error" role="alert">
       {{ apiErrorMessage(error, 'Impossible de charger vos demandes.') }}
@@ -141,9 +139,6 @@ async function cancelRequest(id: string) {
 
 .requests-list { display: flex; flex-direction: column; gap: var(--space-4); padding: 0; list-style: none; }
 .request-card { padding: var(--space-5); border: 1px solid var(--neutral-200); border-radius: var(--radius-xl); background: var(--neutral-0); }
-.request-card--skeleton { height: 140px; background: linear-gradient(90deg, var(--neutral-100), var(--neutral-50), var(--neutral-100)); background-size: 200% 100%; animation: shimmer 1.2s infinite; border: none; margin-bottom: var(--space-4); }
-@keyframes shimmer { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .request-card--skeleton { animation: none; } }
 
 .request-card__header { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .request-card__who { flex: 1; min-width: 0; }

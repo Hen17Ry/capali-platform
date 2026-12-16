@@ -11,7 +11,7 @@
     <div class="admin-toolbar">
       <div class="admin-search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input v-model="searchQuery" type="text" placeholder="Rechercher par nom ou email..." class="admin-search__input" @input="debouncedSearch" >
+        <input v-model="searchQuery" type="search" aria-label="Rechercher un utilisateur" placeholder="Rechercher par nom ou email..." class="admin-search__input" @input="debouncedSearch" >
       </div>
     </div>
 
@@ -119,10 +119,10 @@ function getAvatarColor(name: string) {
 <style scoped>
 .admin-page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-6); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-500); }
+.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 
 .admin-toolbar { display: flex; gap: var(--space-3); margin-bottom: var(--space-6); }
-.admin-search { display: flex; align-items: center; gap: var(--space-2); background: var(--neutral-0); border: 1px solid var(--neutral-200); border-radius: var(--radius-lg); padding: var(--space-2) var(--space-4); flex: 1; max-width: 400px; color: var(--neutral-400); }
+.admin-search { display: flex; align-items: center; gap: var(--space-2); background: var(--neutral-0); border: 1px solid var(--neutral-200); border-radius: var(--radius-lg); padding: var(--space-2) var(--space-4); flex: 1; max-width: 400px; color: var(--neutral-500); }
 .admin-search:focus-within { border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27,107,58,0.1); }
 .admin-search__input { border: none; outline: none; background: none; font-size: var(--text-sm); color: var(--neutral-800); width: 100%; }
 
@@ -132,7 +132,7 @@ function getAvatarColor(name: string) {
 .admin-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--neutral-50); font-size: var(--text-sm); }
 .admin-table tr:hover td { background: #fafbfc; }
 .text-muted { color: var(--neutral-500); }
-.empty-row { text-align: center; color: var(--neutral-400); padding: var(--space-10) !important; }
+.empty-row { text-align: center; color: var(--neutral-500); padding: var(--space-10) !important; }
 
 .user-cell { display: flex; align-items: center; gap: var(--space-3); }
 .user-cell__avatar { width: 32px; height: 32px; border-radius: var(--radius-full); color: white; display: flex; align-items: center; justify-content: center; font-size: var(--text-sm); font-weight: 600; flex-shrink: 0; }
@@ -140,14 +140,14 @@ function getAvatarColor(name: string) {
 
 .status-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); text-transform: capitalize; }
 .status-badge--active { background: var(--green-50); color: var(--green-600); }
-.status-badge--mentor { background: var(--gold-50); color: var(--gold-700); }
+.status-badge--mentor { background: var(--gold-50); color: var(--gold-800); }
 .status-badge--pending { background: #fef3c7; color: #92400e; }
 .status-badge--suspended { background: var(--red-50); color: var(--red-600); }
 
 .role-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); background: #ede9fe; color: #7c3aed; }
 
 .action-btns { display: flex; gap: var(--space-2); }
-.action-btn { width: 30px; height: 30px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--neutral-400); transition: all var(--transition-fast); }
+.action-btn { width: 30px; height: 30px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--neutral-500); transition: all var(--transition-fast); }
 .action-btn:hover { background: var(--neutral-100); color: var(--neutral-700); }
 .action-btn--danger:hover { background: var(--red-50); color: var(--red-500); }
 
