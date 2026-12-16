@@ -4,6 +4,7 @@ import { db } from '~~/server/db'
 import { mentorProfiles, mentorshipRequests, users } from '~~/server/db/schema'
 import { requireUser } from '~~/server/utils/auth'
 import { emailService } from '~~/server/utils/email'
+import { addBusinessDays } from '~~/server/utils/dates'
 import { httpError, uuidSchema, validateBody } from '~~/server/utils/http'
 import {
   activeMenteeCount,
@@ -12,7 +13,6 @@ import {
   MAX_ACTIVE_MENTORS_PER_MENTEE,
   MENTORSHIP_MESSAGE_MIN_LENGTH,
   MENTORSHIP_REQUEST_BUSINESS_DAYS,
-  addBusinessDays,
 } from '~~/server/utils/mentorship'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
 
