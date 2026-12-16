@@ -13,21 +13,21 @@
             <div class="mentorship__step">
               <div class="mentorship__step-num">1</div>
               <div>
-                <h4 class="mentorship__step-title">{{ $t('mentorship.step1_title') }}</h4>
+                <h3 class="mentorship__step-title">{{ $t('mentorship.step1_title') }}</h3>
                 <p class="mentorship__step-desc">{{ $t('mentorship.step1_desc') }}</p>
               </div>
             </div>
             <div class="mentorship__step">
               <div class="mentorship__step-num">2</div>
               <div>
-                <h4 class="mentorship__step-title">{{ $t('mentorship.step2_title') }}</h4>
+                <h3 class="mentorship__step-title">{{ $t('mentorship.step2_title') }}</h3>
                 <p class="mentorship__step-desc">{{ $t('mentorship.step2_desc') }}</p>
               </div>
             </div>
             <div class="mentorship__step">
               <div class="mentorship__step-num">3</div>
               <div>
-                <h4 class="mentorship__step-title">{{ $t('mentorship.step3_title') }}</h4>
+                <h3 class="mentorship__step-title">{{ $t('mentorship.step3_title') }}</h3>
                 <p class="mentorship__step-desc">{{ $t('mentorship.step3_desc') }}</p>
               </div>
             </div>

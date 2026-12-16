@@ -27,13 +27,14 @@
 
         <div class="hero__cta">
           <NuxtLink to="/orientation" class="btn btn--gold btn--lg btn--pulse">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             {{ $t('hero.cta_orientation') }}
           </NuxtLink>
           <NuxtLink to="/auth/register" class="btn btn--outline-white btn--lg">
             {{ $t('hero.cta_join') }}
           </NuxtLink>
         </div>
+        <p class="hero__cta-note">{{ $t('hero.cta_note') }}</p>
       </div>
 
       <!-- Stats bar -->
@@ -229,24 +230,23 @@
   animation: fade-up 0.8s ease-out 0.8s forwards;
 }
 
-.btn--pulse {
-  animation: pulse-glow 2s infinite;
-  box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.7);
+.hero__cta-note {
+  opacity: 0;
+  animation: fade-up 0.8s ease-out 1s forwards;
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  color: rgba(255, 255, 255, 0.85);
 }
 
+.btn--pulse {
+  animation: pulse-glow 2s infinite;
+  box-shadow: 0 0 0 4px rgba(201, 168, 76, 0.35);
+}
+
+/* Battement léger, en transform seulement (composité, sans repeint continu). */
 @keyframes pulse-glow {
-  0% {
-    transform: scale(0.98);
-    box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.7);
-  }
-  50% {
-    transform: scale(1.02);
-    box-shadow: 0 0 0 12px rgba(201, 168, 76, 0);
-  }
-  100% {
-    transform: scale(0.98);
-    box-shadow: 0 0 0 0 rgba(201, 168, 76, 0);
-  }
+  0%, 100% { transform: scale(0.98); }
+  50% { transform: scale(1.02); }
 }
 
 /* Stats */

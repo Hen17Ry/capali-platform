@@ -346,31 +346,35 @@ h1, h2, h3, h4, h5, h6 {
   animation: subtle-pulse 3s ease-in-out infinite;
 }
 
+/* Seul transform est animé : composité par le GPU, sans repeindre la page à chaque image (téléphones modestes). */
 @keyframes subtle-pulse {
-  0%, 100% { box-shadow: var(--shadow-md); }
-  50% { box-shadow: var(--shadow-lg), 0 0 20px rgba(212, 160, 23, 0.3); }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
 }
 
 .btn--donate:hover {
   animation: none;
 }
 
-/* --- Scroll Reveal Animations --- */
-.reveal {
+/* --- Scroll Reveal Animations ---
+   Le contenu n'est masqué que lorsque le script d'apparition est actif (classe .js-reveal posée par
+   useScrollReveal) : sans JavaScript, sur réseau lent avant l'hydratation, ou avec « réduire les animations »,
+   tout reste visible. */
+.js-reveal .reveal {
   opacity: 0;
   transform: translateY(30px);
   transition: opacity 0.7s ease-out, transform 0.7s ease-out;
 }
 
-.reveal--left {
+.js-reveal .reveal--left {
   transform: translateX(-40px);
 }
 
-.reveal--right {
+.js-reveal .reveal--right {
   transform: translateX(40px);
 }
 
-.reveal--scale {
+.js-reveal .reveal--scale {
   transform: scale(0.95);
 }
 
@@ -380,7 +384,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Stagger children */
-.reveal-stagger > * {
+.js-reveal .reveal-stagger > * {
   opacity: 0;
   transform: translateY(20px);
   transition: opacity 0.5s ease-out, transform 0.5s ease-out;
@@ -394,6 +398,18 @@ h1, h2, h3, h4, h5, h6 {
 .reveal-stagger.is-visible > *:nth-child(6) { transition-delay: 500ms; opacity: 1; transform: translateY(0); }
 .reveal-stagger.is-visible > *:nth-child(7) { transition-delay: 600ms; opacity: 1; transform: translateY(0); }
 .reveal-stagger.is-visible > *:nth-child(8) { transition-delay: 700ms; opacity: 1; transform: translateY(0); }
+
+/* Animations décoratives coupées pour qui les a désactivées (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* --- Card --- */
 .card {
@@ -521,6 +537,24 @@ h1, h2, h3, h4, h5, h6 {
   .empty-state::before, .empty-row::before {
     display: none;
   }
+}
+
+/* Lien d'évitement : premier élément atteint au clavier, visible seulement quand il a le focus (WCAG 2.4.1) */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 2000;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--neutral-900);
+  color: var(--neutral-0);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 
 /* Texte réservé aux lecteurs d'écran */
