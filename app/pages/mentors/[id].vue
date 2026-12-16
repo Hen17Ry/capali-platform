@@ -6,9 +6,7 @@
       </NuxtLink>
     </div>
 
-    <div v-if="pending" class="loading">
-      Chargement du profil...
-    </div>
+    <UiSkeletonList v-if="pending" variant="rows" :count="2" label="Chargement du profil…" />
     
     <div v-else-if="!mentor" class="error">
       Ce mentor n'existe pas ou n'est plus disponible.
@@ -25,11 +23,12 @@
               <div v-else class="avatar-placeholder">{{ mentor.name[0] }}</div>
             </div>
             <div class="header-actions">
-              <button class="btn btn--primary" :disabled="isRequesting" @click="handleMentorshipRequest">
-                {{ isRequesting ? 'Demande en cours...' : 'Demander un mentorat' }}
+              <button v-if="mentor.hasCapacity" class="btn btn--primary" :disabled="isRequesting" @click="handleMentorshipRequest">
+                {{ isRequesting ? 'Demande en cours…' : 'Demander un mentorat' }}
               </button>
-              <a v-if="mentor.linkedinUrl" :href="mentor.linkedinUrl" target="_blank" class="btn btn--outline">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+              <p v-else class="full-notice">Complet pour le moment</p>
+              <a v-if="mentor.linkedinUrl" :href="mentor.linkedinUrl" target="_blank" rel="noopener noreferrer" class="btn btn--outline">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
                 LinkedIn
               </a>
             </div>
@@ -40,14 +39,19 @@
             <p class="profession">{{ mentor.currentProfession }}</p>
             
             <div class="mentor-badges mt-3">
-              <span class="badge badge--experience">{{ mentor.yearsExperience }} an(s) d'exp.</span>
+              <span class="badge" :class="mentor.hasCapacity ? 'badge--open' : 'badge--full'">
+                {{ mentor.hasCapacity ? 'Accepte de nouveaux mentorés' : 'Complet' }}
+              </span>
+              <span v-if="mentor.yearsExperience" class="badge badge--experience">
+                {{ mentor.yearsExperience }} {{ mentor.yearsExperience > 1 ? 'ans' : 'an' }} d'expérience
+              </span>
               <span v-if="mentor.cityCurrentFr" class="badge badge--location">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 {{ mentor.cityCurrentFr }}
               </span>
               <span v-if="mentor.availableHoursMonth" class="badge badge--hours">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                {{ mentor.availableHoursMonth }}h / mois
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                {{ mentor.availableHoursMonth }} h / mois
               </span>
             </div>
           </div>
@@ -58,19 +62,19 @@
       <div class="profile-body">
         <div class="main-column">
           <section class="content-section">
-            <h3 class="section-title">À propos</h3>
+            <h2 class="section-title">À propos</h2>
             <div class="presentation-text">
               {{ mentor.presentation || 'Aucune présentation fournie.' }}
             </div>
           </section>
 
           <section v-if="mentor.experiences?.length" class="content-section">
-            <h3 class="section-title">Parcours professionnel</h3>
+            <h2 class="section-title">Parcours professionnel</h2>
             <div class="timeline">
               <div v-for="(exp, idx) in mentor.experiences" :key="idx" class="timeline-item">
                 <div class="timeline-marker"/>
                 <div class="timeline-content">
-                  <h4 class="exp-title">{{ exp.title }}</h4>
+                  <h3 class="exp-title">{{ exp.title }}</h3>
                   <p class="exp-company">{{ exp.company }}</p>
                   <p class="exp-dates">
                     {{ formatMonthYear(exp.startDate) }} - {{ exp.current ? "Aujourd'hui" : formatMonthYear(exp.endDate) }}
@@ -83,13 +87,41 @@
         </div>
 
         <div class="side-column">
+          <section class="content-section">
+            <h2 class="section-title">En pratique</h2>
+            <dl class="facts">
+              <div class="facts__row">
+                <dt>Format</dt>
+                <dd>{{ mentorModesLabel(mentor) }}</dd>
+              </div>
+              <div v-if="mentor.languages?.length" class="facts__row">
+                <dt>Langues</dt>
+                <dd>{{ mentor.languages.join(', ') }}</dd>
+              </div>
+              <div v-if="mentor.countryOrigin" class="facts__row">
+                <dt>Pays d'origine</dt>
+                <dd>{{ mentor.countryOrigin }}</dd>
+              </div>
+            </dl>
+          </section>
+
           <section v-if="mentor.helpTopics?.length" class="content-section">
-            <h3 class="section-title">Domaines d'expertise</h3>
-            <div class="topics-list">
-              <span v-for="topic in mentor.helpTopics" :key="topic" class="topic-tag">
-                {{ topic }}
-              </span>
-            </div>
+            <h2 class="section-title">Peut vous aider sur</h2>
+            <ul class="topics-list">
+              <li v-for="topic in mentor.helpTopics" :key="topic" class="topic-tag">
+                {{ mentorTopicLabel(topic) }}
+              </li>
+            </ul>
+          </section>
+
+          <section class="content-section how-it-works">
+            <h2 class="section-title">Comment ça marche</h2>
+            <ol class="steps">
+              <li>Présentez-vous en quelques lignes (100 caractères minimum).</li>
+              <li>{{ mentor.name.split(' ')[0] }} répond sous 5 jours ouvrés&nbsp;; sans réponse, la demande est annulée.</li>
+              <li>Si la demande est acceptée, la messagerie s'ouvre dans votre espace.</li>
+            </ol>
+            <p class="steps__note">Gratuit. Vous pouvez avoir jusqu'à deux mentors en même temps.</p>
           </section>
         </div>
       </div>
@@ -263,7 +295,10 @@ function goToDashboard() {
 .mentor-badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .mt-3 { margin-top: var(--space-3); }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-full); font-size: 13px; font-weight: 600; }
-.badge--experience { background: var(--green-50); color: var(--green-700); }
+.badge--experience { background: var(--neutral-100); color: var(--neutral-700); }
+.badge--open { background: var(--green-50); color: var(--green-700); }
+.badge--full { background: var(--neutral-100); color: var(--neutral-700); }
+.full-notice { padding: 10px 18px; border-radius: var(--radius-full); background: var(--neutral-100); color: var(--neutral-700); font-weight: 600; font-size: var(--text-sm); }
 .badge--location { background: var(--neutral-100); color: var(--neutral-700); }
 .badge--hours { background: #eff6ff; color: #1d4ed8; }
 
@@ -284,7 +319,15 @@ function goToDashboard() {
 .exp-dates { font-size: 13px; color: var(--neutral-500); margin-top: 4px; margin-bottom: var(--space-2); text-transform: capitalize; }
 .exp-desc { font-size: 14px; color: var(--neutral-600); line-height: 1.5; white-space: pre-wrap; }
 
-.topics-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.topics-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.side-column { display: flex; flex-direction: column; gap: var(--space-6); }
+.facts { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; }
+.facts__row { display: flex; justify-content: space-between; gap: var(--space-4); font-size: var(--text-sm); }
+.facts__row dt { color: var(--neutral-600); }
+.facts__row dd { margin: 0; font-weight: 600; color: var(--neutral-900); text-align: right; }
+.how-it-works { padding: var(--space-5); border-radius: var(--radius-xl); background: var(--neutral-50); }
+.steps { list-style: decimal; margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--text-sm); color: var(--neutral-700); line-height: 1.5; }
+.steps__note { margin-top: var(--space-4); font-size: var(--text-xs); color: var(--neutral-600); }
 .topic-tag { background: var(--green-50); color: var(--green-700); padding: 6px 14px; border-radius: var(--radius-full); font-size: 13px; font-weight: 600; }
 
 @media (max-width: 768px) {

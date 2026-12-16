@@ -13,6 +13,7 @@ export default defineEventHandler(async () => {
       currentProfession: mentorProfiles.currentProfession,
       yearsExperience: mentorProfiles.yearsExperience,
       helpTopics: mentorProfiles.helpTopics,
+      languages: mentorProfiles.languages,
       acceptsRemote: mentorProfiles.acceptsRemote,
       acceptsInperson: mentorProfiles.acceptsInperson,
       maxMentees: mentorProfiles.maxMentees,

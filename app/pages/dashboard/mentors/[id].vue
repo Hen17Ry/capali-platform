@@ -87,7 +87,7 @@
             <h3 class="section-title">Domaines d'expertise</h3>
             <div class="topics-list">
               <span v-for="topic in mentor.helpTopics" :key="topic" class="topic-tag">
-                {{ topic }}
+                {{ mentorTopicLabel(topic) }}
               </span>
             </div>
           </section>

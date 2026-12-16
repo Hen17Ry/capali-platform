@@ -232,16 +232,7 @@ const roles = [
   { value: 'mentor', label: 'Mentor', desc: 'Je veux accompagner' },
 ]
 
-const helpTopicOptions = [
-  { value: 'logement', label: '🏠 Logement' },
-  { value: 'etudes', label: '📚 Études' },
-  { value: 'emploi', label: '💼 Emploi' },
-  { value: 'administratif', label: '📋 Démarches admin' },
-  { value: 'vie_quotidienne', label: '🛒 Vie quotidienne' },
-  { value: 'sante', label: '🏥 Santé' },
-  { value: 'integration', label: '🤝 Intégration sociale' },
-  { value: 'orientation', label: '🧭 Orientation' },
-]
+const helpTopicOptions = MENTOR_TOPICS.map(topic => ({ value: topic.value, label: `${topic.icon} ${topic.label}` }))
 
 const pwStrength = computed(() => {
   const p = form.password; let s = 0

@@ -31,7 +31,7 @@
         <div v-if="mentor.helpTopics?.length" class="mentor-card__body">
           <div class="topics">
             <span v-for="topic in mentor.helpTopics.slice(0, 3)" :key="topic" class="topic-tag">
-              {{ topic }}
+              {{ mentorTopicLabel(topic) }}
             </span>
             <span v-if="mentor.helpTopics.length > 3" class="topic-tag topic-tag--more">
               +{{ mentor.helpTopics.length - 3 }}
