@@ -1,21 +1,15 @@
 <template>
   <div>
-    <UiTheNavbar />
-
-    <main>
-      <UiHeroSection />
-      <UiMissionSection />
-      <LazyUiMentorshipSection />
-      <LazyUiResourcesSection />
-      <LazyUiEventsSection />
-      <LazyUiForumSection />
-      <LazyUiFoundersSection />
-      <LazyUiImpactSection />
-      <LazyUiPartnersSection />
-      <LazyUiCtaSection />
-    </main>
-
-    <LazyUiTheFooter />
+    <UiHeroSection />
+    <UiMissionSection />
+    <LazyUiMentorshipSection />
+    <LazyUiResourcesSection />
+    <LazyUiEventsSection />
+    <LazyUiForumSection />
+    <LazyUiFoundersSection />
+    <LazyUiImpactSection />
+    <LazyUiPartnersSection />
+    <LazyUiCtaSection />
   </div>
 </template>
 

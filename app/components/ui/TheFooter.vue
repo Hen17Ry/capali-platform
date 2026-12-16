@@ -27,28 +27,29 @@
 
         <!-- Navigation -->
         <div class="footer__col">
-          <h4 class="footer__col-title">{{ $t('footer.nav_title') }}</h4>
+          <h2 class="footer__col-title">{{ $t('footer.nav_title') }}</h2>
           <ul>
-            <li><a href="#mission">{{ $t('nav.about') }}</a></li>
-            <li><a href="#mentorship">{{ $t('nav.mentorship') }}</a></li>
-            <li><a href="#resources">{{ $t('nav.resources') }}</a></li>
-            <li><a href="#events">{{ $t('nav.events') }}</a></li>
-            <li><a href="#forum">{{ $t('nav.forum') }}</a></li>
+            <li><NuxtLink to="/#mission">{{ $t('nav.about') }}</NuxtLink></li>
+            <li><NuxtLink to="/mentors">{{ $t('nav.mentorship') }}</NuxtLink></li>
+            <li><NuxtLink to="/resources">{{ $t('nav.resources') }}</NuxtLink></li>
+            <li><NuxtLink to="/events">{{ $t('nav.events') }}</NuxtLink></li>
+            <li><NuxtLink to="/forum">{{ $t('nav.forum') }}</NuxtLink></li>
           </ul>
         </div>
 
         <!-- Resources -->
         <div class="footer__col">
-          <h4 class="footer__col-title">{{ $t('footer.resources_title') }}</h4>
+          <h2 class="footer__col-title">{{ $t('footer.resources_title') }}</h2>
           <ul>
-            <li><a href="#">{{ $t('footer.faq') }}</a></li>
-            <li><a href="#">{{ $t('footer.contact_us') }}</a></li>
+            <li><NuxtLink to="/orientation">{{ $t('nav.orientation') }}</NuxtLink></li>
+            <li><NuxtLink to="/galleries">{{ $t('nav.gallery') }}</NuxtLink></li>
+            <li><a href="mailto:hello@capali.org">{{ $t('footer.contact_us') }}</a></li>
           </ul>
         </div>
 
         <!-- Legal -->
         <div class="footer__col">
-          <h4 class="footer__col-title">{{ $t('footer.legal_title') }}</h4>
+          <h2 class="footer__col-title">{{ $t('footer.legal_title') }}</h2>
           <ul>
             <li><NuxtLink to="/politique-confidentialite">{{ $t('footer.privacy') }}</NuxtLink></li>
             <li><NuxtLink to="/conditions-utilisation">{{ $t('footer.terms') }}</NuxtLink></li>

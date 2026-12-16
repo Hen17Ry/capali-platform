@@ -71,7 +71,7 @@
       </div>
     </header>
 
-    <main class="legal-container legal-layout">
+    <div class="legal-container legal-layout">
       <aside class="legal-sidebar" aria-label="Sommaire des conditions d’utilisation">
         <div class="legal-sidebar__card">
           <p class="legal-sidebar__title">Dans cette page</p>
@@ -304,7 +304,7 @@
           <p>Orientation · Mentorat · Intégration</p>
         </footer>
       </article>
-    </main>
+    </div>
   </div>
 </template>
 

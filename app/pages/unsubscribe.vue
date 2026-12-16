@@ -1,5 +1,5 @@
 <template>
-  <main class="unsubscribe">
+  <div class="unsubscribe">
     <div class="unsubscribe__card">
       <h1 class="unsubscribe__title">Se désinscrire</h1>
 
@@ -21,7 +21,7 @@
         </button>
       </template>
     </div>
-  </main>
+  </div>
 </template>
 
 <script setup lang="ts">

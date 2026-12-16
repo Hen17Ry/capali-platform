@@ -71,7 +71,7 @@
       </div>
     </header>
 
-    <main class="privacy-container privacy-layout">
+    <div class="privacy-container privacy-layout">
       <aside class="privacy-sidebar" aria-label="Sommaire de la politique">
         <div class="privacy-sidebar__card">
           <p class="privacy-sidebar__title">Dans cette page</p>
@@ -288,7 +288,7 @@
           <p>Orientation · Mentorat · Intégration</p>
         </footer>
       </article>
-    </main>
+    </div>
   </div>
 </template>
 

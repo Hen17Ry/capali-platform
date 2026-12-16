@@ -1,5 +1,5 @@
 <template>
-  <header class="navbar" :class="{ 'navbar--scrolled': isScrolled, 'navbar--open': isMobileOpen }">
+  <header class="navbar" :class="{ 'navbar--scrolled': isScrolled || !overlay, 'navbar--open': isMobileOpen }">
     <div class="navbar__inner container container--wide">
       <!-- Logo -->
       <NuxtLink to="/" class="navbar__logo" aria-label="CAP ALI — Accueil">
@@ -10,13 +10,17 @@
       <!-- Desktop Navigation -->
       <nav class="navbar__nav" :class="{ 'navbar__nav--open': isMobileOpen }">
         <ul class="navbar__links">
-          <li><NuxtLink to="/orientation" class="navbar__link" @click="closeMobile">Orientation</NuxtLink></li>
-          <li><a href="#mission" class="navbar__link" @click="closeMobile">{{ $t('nav.about') }}</a></li>
-          <li><a href="#mentorship" class="navbar__link" @click="closeMobile">{{ $t('nav.mentorship') }}</a></li>
-          <li><a href="#resources" class="navbar__link" @click="closeMobile">{{ $t('nav.resources') }}</a></li>
-          <li><a href="#events" class="navbar__link" @click="closeMobile">{{ $t('nav.events') }}</a></li>
-          <li><NuxtLink to="/galleries" class="navbar__link" @click="closeMobile">Galerie</NuxtLink></li>
-          <li><a href="#forum" class="navbar__link" @click="closeMobile">{{ $t('nav.forum') }}</a></li>
+          <li v-for="link in links" :key="link.to">
+            <NuxtLink
+              :to="link.to"
+              class="navbar__link"
+              :class="{ 'navbar__link--active': isCurrent(link.to) }"
+              :aria-current="isCurrent(link.to) ? 'page' : undefined"
+              @click="closeMobile"
+            >
+              {{ link.label }}
+            </NuxtLink>
+          </li>
         </ul>
 
         <div class="navbar__actions">
@@ -72,7 +76,22 @@
 </template>
 
 <script setup lang="ts">
-const { locale, locales, setLocale } = useI18n()
+/** overlay : barre transparente au-dessus de la photo de l'accueil, jusqu'au premier défilement. */
+withDefaults(defineProps<{ overlay?: boolean }>(), { overlay: false })
+
+const { t, locale, locales, setLocale } = useI18n()
+const route = useRoute()
+/** Rubrique courante, fiches comprises (/mentors/… est dans « Mentorat »). */
+const isCurrent = (path: string) => route.path === path || route.path.startsWith(`${path}/`)
+// Vraies pages (et non des ancres de l'accueil) : le menu fonctionne depuis n'importe quelle page.
+const links = computed(() => [
+  { to: '/mentors', label: t('nav.mentorship') },
+  { to: '/resources', label: t('nav.resources') },
+  { to: '/events', label: t('nav.events') },
+  { to: '/forum', label: t('nav.forum') },
+  { to: '/orientation', label: t('nav.orientation') },
+  { to: '/galleries', label: t('nav.gallery') },
+])
 const { isAuthenticated, isAdmin } = useAuth()
 const isScrolled = ref(false)
 const isMobileOpen = ref(false)
@@ -214,6 +233,17 @@ onMounted(() => {
 }
 
 .navbar--scrolled .navbar__link:hover {
+  color: var(--color-primary);
+  background: var(--green-50);
+}
+
+/* Page courante (aria-current="page" posé par NuxtLink) */
+.navbar__link--active {
+  color: var(--neutral-0);
+  font-weight: 600;
+}
+
+.navbar--scrolled .navbar__link--active {
   color: var(--color-primary);
   background: var(--green-50);
 }
