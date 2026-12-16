@@ -98,8 +98,8 @@
             :to="`/resources/${r.id}`"
             class="resource-card"
           >
-            <div class="resource-card__cover" :style="r.coverImage ? { backgroundImage: `url(${r.coverImage})` } : {}">
-              <span v-if="!r.coverImage" class="resource-card__cover-placeholder">
+            <div class="resource-card__cover" :class="{ 'resource-card__cover--empty': !r.coverImage }" :style="r.coverImage ? { backgroundImage: `url(${r.coverImage})` } : {}">
+              <span v-if="!r.coverImage" class="resource-card__cover-placeholder" aria-hidden="true">
                 {{ themeEmojis[r.theme] || '📄' }}
               </span>
               <span class="resource-card__type-badge">{{ typeLabels[r.type] || r.type }}</span>
@@ -308,5 +308,8 @@ function formatDate(d: string | null) {
   .resources-grid { grid-template-columns: 1fr; }
   .resources-hero { padding: 40px 16px 32px; }
   .resources-hero__title { font-size: var(--text-2xl); }
+  /* Sans image de couverture, un simple bandeau : plus de résultats visibles par écran. */
+  .resource-card__cover--empty { height: 72px; }
+  .resource-card__cover--empty .resource-card__cover-placeholder { font-size: 32px; }
 }
 </style>

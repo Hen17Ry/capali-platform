@@ -39,7 +39,7 @@
             <td data-label="Email" class="text-muted">{{ user.email }}</td>
             <td data-label="Statut">
               <span v-if="user.suspendedAt" class="status-badge status-badge--suspended">Suspendu</span>
-              <span v-else class="status-badge" :class="`status-badge--${user.status}`">{{ user.status }}</span>
+              <span v-else class="status-badge" :class="`status-badge--${user.status}`">{{ userStatusLabel(user.status) }}</span>
             </td>
             <td data-label="Rôle"><span v-if="user.isAdmin" class="role-badge">Admin</span><span v-else class="text-muted">—</span></td>
             <td data-label="Inscrit le" class="text-muted">{{ formatDate(user.createdAt) }}</td>
@@ -138,7 +138,7 @@ function getAvatarColor(name: string) {
 .user-cell__avatar { width: 32px; height: 32px; border-radius: var(--radius-full); color: white; display: flex; align-items: center; justify-content: center; font-size: var(--text-sm); font-weight: 600; flex-shrink: 0; }
 .user-cell__name { font-weight: 500; color: var(--neutral-800); }
 
-.status-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); text-transform: capitalize; }
+.status-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-full); }
 .status-badge--active { background: var(--green-50); color: var(--green-600); }
 .status-badge--mentor { background: var(--gold-50); color: var(--gold-800); }
 .status-badge--pending { background: #fef3c7; color: #92400e; }

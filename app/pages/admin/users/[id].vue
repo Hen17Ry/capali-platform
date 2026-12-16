@@ -17,7 +17,7 @@
         <h3 class="detail-card__title">Informations</h3>
         <div class="detail-row"><span class="detail-label">Nom</span><span>{{ user?.name ?? '—' }}</span></div>
         <div class="detail-row"><span class="detail-label">Email</span><span>{{ user?.email }}</span></div>
-        <div class="detail-row"><span class="detail-label">Statut</span><span class="status-badge" :class="`status-badge--${user?.status}`">{{ user?.status }}</span></div>
+        <div class="detail-row"><span class="detail-label">Statut</span><span class="status-badge" :class="`status-badge--${user?.status}`">{{ userStatusLabel(user?.status) }}</span></div>
         <div class="detail-row"><span class="detail-label">Admin</span><span>{{ user?.isAdmin ? 'Oui' : 'Non' }}</span></div>
         <div class="detail-row"><span class="detail-label">Domaine</span><span>{{ user?.domain ?? '—' }}</span></div>
         <div class="detail-row"><span class="detail-label">Ville</span><span>{{ user?.cityCurrentFr ?? '—' }}</span></div>

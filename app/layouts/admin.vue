@@ -60,7 +60,7 @@
     <div class="admin-main" :class="{ 'admin-main--collapsed': sidebarCollapsed }">
       <!-- Top bar -->
       <header class="admin-topbar">
-        <button class="admin-topbar__menu" aria-label="Menu" @click="mobileOpen = !mobileOpen">
+        <button class="admin-topbar__menu" aria-label="Menu d'administration" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
 
@@ -70,7 +70,7 @@
 
         <div class="admin-topbar__actions">
           <div class="admin-topbar__user">
-            <div class="admin-topbar__avatar">{{ user?.name?.[0]?.toUpperCase() ?? 'A' }}</div>
+            <div class="admin-topbar__avatar" aria-hidden="true">{{ user?.name?.[0]?.toUpperCase() ?? 'A' }}</div>
             <span class="admin-topbar__username">{{ user?.name ?? 'Admin' }}</span>
           </div>
         </div>
@@ -376,6 +376,16 @@ watch(() => route.path, () => {
 
   .admin-topbar {
     padding: 0 var(--space-4);
+  }
+
+  /* À 375 px, l'avatar suffit à l'écran (le nom chevauchait le fil d'Ariane) ; le nom reste lu par les lecteurs d'écran. */
+  .admin-topbar__username {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 }
 

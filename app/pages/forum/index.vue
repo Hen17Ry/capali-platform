@@ -2,25 +2,27 @@
   <div class="forum-page">
     <header class="forum-header">
       <div class="container">
-        <h1>Forum Communautaire</h1>
+        <h1>Forum d'entraide</h1>
         <p>Échangez, posez vos questions et partagez vos expériences avec la communauté CAP ALI.</p>
         <button v-if="isAuthenticated" class="btn btn--primary" @click="showCreateModal = true">
-          + Nouvelle Discussion
+          + Nouvelle discussion
         </button>
         <div v-else class="auth-notice">
-          <NuxtLink to="/auth/login">Connectez-vous</NuxtLink> pour participer au forum.
+          <NuxtLink :to="{ path: '/auth/login', query: { redirect: '/forum' } }">Connectez-vous</NuxtLink>
+          ou <NuxtLink :to="{ path: '/auth/register', query: { redirect: '/forum' } }">créez un compte gratuit</NuxtLink> pour participer.
         </div>
       </div>
     </header>
 
     <div class="container forum-container">
       <aside class="forum-sidebar">
-        <h3>Catégories</h3>
+        <h2>Catégories</h2>
         <ul class="category-list">
           <li v-for="cat in categories" :key="cat">
             <button 
               class="category-btn" 
               :class="{ active: selectedCategory === cat }"
+              :aria-pressed="selectedCategory === cat"
               @click="setCategory(cat)"
             >
               {{ cat }}
@@ -29,9 +31,9 @@
         </ul>
       </aside>
 
-      <main class="forum-main">
+      <div class="forum-main">
         <div class="forum-filters">
-          <input v-model="searchQuery" type="text" placeholder="Rechercher une discussion..." class="form-input search-input" >
+          <input v-model="searchQuery" type="search" aria-label="Rechercher une discussion" placeholder="Rechercher une discussion…" class="form-input search-input" >
           <select v-model="sortBy" class="form-select sort-select" aria-label="Trier les discussions">
             <option value="newest">Plus récents</option>
             <option value="popular">Plus populaires</option>
@@ -43,14 +45,16 @@
           Erreur lors du chargement des discussions.
         </div>
         <div v-else-if="threads.length === 0" class="empty-state">
-          Aucune discussion trouvée dans cette catégorie.
+          <p>Aucune discussion pour le moment{{ selectedCategory !== 'Tous' ? ' dans cette catégorie' : '' }}.</p>
+          <button v-if="isAuthenticated" type="button" class="btn btn--primary btn--sm" @click="showCreateModal = true">Poser la première question</button>
+          <NuxtLink v-else :to="{ path: '/auth/login', query: { redirect: '/forum' } }" class="btn btn--outline btn--sm">Se connecter pour poser une question</NuxtLink>
         </div>
         <div v-else class="thread-list">
           <NuxtLink v-for="thread in threads" :key="thread._id" :to="`/forum/${thread._id}`" class="thread-card">
             <div class="thread-main">
               <span v-if="thread.isPinned" class="badge badge--pinned">📌 Épinglé</span>
               <span class="badge badge--category">{{ thread.category }}</span>
-              <h3 class="thread-title">{{ thread.title }}</h3>
+              <h2 class="thread-title">{{ thread.title }}</h2>
               <p class="thread-meta">
                 Par <strong>{{ thread.authorName }}</strong> • Dernière activité {{ formatDate(thread.lastActivityAt) }}
               </p>
@@ -59,16 +63,16 @@
               </div>
             </div>
             <div class="thread-stats">
-              <div class="stat">
-                <span>👁️</span> {{ thread.viewCount }}
-              </div>
-              <div class="stat">
-                <span>💬</span> {{ thread.replyCount }}
-              </div>
+              <p class="stat">
+                <span aria-hidden="true">👁️</span> {{ thread.viewCount }}<span class="sr-only"> vues</span>
+              </p>
+              <p class="stat">
+                <span aria-hidden="true">💬</span> {{ thread.replyCount }}<span class="sr-only"> {{ thread.replyCount > 1 ? 'réponses' : 'réponse' }}</span>
+              </p>
             </div>
           </NuxtLink>
         </div>
-      </main>
+      </div>
     </div>
 
     <!-- Modal Create Thread -->
@@ -239,7 +243,7 @@ async function createThread() {
   flex-shrink: 0;
 }
 
-.forum-sidebar h3 {
+.forum-sidebar h2 {
   font-size: var(--text-sm);
   text-transform: uppercase;
   color: var(--neutral-500);
@@ -370,11 +374,25 @@ async function createThread() {
 .modal-actions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-4); }
 .auth-alert { padding: var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--red-50); color: var(--red-600); border: 1px solid rgba(220,38,38,0.2); }
 
+.empty-state,
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-6);
+  border: 2px dashed var(--neutral-200);
+  border-radius: var(--radius-xl);
+  text-align: center;
+  color: var(--neutral-600);
+}
+
 @media (max-width: 768px) {
   .forum-container { flex-direction: column; }
   .forum-sidebar { width: 100%; }
-  .category-list { flex-direction: row; flex-wrap: wrap; }
-  .category-btn { width: auto; }
+  /* Catégories en rangée défilante : la liste des discussions reste visible sans faire défiler la page. */
+  .category-list { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--space-2); scrollbar-width: thin; }
+  .category-btn { width: auto; white-space: nowrap; }
   .forum-filters { flex-direction: column; }
   .sort-select { width: 100%; }
 }
