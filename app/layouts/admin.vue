@@ -2,7 +2,7 @@
   <!-- Auth loading state -->
   <div v-if="isLoading" class="admin-loader">
     <div class="admin-loader__inner">
-      <img src="/logo.png" alt="CAP ALI" width="48" height="48" class="admin-loader__logo" >
+      <img src="/logo-192.png" alt="CAP ALI" width="48" height="48" class="admin-loader__logo" >
       <div class="admin-loader__spinner" />
       <span class="admin-loader__text">Chargement...</span>
     </div>
@@ -14,7 +14,7 @@
     <aside class="admin-sidebar" :class="{ 'admin-sidebar--collapsed': sidebarCollapsed, 'admin-sidebar--mobile-open': mobileOpen }">
       <div class="admin-sidebar__header">
         <NuxtLink to="/admin" class="admin-sidebar__logo">
-          <img src="/logo.png" alt="CAP ALI" width="40" height="40" >
+          <img src="/logo-192.png" alt="CAP ALI" width="40" height="40" >
           <span v-show="!sidebarCollapsed" class="admin-sidebar__logo-text">CAP <strong>ALI</strong></span>
         </NuxtLink>
         <button class="admin-sidebar__toggle" aria-label="Toggle sidebar" @click="sidebarCollapsed = !sidebarCollapsed">
@@ -112,6 +112,7 @@ const contentNav = [
 
 // Close mobile sidebar on route change
 const route = useRoute()
+useSeoMeta({ title: () => String(route.meta.title || 'Administration'), robots: 'noindex, nofollow' })
 watch(() => route.path, () => {
   mobileOpen.value = false
 })

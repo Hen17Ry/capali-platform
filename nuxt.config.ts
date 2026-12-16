@@ -31,18 +31,13 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'CAP ALI accompagne les jeunes Béninois et Africains francophones dans leur parcours vers et en France : mentorat, ressources, communauté.' },
         { name: 'theme-color', content: '#1B6B3A' },
-        { property: 'og:title', content: 'CAP ALI' },
-        { property: 'og:description', content: 'Mentorat, ressources et communauté pour les jeunes Africains en France.' },
-        { property: 'og:image', content: '/logo.png' },
-        { property: 'og:type', content: 'website' },
+        // Description, Open Graph et URL canonique : app.vue (URL absolues à partir de NUXT_PUBLIC_APP_URL).
       ],
       link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/logo.png' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', type: 'image/png', href: '/logo-192.png', sizes: '192x192' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
       // Le widget Kkiapay est chargé à la demande au moment du paiement (composable useKkiapay).
     },
@@ -51,45 +46,40 @@ export default defineNuxtConfig({
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: 'CAP ALI Platform',
+      name: 'CAP ALI',
+      description: 'Mentorat, ressources et communauté pour réussir en France.',
+      lang: 'fr',
       short_name: 'CAP ALI',
       theme_color: '#1B6B3A',
       background_color: '#ffffff',
       display: 'standalone',
       start_url: '/',
       icons: [
-        {
-          src: '/logo.png',
-          sizes: '192x192',
-          type: 'image/png'
-        },
-        {
-          src: '/logo.png',
-          sizes: '512x512',
-          type: 'image/png'
-        },
-        {
-          src: '/logo.png',
-          sizes: '512x512',
-          type: 'image/png',
-          purpose: 'any maskable'
-        }
-      ]
+        { src: '/logo-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/logo.png', sizes: '512x512', type: 'image/png' },
+        { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
     },
+    // Données mobiles coûteuses : on ne précharge que l'essentiel ; les scripts et styles (noms hachés, donc
+    // immuables) sont mis en cache au fil des pages visitées. Pas de page de repli hors ligne : l'application est
+    // rendue côté serveur et une page d'accueil servie à la place d'une autre URL serait trompeuse.
     workbox: {
-      navigateFallback: '/',
-      globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
-      maximumFileSizeToCacheInBytes: 3000000,
+      navigateFallback: null,
+      globPatterns: ['favicon.ico', 'logo-192.png', 'manifest.webmanifest'],
+      runtimeCaching: [
+        {
+          urlPattern: ({ url }) => url.pathname.startsWith('/_nuxt/'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'capali-assets', expiration: { maxEntries: 150, maxAgeSeconds: 30 * 24 * 60 * 60 } },
+        },
+      ],
     },
     client: {
       installPrompt: true,
     },
     devOptions: {
-      enabled: true,
-      suppressWarnings: true,
-      navigateFallbackAllowlist: [/^\/$/],
-      type: 'module',
-    }
+      enabled: false,
+    },
   },
 
   /**
@@ -105,6 +95,8 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    // Fichiers statiques précompressés (gzip + brotli), servis selon Accept-Encoding.
+    compressPublicAssets: { gzip: true, brotli: true },
     experimental: {
       tasks: true,
       websocket: true,
@@ -118,13 +110,23 @@ export default defineNuxtConfig({
     '/events': { swr: 300 },
     '/galleries': { swr: 300 },
     '/resources': { swr: 300 },
+    // Espaces privés : jamais indexés (voir aussi /robots.txt, server/utils/seo.ts).
+    '/admin/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/dashboard/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/auth/**': { headers: { 'X-Robots-Tag': 'noindex' } },
   },
 
   devServer: {
     host: '0.0.0.0',
   },
 
-  css: ['~/assets/css/main.css'],
+  // Polices auto-hébergées (aucune requête vers Google : RGPD, et pas de connexion tierce sur réseau lent).
+  css: [
+    '@fontsource-variable/inter/index.css',
+    '@fontsource-variable/playfair-display/wght.css',
+    '@fontsource-variable/playfair-display/wght-italic.css',
+    '~/assets/css/main.css',
+  ],
 
   typescript: {
     strict: true,

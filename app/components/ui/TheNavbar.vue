@@ -3,7 +3,7 @@
     <div class="navbar__inner container container--wide">
       <!-- Logo -->
       <NuxtLink to="/" class="navbar__logo" aria-label="CAP ALI — Accueil">
-        <NuxtImg format="webp" src="/logo.png" alt="CAP ALI" width="48" height="48" />
+        <NuxtImg format="webp" src="/logo-192.png" alt="CAP ALI" width="48" height="48" />
         <span class="navbar__logo-text">CAP <span class="navbar__logo-highlight">ALI</span></span>
       </NuxtLink>
 
@@ -172,11 +172,17 @@ onMounted(() => {
   color: var(--color-accent);
 }
 
+/* Sur fond blanc, l'or de la marque est trop clair pour du texte (contraste 2,4:1) : teinte foncée (4,6:1). */
+.navbar--scrolled .navbar__logo-highlight,
+.navbar--open .navbar__logo-highlight {
+  color: var(--gold-700);
+}
+
 /* Navigation */
 .navbar__nav {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   flex: 1;
   justify-content: flex-end;
 }
@@ -188,7 +194,8 @@ onMounted(() => {
 }
 
 .navbar__link {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: 500;
   color: rgba(255, 255, 255, 0.85);
@@ -254,6 +261,10 @@ onMounted(() => {
 }
 
 /* Actions */
+.navbar__actions > * {
+  white-space: nowrap;
+}
+
 .navbar__actions {
   display: flex;
   align-items: center;
@@ -304,7 +315,8 @@ onMounted(() => {
 }
 
 /* --- Mobile --- */
-@media (max-width: 1024px) {
+/* Menu complet à partir de 1 240 px (en dessous, les liens passaient sur deux lignes) ; menu en tiroir sinon. */
+@media (max-width: 1240px) {
   .navbar__hamburger {
     display: flex;
   }

@@ -7,7 +7,7 @@
     <aside id="dashboard-menu" class="dashboard-sidebar" :class="{ 'is-open': menuOpen }" aria-label="Menu de l'espace membre">
       <div class="sidebar-header">
         <NuxtLink to="/">
-          <img src="/logo.png" alt="CAP ALI" width="48" height="48" >
+          <img src="/logo-192.png" alt="CAP ALI" width="48" height="48" >
         </NuxtLink>
         <div class="brand-text">CAP <strong>ALI</strong></div>
         <button ref="closeButton" type="button" class="menu-close" aria-label="Fermer le menu" @click="menuOpen = false">
@@ -87,6 +87,8 @@
 const { user, logout } = useAuth()
 const { connect, unreadMessagesCount } = useWebsocket()
 const route = useRoute()
+// Titre de l'onglet : celui de la page (definePageMeta), espace privé jamais indexé.
+useSeoMeta({ title: () => String(route.meta.title || 'Mon espace'), robots: 'noindex, nofollow' })
 
 // Menu mobile : fermé à chaque navigation et avec la touche Échap.
 const menuOpen = ref(false)

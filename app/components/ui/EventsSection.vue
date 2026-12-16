@@ -66,7 +66,7 @@
           <NuxtLink to="/events" class="btn btn--outline btn--lg">{{ $t('events.cta') }}</NuxtLink>
         </div>
         <div class="events__visual reveal--right reveal">
-          <NuxtImg format="webp" src="/community-event.png" alt="Événement CAP ALI" loading="lazy" />
+          <NuxtImg format="webp" src="/community-event.jpg" alt="Événement CAP ALI" loading="lazy" sizes="100vw md:600px" />
         </div>
       </div>
     </div>
@@ -110,7 +110,7 @@ function formatTime(dateStr: string) { return new Date(dateStr).toLocaleTimeStri
 .events__cal-header { background: var(--green-500); color: var(--neutral-0); padding: var(--space-3) var(--space-4); font-weight: 600; font-size: var(--text-sm); text-transform: capitalize; }
 .events__cal-dots { display: flex; gap: var(--space-3); padding: var(--space-4); }
 .events__cal-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--neutral-200); }
-.events__cal-text { padding: var(--space-4) var(--space-4) var(--space-6); font-size: var(--text-sm); color: var(--neutral-400); font-style: italic; }
+.events__cal-text { padding: var(--space-4) var(--space-4) var(--space-6); font-size: var(--text-sm); color: var(--neutral-500); font-style: italic; }
 .events__visual { border-radius: var(--radius-2xl); overflow: hidden; box-shadow: var(--shadow-xl); }
 .events__visual img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
 

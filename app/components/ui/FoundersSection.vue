@@ -10,7 +10,7 @@
         <!-- Lucinda -->
         <div class="founders__card reveal--left reveal">
           <div class="founders__photo-wrap">
-            <NuxtImg format="webp" src="/Lucinda.png" :alt="$t('founders.lucinda_name')" loading="lazy" />
+            <NuxtImg format="webp" src="/Lucinda.jpg" :alt="$t('founders.lucinda_name')" loading="lazy" sizes="100vw sm:500px lg:560px" />
             <div class="founders__accent founders__accent--green" />
           </div>
           <div class="founders__info">
@@ -26,7 +26,7 @@
         <!-- Jessica -->
         <div class="founders__card reveal--right reveal">
           <div class="founders__photo-wrap">
-            <NuxtImg format="webp" src="/Jessica.png" :alt="$t('founders.jessica_name')" loading="lazy" />
+            <NuxtImg format="webp" src="/Jessica.jpg" :alt="$t('founders.jessica_name')" loading="lazy" sizes="100vw sm:500px lg:560px" />
             <div class="founders__accent founders__accent--gold" />
           </div>
           <div class="founders__info">
@@ -66,7 +66,7 @@
 
 .founders__role { display: inline-block; font-size: var(--text-sm); font-weight: 600; padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); margin-bottom: var(--space-4); }
 .founders__role--green { background: var(--green-50); color: var(--green-600); }
-.founders__role--gold { background: var(--gold-50); color: var(--gold-700); }
+.founders__role--gold { background: var(--gold-50); color: var(--gold-800); }
 
 .founders__quote { position: relative; padding-left: var(--space-4); border-left: 3px solid var(--neutral-200); }
 .founders__quote-icon { position: absolute; top: -4px; left: var(--space-2); color: var(--green-500); }

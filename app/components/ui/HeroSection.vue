@@ -2,7 +2,7 @@
   <section id="hero" class="hero">
     <!-- Background image with overlay -->
     <div class="hero__bg">
-      <NuxtImg format="webp" src="/hero-community.png" alt="" aria-hidden="true" />
+      <NuxtImg format="webp" src="/hero-community.jpg" alt="" aria-hidden="true" sizes="100vw lg:1024px" preload fetchpriority="high" />
       <div class="hero__overlay" />
     </div>
 

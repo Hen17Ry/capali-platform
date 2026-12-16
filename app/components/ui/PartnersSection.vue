@@ -45,7 +45,7 @@ const placeholders = ['Partenaire 1', 'Partenaire 2', 'Partenaire 3', 'Partenair
 
 .partners__item { flex-shrink: 0; }
 
-.partners__logo-placeholder { width: 180px; height: 80px; background: var(--neutral-0); border: 1px solid var(--neutral-200); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; font-size: var(--text-sm); color: var(--neutral-400); font-weight: 500; transition: all var(--transition-base); }
+.partners__logo-placeholder { width: 180px; height: 80px; background: var(--neutral-0); border: 1px solid var(--neutral-200); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; font-size: var(--text-sm); color: var(--neutral-500); font-weight: 500; transition: all var(--transition-base); }
 .partners__logo-placeholder:hover { border-color: var(--green-300); box-shadow: var(--shadow-md); }
 
 .partners__cta { text-align: center; }

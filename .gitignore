@@ -24,3 +24,8 @@ logs
 !.env.example
 .env
 .env.production
+
+# Service worker généré par @vite-pwa en développement
+public/dev-sw.js
+public/sw.js
+public/workbox-*.js

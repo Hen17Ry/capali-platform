@@ -8,7 +8,7 @@
         <!-- Brand -->
         <div class="footer__brand">
           <div class="footer__logo">
-            <NuxtImg format="webp" src="/logo.png" alt="CAP ALI" width="48" height="48" />
+            <NuxtImg format="webp" src="/logo-192.png" alt="CAP ALI" width="48" height="48" />
             <span>CAP <strong>ALI</strong></span>
           </div>
           <p class="footer__desc">{{ $t('footer.description') }}</p>
@@ -91,9 +91,9 @@
 .footer__col a:hover { color: var(--gold-400); }
 
 /* Bottom */
-.footer__bottom { display: flex; justify-content: space-between; align-items: center; padding: var(--space-6) 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: var(--text-sm); color: var(--neutral-500); }
+.footer__bottom { display: flex; justify-content: space-between; align-items: center; padding: var(--space-6) 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: var(--text-sm); color: var(--neutral-400); }
 
-.footer__made { color: var(--neutral-500); }
+.footer__made { color: var(--neutral-400); }
 
 @media (max-width: 768px) {
   .footer__grid { grid-template-columns: 1fr 1fr; gap: var(--space-8); }

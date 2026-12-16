@@ -64,8 +64,8 @@
   --color-warm-light: var(--red-400);
 
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Playfair Display Variable', 'Playfair Display', Georgia, serif;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -521,4 +521,32 @@ h1, h2, h3, h4, h5, h6 {
   .empty-state::before, .empty-row::before {
     display: none;
   }
+}
+
+/* Texte réservé aux lecteurs d'écran */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus visible au clavier sur tous les éléments interactifs (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid var(--green-500);
+  outline-offset: 2px;
+}
+
+/* Champs de recherche sans bordure propre : le focus est porté par leur conteneur. */
+.search-box:focus-within,
+.search-bar:focus-within,
+.admin-search:focus-within,
+.import-bar__inner:focus-within {
+  outline: 3px solid var(--green-500);
+  outline-offset: 2px;
 }

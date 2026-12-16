@@ -2,7 +2,7 @@
   <div v-if="showInstallPrompt" class="pwa-prompt-overlay">
     <div class="pwa-prompt-card">
       <div class="pwa-prompt-icon">
-        <NuxtImg src="/logo.png" alt="CAP ALI" width="60" height="60" />
+        <NuxtImg src="/logo-192.png" alt="CAP ALI" width="60" height="60" />
       </div>
       <div class="pwa-prompt-content">
         <h3>Installer CAP ALI</h3>

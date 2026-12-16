@@ -69,11 +69,12 @@ describe('contentSecurityPolicy', () => {
     expect(csp.split(';').find(directive => directive.includes('script-src'))).not.toContain('unsafe-inline')
   })
 
-  it('autorise les services tiers nécessaires (Kkiapay, Stripe, YouTube, Google Fonts)', () => {
+  it('autorise les services tiers nécessaires (Kkiapay, Stripe, YouTube) et rien de plus pour les polices', () => {
     expect(csp).toContain('https://cdn.kkiapay.me')
     expect(csp).toContain(`form-action 'self' https://checkout.stripe.com`)
     expect(csp).toContain('https://www.youtube-nocookie.com')
-    expect(csp).toContain('https://fonts.googleapis.com')
+    expect(csp).not.toContain('fonts.googleapis.com')
+    expect(csp).toContain(`font-src 'self' data:;`)
     expect(csp).toContain('connect-src \'self\' wss://capali.org')
   })
 
