@@ -6,6 +6,9 @@ Constat initial détaillé : [`AUDIT.md`](./AUDIT.md). Chaque phase se termine p
 
 Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
+> Le contre-audit de décembre 2026 a revérifié ces cases une par une : voir [`qa/README.md`](./qa/README.md) et
+> [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md) pour ce qui reste à faire avant la mise en production.
+
 ## Phase 0 — Base
 
 - [x] Branche créée depuis `origin/feature/email-module` (`4d045a0`)

@@ -157,6 +157,7 @@ Voir [CONTRIBUTING.md](./CONTRIBUTING.md) pour le guide complet de contribution.
 - **[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)** — Déploiement pas à pas sur un VPS
 - **[docs/runbook.md](./docs/runbook.md)** — Exploitation et incidents
 - **[docs/AUDIT.md](./docs/AUDIT.md)** — Audit de sécurité et de conformité, état des corrections
+- **[docs/qa/](./docs/qa/README.md)** — Contre-audit indépendant : vérifications, matrice de sécurité, tests, dépendances, points bloquants
 - **[docs/UI.md](./docs/UI.md)** — Principes d'interface et mesures
 - **[docs/adr/](./docs/adr/)** — Architecture Decision Records
 - **[Cahier des Charges](./Cahier_Des_Charges_CAP_ALI.pdf)** — Spécifications fonctionnelles complètes

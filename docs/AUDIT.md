@@ -7,6 +7,10 @@
 >
 > Ce document est la photographie **avant** la branche `chore/production-readiness`. La colonne « Statut » des tableaux
 > est mise à jour au fil des corrections (voir aussi [`PRODUCTION_READINESS.md`](./PRODUCTION_READINESS.md)).
+>
+> **Contre-audit (décembre 2026)** : chaque correction a été retestée de façon indépendante. SEC-02 était inefficace
+> (back-office accessible sans compte par un chemin encodé), SEC-07, SEC-14 et SEC-16 partielles ; toutes sont
+> désormais corrigées. Résultats, nouveaux constats et points bloquants : [`qa/`](./qa/README.md).
 
 ## 0. Résumé exécutif
 
@@ -231,7 +235,7 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | ID | Sév. | Où | Problème | Statut |
 |---|---|---|---|---|
 | SEC-01 | **Critique** | `api/upload/image.post.ts`, `file.post.ts`, `utils/s3.ts` | Aucune authentification. `file` accepte **n'importe quel type** (HTML, SVG, JS) jusqu'à 20 Mo, `image` accepte SVG/GIF, le type vient du client, `?folder=` est libre, objets `public-read` servis sur le même domaine via `/s3/**` → XSS stockée, hébergement de phishing sous `capali.org`, remplissage du stockage. | 🔒 f119ed3 |
-| SEC-02 | **Critique** | `server/middleware/admin.ts`, `nuxt.config.ts` (vite `allowedHosts`/HMR `capali.org`) | Bypass admin si `import.meta.dev` et pas de session. La config Vite suggère que `nuxt dev` a été exposé sur `capali.org` : dans ce cas **tout le back-office est ouvert à tout le monde**. | 🔒 c3b7aca, f98b59f |
+| SEC-02 | **Critique** | `server/middleware/admin.ts`, `nuxt.config.ts` (vite `allowedHosts`/HMR `capali.org`) | Bypass admin si `import.meta.dev` et pas de session. La config Vite suggère que `nuxt dev` a été exposé sur `capali.org` : dans ce cas **tout le back-office est ouvert à tout le monde**. | 🔒 c3b7aca, f98b59f ; **inefficace, complétée par 68ba8ff** (contre-audit CA-01) |
 | SEC-03 | **Critique** | `server/routes/ws.ts`, `plugins/socket.io.ts`, `composables/useWebsocket.ts` | Le `userId` est lu dans la query string : n'importe qui (même non connecté) s'abonne aux messages privés de n'importe quel utilisateur. socket.io : même faille, et plugin inutilisé. | 🔒 2a4e25c |
 | SEC-04 | **Critique** | `api/events/[id]/verify.post.ts` | La session Stripe n'est pas liée à l'inscription (`client_reference_id`, montant, événement, devise non vérifiés) : **n'importe quel paiement réussi (ex. un don de 1 €) valide n'importe quel billet**. Kkiapay : montant non vérifié, `transactionId` réutilisable. Simulation de succès si `NODE_ENV=development` et clés absentes. | 🔒 357bca5 |
 | SEC-05 | **Critique** | `api/donate/verify-kkiapay.post.ts` | `transactionId` réutilisable pour plusieurs dons (statistiques gonflées) ; en cas d'erreur réseau, n'importe qui passe un don en `failed` ; simulation en dev. | 🔒 357bca5 |
