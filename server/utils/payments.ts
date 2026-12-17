@@ -237,6 +237,11 @@ async function completeAttendee(attendeeId: string, transactionId: string): Prom
   return 'completed'
 }
 
+/** Prix annoncé lors de l'inscription (inscriptions antérieures à son enregistrement : prix actuel de l'événement). */
+function ticketPrice(attendee: { amountDueEur: number | null }, evt: { priceEur: number | null }): number {
+  return attendee.amountDueEur ?? evt.priceEur ?? 0
+}
+
 async function loadPayableAttendee(attendeeId: string, eventId?: string) {
   const [row] = await db
     .select({ attendee: eventAttendees, event: events })
@@ -259,7 +264,7 @@ export async function confirmStripeTicket(session: Stripe.Checkout.Session, expe
   }
   if (attendee.paymentStatus === 'paid') return 'already_completed'
   if (session.payment_status !== 'paid') throw httpError(402, 'Le paiement n\'est pas finalisé.', 'PAYMENT_ERROR')
-  const expected = eurToCents(evt.priceEur ?? 0)
+  const expected = eurToCents(ticketPrice(attendee, evt))
   if (session.currency !== 'eur' || session.amount_total !== expected) {
     logger.warn('payment.amount_mismatch', { attendeeId, expected, received: session.amount_total })
     throw httpError(400, 'Le montant payé ne correspond pas au billet.', 'PAYMENT_ERROR')
@@ -279,7 +284,7 @@ export async function confirmKkiapayTicket(attendeeId: string, transactionId: st
   await assertTransactionUnused(transactionId, { attendeeId })
   const transaction = await fetchKkiapayTransaction(transactionId)
   if (transaction.status !== 'SUCCESS') throw httpError(402, 'Le paiement n\'est pas finalisé.', 'PAYMENT_ERROR')
-  const expected = eurToXof(evt.priceEur ?? 0)
+  const expected = eurToXof(ticketPrice(attendee, evt))
   if (transaction.amount < expected) {
     logger.warn('payment.amount_mismatch', { attendeeId, expected, received: transaction.amount })
     throw httpError(400, 'Le montant payé ne correspond pas au billet.', 'PAYMENT_ERROR')

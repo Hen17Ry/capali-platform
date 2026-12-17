@@ -107,6 +107,7 @@ export default defineEventHandler(async (event) => {
       paymentStatus: isFree ? 'free' as const : 'pending' as const,
       paymentProvider: isFree ? null : input.paymentProvider!,
       transactionId: null,
+      amountDueEur: isFree ? null : evt.priceEur,
       registeredAt: now,
     }
     const [attendee] = existing

@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
 import { createMentor, createUser, db, MENTORSHIP_MESSAGE, schema, signedIn, signedInAdmin, TEST_PASSWORD, uniqueEmail } from './db'
 import { BASE_URL, TEST_ENV } from './env'
+import { declareKkiapayTransaction, findSession, payMockSession } from './payments-helpers'
 import { hashToken } from './tokens'
 
 const redis = new Redis(TEST_ENV.redisUrl, { lazyConnect: true })
@@ -292,5 +293,52 @@ describe('CA-09 · réponse d\'un mentor dont la validation a été retirée', (
     const [after] = await db.select().from(schema.mentorshipRequests).where(eq(schema.mentorshipRequests.id, pending!.id))
     expect(after?.status).toBe('pending')
     expect((await mentorClient.patch(`/api/mentorships/${pending!.id}/status`, { status: 'refused' })).status).toBe(200)
+  })
+})
+
+describe('CA-10 · billet payé au prix affiché, même si le prix change pendant le paiement', () => {
+  async function paidEvent(priceEur: number) {
+    const [evt] = await db.insert(schema.events).values({
+      title: 'Atelier au prix modifié',
+      type: 'online',
+      eventDate: new Date(Date.now() + 7 * 86_400_000),
+      isPaid: true,
+      priceEur,
+    }).returning()
+    return evt!
+  }
+
+  async function attendee(id: string) {
+    const [row] = await db.select().from(schema.eventAttendees).where(eq(schema.eventAttendees.id, id))
+    return row!
+  }
+
+  it('Stripe : le billet est confirmé au montant payé lors de l\'inscription', async () => {
+    const evt = await paidEvent(15)
+    const visitor = new ApiClient()
+    await visitor.post(`/api/events/${evt.id}/register`, { name: 'Awa Koffi', email: uniqueEmail('billet'), paymentProvider: 'stripe' })
+    const session = await findSession(candidate => candidate.metadata.eventId === evt.id)
+    expect(session.amount_total).toBe(1500)
+
+    const { client: admin } = await signedInAdmin()
+    expect((await admin.patch(`/api/admin/events/${evt.id}`, { priceEur: 20 })).status).toBe(200)
+    await payMockSession(session.id)
+    const verify = await visitor.post(`/api/events/${evt.id}/verify`, { provider: 'stripe', attendeeId: session.metadata.attendeeId, sessionId: session.id })
+    expect(verify.body.status).toBe('completed')
+    expect((await attendee(session.metadata.attendeeId!)).paymentStatus).toBe('paid')
+  })
+
+  it('Kkiapay : le billet est confirmé au montant annoncé lors de l\'inscription', async () => {
+    const evt = await paidEvent(15)
+    const visitor = new ApiClient()
+    const registration = await visitor.post(`/api/events/${evt.id}/register`, { name: 'Awa Koffi', email: uniqueEmail('billet'), paymentProvider: 'kkiapay' })
+    const { attendeeId, amountXof } = registration.body as { attendeeId: string, amountXof: number }
+
+    const { client: admin } = await signedInAdmin()
+    expect((await admin.patch(`/api/admin/events/${evt.id}`, { priceEur: 20 })).status).toBe(200)
+    await declareKkiapayTransaction('tx-prix-modifie', 'SUCCESS', amountXof)
+    const verify = await visitor.post(`/api/events/${evt.id}/verify`, { provider: 'kkiapay', attendeeId, transactionId: 'tx-prix-modifie' })
+    expect(verify.body.status).toBe('completed')
+    expect((await attendee(attendeeId)).paymentStatus).toBe('paid')
   })
 })

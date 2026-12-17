@@ -39,6 +39,9 @@ export const eventAttendees = pgTable('event_attendees', {
   paymentStatus: paymentStatusEnum('payment_status').default('free').notNull(),
   paymentProvider: varchar('payment_provider', { length: 50 }), // 'stripe', 'kkiapay'
   transactionId: varchar('transaction_id', { length: 255 }).unique(), // Session Stripe ou transaction Kkiapay (unique)
+  // Prix du billet (euros entiers) au moment de l'inscription : le paiement est vérifié contre ce montant, même si
+  // le prix de l'événement change pendant le paiement. Vide pour les inscriptions gratuites et anciennes.
+  amountDueEur: integer('amount_due_eur'),
   
   registeredAt: timestamp('registered_at').notNull().defaultNow(),
 })
