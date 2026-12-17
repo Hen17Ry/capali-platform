@@ -48,5 +48,5 @@ Légende : `[x]` fait · `[~]` en cours · `[ ]` à faire.
 
 ### 8. Livrables et validation
 - [x] COUNTER_AUDIT, SECURITY_MATRIX, TEST_COVERAGE, DEPENDENCY_AUDIT, RELEASE_BLOCKERS
-- [ ] Lint, typecheck, build, tests, audits, secrets, image, pile de production, healthcheck
-- [ ] Compatibilité avec `develop`, push, CI de la PR #89
+- [x] Lint, typecheck, build, tests, audits, secrets, image, pile de production, healthcheck
+- [x] Compatibilité avec `develop` (sans conflit), push, CI de la PR #89

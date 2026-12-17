@@ -7,7 +7,7 @@
 | Suite | Avant le contre-audit | Après | Commande |
 |---|---|---|---|
 | Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, **201 tests** | `npm test` |
-| Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, **134 tests** | `npm run test:api` |
+| Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, **136 tests** | `npm run test:api` |
 | Routes d'API appelées par un test d'API | 69 / 83 (mesuré pendant le contre-audit, avant `regression.test.ts`) | **83 / 83**, chacune avec au moins un test fonctionnel | — |
 
 Tests ajoutés par le contre-audit :

@@ -214,7 +214,20 @@ Corrigé quand le problème était avéré (constats CA). Relevé sans correctio
 | Inscriptions invité | Une personne connaissant l'adresse d'une autre peut écraser son inscription en attente de paiement | P3 |
 | Remboursements | Un remboursement fait dans Stripe ne met pas à jour le billet ou le don | P3 |
 
-## 8. Ce qui n'a pas été vérifié
+## 8. Validation finale (17 décembre 2026)
+
+| Contrôle | Résultat |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | OK |
+| Tests unitaires | 201 / 201 |
+| Tests d'API (build de production, services réels) | 136 / 136 |
+| `npm audit`, OSV, Trivy | Voir [DEPENDENCY_AUDIT.md](DEPENDENCY_AUDIT.md) : aucune vulnérabilité critique ou haute dans l'image |
+| Gitleaks (historique, commits de la mission, dossier) | Faux positifs uniquement ; mot de passe historique : P0-OPS |
+| Image `docker build` | OK, sans npm |
+| Pile de production locale (`docker-compose.prod.yml`, projet isolé, secrets aléatoires) | 9 services démarrés et sains ; migrations 0000 à 0019 appliquées ; santé `ok` via Caddy en HTTPS ; HTTP redirigé (308) ; `/api/%61dmin/stats` → 401 ; CSP, HSTS, X-Frame-Options présents ; clé Stripe de test refusée au démarrage ; `ops/seed-admin.mjs` fonctionne sans npm. Pile supprimée ensuite |
+| Fusion avec `develop` | Sans conflit (`git merge-tree`) |
+
+## 9. Ce qui n'a pas été vérifié
 
 - Comportement réel de Stripe et Kkiapay (faux services locaux uniquement) ; format exact du champ `data` Kkiapay.
 - Caddy en conditions réelles (certificat, en-têtes `X-Forwarded-For` derrière un éventuel CDN) : configuration lue.

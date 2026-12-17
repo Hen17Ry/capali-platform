@@ -55,6 +55,8 @@ La CI exécute `npm audit --omit=dev --audit-level=critical` : aucune alerte cri
 - **Dossier de travail** : `gitleaks dir` : `.env` local (ignoré par git, jamais commité, exclu par `.dockerignore`)
   avec une clé Stripe **de test** ; un fichier de test ; `.output` (build local). Seul `.env.example` a été commité.
 - Aucune clé `sk_live`, `pk_live`, `re_…`, `whsec_…`, `AKIA…` ni clé privée dans l'historique.
+- **Commits de ce contre-audit** (17, relancé en fin de mission) : 4 détections, toutes des faux positifs (la chaîne
+  `sk_test_placeholder` citée dans ces documents, deux mots de passe de test dans `tests/api/counter-audit.test.ts`).
 - **Mot de passe administrateur initial `CapAli@2026`** : présent dans l'historique (commits `3199be8`, `49fa2b0`,
   `f095ed7`, jusqu'à `c4c7ecc`) d'un **dépôt public**. Le code actuel n'a plus de mot de passe par défaut
   (`ADMIN_PASSWORD` ≥ 12 caractères ou mot de passe aléatoire affiché une fois). Tout environnement initialisé avant
