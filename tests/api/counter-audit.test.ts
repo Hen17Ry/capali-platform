@@ -195,3 +195,21 @@ describe('CA-04 · index des sessions d\'un membre', () => {
     expect((await client.get('/api/auth/me')).status).toBe(401)
   })
 })
+
+describe('CA-05 · signalement sur le forum', () => {
+  it('exige un email confirmé (sinon des comptes jetables masquent tout le forum)', async () => {
+    const { client: author } = await signedIn()
+    const created = await author.post('/api/forum/threads', {
+      title: 'Bons plans logement',
+      content: 'Partagez vos bons plans pour trouver un logement.',
+      category: 'Logement',
+    })
+    const threadId = created.body.data._id as string
+
+    const { client: throwaway } = await signedIn({ emailVerifiedAt: null })
+    const report = await throwaway.post('/api/forum/report', { targetType: 'thread', targetId: threadId, reason: 'Contenu inapproprié' })
+    expect(report.status).toBe(403)
+    expect(report.body.data.code).toBe('EMAIL_NOT_VERIFIED')
+    expect((await new ApiClient().get(`/api/forum/threads/${threadId}`)).status).toBe(200)
+  })
+})

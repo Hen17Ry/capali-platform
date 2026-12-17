@@ -18,7 +18,9 @@ const reportSchema = z.object({
  * (cahier des charges §4.4), et l'équipe est prévenue par email.
  */
 export default defineEventHandler(async (event) => {
-  const user = await requireUser(event)
+  // Un signalement masque le contenu : réservé aux adresses confirmées, comme la publication
+  // (sinon des comptes jetables suffiraient à masquer tout le forum).
+  const user = await requireUser(event, { verified: true })
   await checkRateLimit(event, 'forum-report', { windowSeconds: 3600, maxRequests: 10, key: user.id })
   const { targetType, targetId, reason } = await validateBody(event, reportSchema)
   await requireMongo()
