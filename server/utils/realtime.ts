@@ -16,10 +16,24 @@ let subscribing: Promise<void> | null = null
 /** Message de contrôle : ferme les connexions de l'utilisateur (session révoquée, compte suspendu ou supprimé). */
 const DISCONNECT = '__disconnect__'
 
-function deliverLocally(userId: string, payload: string) {
+/** Connexions visées par une déconnexion : toutes, celles d'une session, ou toutes sauf celles d'une session. */
+export interface DisconnectScope {
+  sessionId?: string
+  exceptSessionId?: string
+}
+
+function deliverLocally(userId: string, payload: string, scope: DisconnectScope = {}) {
   if (payload === DISCONNECT) {
-    for (const peer of localPeers.get(userId) ?? []) peer.close(4001, 'Session ended')
-    localPeers.delete(userId)
+    const peers = localPeers.get(userId)
+    if (!peers) return
+    for (const peer of [...peers]) {
+      const peerSession = peer.context.sessionId as string | undefined
+      if (scope.sessionId && peerSession !== scope.sessionId) continue
+      if (scope.exceptSessionId && peerSession === scope.exceptSessionId) continue
+      peer.close(4001, 'Session ended')
+      peers.delete(peer)
+    }
+    if (peers.size === 0) localPeers.delete(userId)
     return
   }
   for (const peer of localPeers.get(userId) ?? []) {
@@ -38,8 +52,8 @@ function ensureSubscribed(): Promise<void> {
     subscriber = getRedis().duplicate()
     subscriber.on('message', (_channel: string, raw: string) => {
       try {
-        const { userId, payload } = JSON.parse(raw) as { userId: string, payload: string }
-        deliverLocally(userId, payload)
+        const { userId, payload, scope } = JSON.parse(raw) as { userId: string, payload: string, scope?: DisconnectScope }
+        deliverLocally(userId, payload, scope)
       }
       catch (error) {
         logger.warn('realtime.bad_message', { error })
@@ -84,14 +98,18 @@ export async function notifyUser(userId: string, data: unknown): Promise<void> {
   }
 }
 
-/** Ferme les WebSocket d'un utilisateur sur toutes les instances. */
-export async function disconnectUser(userId: string): Promise<void> {
+/**
+ * Ferme les WebSocket d'un utilisateur sur toutes les instances : toutes ses connexions, ou seulement celles
+ * d'une session (déconnexion), ou toutes sauf la session courante. Appelé par la révocation des sessions
+ * (server/utils/session.ts) : une session révoquée ne doit plus recevoir de messages privés en temps réel.
+ */
+export async function disconnectUser(userId: string, scope: DisconnectScope = {}): Promise<void> {
   try {
-    await getRedis().publish(CHANNEL, JSON.stringify({ userId, payload: DISCONNECT }))
+    await getRedis().publish(CHANNEL, JSON.stringify({ userId, payload: DISCONNECT, scope }))
   }
   catch (error) {
     logger.warn('realtime.publish_failed', { error })
-    deliverLocally(userId, DISCONNECT)
+    deliverLocally(userId, DISCONNECT, scope)
   }
 }
 

@@ -1,13 +1,10 @@
 import { z } from 'zod'
-import { and, eq, isNull } from 'drizzle-orm'
-import { db } from '~~/server/db'
-import { users } from '~~/server/db/schema'
 import { ForumPost } from '~~/server/models/ForumPost'
 import { ForumThread } from '~~/server/models/ForumThread'
 import { httpError, objectIdParamSchema, validateBody, validateParams } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
 import { requireMongo } from '~~/server/utils/mongo'
-import { deleteAllUserSessions } from '~~/server/utils/session'
+import { setUserSuspended } from '~~/server/utils/adminUsers'
 import { defineAdminHandler } from '~~/server/utils/auth'
 
 const bodySchema = z.object({
@@ -58,10 +55,9 @@ export default defineAdminHandler(async (event) => {
     return { data: null, message: 'Contenu supprimé.' }
   }
 
-  if (authorId === adminId) throw httpError(400, 'Vous ne pouvez pas suspendre votre propre compte.')
-  // Suspension (réversible depuis la fiche utilisateur) : distincte d'une suppression de compte.
-  await db.update(users).set({ suspendedAt: new Date() }).where(and(eq(users.id, authorId), isNull(users.suspendedAt)))
-  await deleteAllUserSessions(authorId)
+  // Suspension (réversible depuis la fiche utilisateur), identique à celle de la fiche membre :
+  // sessions et WebSocket fermés. Distincte d'une suppression de compte.
+  await setUserSuspended(authorId, true, adminId)
   logger.info('moderation.user_suspended', { adminId, userId: authorId, contentId: id })
   return { data: null, message: 'Utilisateur suspendu et contenu supprimé.' }
 })

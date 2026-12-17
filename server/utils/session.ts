@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { deleteCookie, getCookie, setCookie, type H3Event } from 'h3'
 import { getRedis } from './redis'
 import { getConfig } from './config'
+import { disconnectUser } from './realtime'
 
 const SESSION_PREFIX = 'session:'
 const USER_SESSIONS_PREFIX = 'user_sessions:'
@@ -66,6 +67,8 @@ export async function deleteSession(sessionId: string): Promise<void> {
   const pipeline = redis.multi().del(SESSION_PREFIX + sessionId)
   if (session) pipeline.srem(USER_SESSIONS_PREFIX + session.userId, sessionId)
   await pipeline.exec()
+  // Les WebSocket ouverts avec cette session sont fermés (déconnexion, compte suspendu…).
+  if (session) await disconnectUser(session.userId, { sessionId })
 }
 
 /** Prolonge la session lors d'une activité (expiration glissante). */
@@ -92,12 +95,14 @@ export async function deleteAllUserSessions(userId: string, exceptSessionId?: st
   const redis = getRedis()
   const indexKey = USER_SESSIONS_PREFIX + userId
   const sessionIds = (await redis.smembers(indexKey)).filter(id => id !== exceptSessionId)
-  if (sessionIds.length === 0) return 0
-
-  await redis.multi()
-    .del(...sessionIds.map(id => SESSION_PREFIX + id))
-    .srem(indexKey, ...sessionIds)
-    .exec()
+  if (sessionIds.length > 0) {
+    await redis.multi()
+      .del(...sessionIds.map(id => SESSION_PREFIX + id))
+      .srem(indexKey, ...sessionIds)
+      .exec()
+  }
+  // WebSocket compris : sans cela, une session révoquée continuerait de recevoir les messages en temps réel.
+  await disconnectUser(userId, { exceptSessionId })
   return sessionIds.length
 }
 

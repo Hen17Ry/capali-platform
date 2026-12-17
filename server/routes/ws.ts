@@ -42,6 +42,7 @@ export default defineWebSocketHandler({
     if (!user || user.suspendedAt || user.deletedAt) throw new Response('Unauthorized', { status: 401 })
 
     request.context.userId = user.id
+    request.context.sessionId = sessionId
   },
 
   open(peer) {

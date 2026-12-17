@@ -5,13 +5,43 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
-import { db, schema, signedIn, signedInAdmin, TEST_PASSWORD, uniqueEmail } from './db'
+import { createUser, db, schema, signedIn, signedInAdmin, TEST_PASSWORD, uniqueEmail } from './db'
+import { BASE_URL } from './env'
+import { hashToken } from './tokens'
 
 async function createEvent(title = 'Atelier logement') {
   const [evt] = await db.insert(schema.events)
     .values({ title, type: 'france', city: 'Lyon', eventDate: new Date(Date.now() + 30 * 86_400_000) })
     .returning()
   return evt!
+}
+
+/** WebSocket ouvert avec le cookie de session du client (comme le navigateur). */
+async function openSocket(client: ApiClient): Promise<WebSocket> {
+  const socket = new WebSocket(`${BASE_URL.replace(/^http/, 'ws')}/ws`, {
+    headers: { cookie: `capali_session=${client.cookie('capali_session')}`, origin: BASE_URL },
+  } as unknown as string[])
+  await new Promise<void>((resolve, reject) => {
+    socket.onopen = () => resolve()
+    socket.onerror = () => reject(new Error('WebSocket refusé'))
+  })
+  return socket
+}
+
+function closeCode(socket: WebSocket, timeoutMs = 5000): Promise<number | 'open'> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve('open'), timeoutMs)
+    socket.onclose = (event) => {
+      clearTimeout(timer)
+      resolve(event.code)
+    }
+  })
+}
+
+async function setResetToken(userId: string, token: string) {
+  await db.update(schema.users)
+    .set({ resetPasswordToken: hashToken(token), resetPasswordExpires: new Date(Date.now() + 3600_000) })
+    .where(eq(schema.users.id, userId))
 }
 
 describe('CA-01 · garde administrateur et CSRF appliquées au chemin décodé', () => {
@@ -90,5 +120,53 @@ describe('CA-02 · export RGPD : rien de ce qui est rattaché à une adresse non
     expect((await client.post('/api/user/delete-account', { password: TEST_PASSWORD, confirmation: 'SUPPRIMER' })).status).toBe(200)
     const subscribers = await db.select().from(schema.newsletterSubscribers).where(eq(schema.newsletterSubscribers.email, email))
     expect(subscribers).toHaveLength(1)
+  })
+})
+
+describe('CA-03 · les WebSocket suivent la révocation des sessions', () => {
+  it('le changement de mot de passe ferme les WebSocket déjà ouverts', async () => {
+    const { user, client } = await signedIn()
+    const socket = await openSocket(client)
+    const closing = closeCode(socket)
+
+    const token = 'jeton-contre-audit-websocket-0123456789'
+    await setResetToken(user.id, token)
+    expect((await new ApiClient().post('/api/auth/reset-password', { token, newPassword: 'nouveau-mot-de-passe-1' })).status).toBe(200)
+    expect(await closing).toBe(4001)
+  })
+
+  it('la déconnexion ferme le WebSocket de cette session, pas ceux des autres appareils', async () => {
+    const user = await createUser()
+    const laptop = new ApiClient()
+    const phone = new ApiClient()
+    await laptop.login(user.email)
+    await phone.login(user.email)
+    const laptopSocket = await openSocket(laptop)
+    const phoneSocket = await openSocket(phone)
+    const laptopClosing = closeCode(laptopSocket)
+    const phoneClosing = closeCode(phoneSocket, 1500)
+
+    expect((await laptop.post('/api/auth/logout')).status).toBe(200)
+    expect(await laptopClosing).toBe(4001)
+    expect(await phoneClosing).toBe('open')
+    phoneSocket.close()
+  })
+
+  it('la suspension depuis la modération du forum ferme les WebSocket de l\'auteur', async () => {
+    const { client: admin } = await signedInAdmin()
+    const { client: author } = await signedIn()
+    const created = await author.post('/api/forum/threads', {
+      title: 'Discussion à modérer',
+      content: 'Contenu qui sera signalé puis modéré par l\'équipe.',
+      category: 'Général',
+    })
+    const socket = await openSocket(author)
+    const closing = closeCode(socket)
+
+    const { client: reporter } = await signedIn()
+    await reporter.post('/api/forum/report', { targetType: 'thread', targetId: created.body.data._id, reason: 'Contenu inapproprié' })
+    const moderation = await admin.patch(`/api/admin/reports/${created.body.data._id}`, { action: 'suspend_user', type: 'thread' })
+    expect(moderation.status).toBe(200)
+    expect(await closing).toBe(4001)
   })
 })

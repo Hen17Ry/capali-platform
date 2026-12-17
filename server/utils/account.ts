@@ -21,7 +21,6 @@ import { emailService } from './email'
 import { httpError } from './http'
 import { logger } from './logger'
 import { connectMongo } from './mongo'
-import { disconnectUser } from './realtime'
 import { deleteFile } from './s3'
 import { deleteAllUserSessions } from './session'
 
@@ -128,8 +127,7 @@ export async function deleteUserAccount(userId: string): Promise<void> {
     })
   }
 
-  await deleteAllUserSessions(user.id)
-  await disconnectUser(user.id)
+  await deleteAllUserSessions(user.id) // ferme aussi ses WebSocket
   if (user.avatarUrl) {
     await deleteFile(user.avatarUrl).catch(error => logger.warn('account.avatar_delete_failed', { error, userId: user.id }))
   }
