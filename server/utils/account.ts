@@ -120,9 +120,14 @@ export async function deleteUserAccount(userId: string): Promise<void> {
         logger.error('account.message_images_lookup_failed', { error, userId: user.id })
         return []
       })
-    await Promise.all(sentImages.map(message => message.mediaUrl
-      ? deleteFile(message.mediaUrl).catch(error => logger.warn('account.message_image_delete_failed', { error, userId: user.id }))
-      : null))
+    // Une image reprise dans un message d'un autre membre (même URL) n'est pas supprimée : on n'efface que ce
+    // qui n'appartient qu'à ce compte, pas les envois de son correspondant.
+    const urls = [...new Set(sentImages.map(message => message.mediaUrl).filter((url): url is string => Boolean(url)))]
+    const shared = new Set(urls.length
+      ? await Message.distinct('mediaUrl', { mediaUrl: { $in: urls }, senderId: { $ne: user.id } }).catch(() => urls)
+      : [])
+    await Promise.all(urls.filter(url => !shared.has(url)).map(url =>
+      deleteFile(url).catch(error => logger.warn('account.message_image_delete_failed', { error, userId: user.id }))))
 
     await Promise.all([
       ForumThread.updateMany({ authorId: user.id }, { $set: { authorName: DELETED_USER_NAME } }),

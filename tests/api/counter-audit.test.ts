@@ -244,6 +244,21 @@ describe('CA-06 · suppression du compte et images de la messagerie', () => {
     expect((await client.post('/api/user/delete-account', { password: TEST_PASSWORD, confirmation: 'SUPPRIMER' })).status).toBe(200)
     expect((await fetch(`${BASE_URL}${url}`)).status).toBe(404)
   })
+
+  it('ne supprime pas l\'image de son correspondant, même si son URL a été reprise', async () => {
+    const { user: mentee, client: menteeClient } = await signedIn()
+    const { user: mentor, client: mentorClient } = await signedIn({ status: 'mentor', name: 'Mentor Reprise' })
+    const mentorship = await acceptedMentorship(mentee.id, mentor.id)
+
+    const form = new FormData()
+    form.append('file', new Blob([PNG], { type: 'image/png' }), 'photo.png')
+    const url = (await menteeClient.request('POST', '/api/upload/image?folder=messages', { form })).body.data.url as string
+    expect((await menteeClient.post(`/api/messages/${mentorship.id}`, { type: 'image', mediaUrl: url })).status).toBe(200)
+    // Le mentor renvoie la même URL puis supprime son compte : l'image de la mentorée doit rester.
+    expect((await mentorClient.post(`/api/messages/${mentorship.id}`, { type: 'image', mediaUrl: url })).status).toBe(200)
+    expect((await mentorClient.post('/api/user/delete-account', { password: TEST_PASSWORD, confirmation: 'SUPPRIMER' })).status).toBe(200)
+    expect((await fetch(`${BASE_URL}${url}`)).status).toBe(200)
+  })
 })
 
 describe('CA-07 · newsletter', () => {
