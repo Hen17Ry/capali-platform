@@ -75,3 +75,27 @@ jobs:
       - name: Arrêt des services
         if: always()
         run: docker compose -f docker-compose.test.yml down -v
+
+  docker:
+    name: Image et pile de production
+    runs-on: ubuntu-latest
+    needs: quality
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: docker-compose.prod.yml valide avec le modèle de .env
+        run: |
+          cp deploy/production.env.example .env
+          docker compose -f docker-compose.prod.yml config --quiet
+
+      - name: Build de l'image de production
+        run: docker build -t capali-app:ci .
+
+      - name: Contenu de l'image (outils, migrations, utilisateur non root)
+        run: |
+          docker run --rm capali-app:ci sh -c '
+            test -f .output/server/index.mjs &&
+            test -f ops/migrate.mjs && test -f ops/seed-admin.mjs &&
+            ls db/migrations/*.sql > /dev/null &&
+            test "$(id -u)" != 0'
