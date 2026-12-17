@@ -25,6 +25,13 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
+# Le client npm (avec corepack et yarn) fourni par l'image node ne sert pas à l'exécution (`node …` uniquement) ;
+# retiré, il emporte ses propres dépendances vulnérables (tar, cross-spawn, brace-expansion… signalées par Trivy).
+# Mises à jour de sécurité des paquets Alpine (busybox…).
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 # Application autonome (dépendances incluses), outils d'exploitation (migrations, premier administrateur)
 # et migrations SQL. Les fichiers appartiennent à root : l'application ne peut pas les modifier.
 COPY --from=builder /app/.output ./.output
