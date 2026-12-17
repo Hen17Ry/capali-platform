@@ -71,11 +71,20 @@ export async function deleteSession(sessionId: string): Promise<void> {
   if (session) await disconnectUser(session.userId, { sessionId })
 }
 
-/** Prolonge la session lors d'une activité (expiration glissante). */
+/**
+ * Prolonge la session lors d'une activité (expiration glissante). L'index des sessions du membre est prolongé
+ * et complété en même temps : il doit toujours survivre à chacune de ses sessions, sinon une révocation
+ * (changement de mot de passe, suspension) manquerait une session restée ouverte.
+ */
 export async function refreshSession(sessionId: string): Promise<void> {
   const session = await getRedisSession(sessionId)
   if (!session) return
-  await getRedis().expire(SESSION_PREFIX + sessionId, ttlFor(session))
+  const indexKey = USER_SESSIONS_PREFIX + session.userId
+  await getRedis().multi()
+    .expire(SESSION_PREFIX + sessionId, ttlFor(session))
+    .sadd(indexKey, sessionId)
+    .expire(indexKey, SESSION_TTL_REMEMBER)
+    .exec()
 }
 
 /** Met à jour les données d'une session existante en conservant son expiration. */

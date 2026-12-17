@@ -2,12 +2,16 @@
  * Tests de non-régression du contre-audit (docs/qa/COUNTER_AUDIT.md) : un bloc par constat CA-xx.
  * Chaque test a d'abord été écrit pour reproduire le défaut (échec), puis la correction l'a fait passer.
  */
+import Redis from 'ioredis'
 import { eq } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
 import { createUser, db, schema, signedIn, signedInAdmin, TEST_PASSWORD, uniqueEmail } from './db'
-import { BASE_URL } from './env'
+import { BASE_URL, TEST_ENV } from './env'
 import { hashToken } from './tokens'
+
+const redis = new Redis(TEST_ENV.redisUrl, { lazyConnect: true })
+afterAll(() => redis.disconnect())
 
 async function createEvent(title = 'Atelier logement') {
   const [evt] = await db.insert(schema.events)
@@ -168,5 +172,26 @@ describe('CA-03 · les WebSocket suivent la révocation des sessions', () => {
     const moderation = await admin.patch(`/api/admin/reports/${created.body.data._id}`, { action: 'suspend_user', type: 'thread' })
     expect(moderation.status).toBe(200)
     expect(await closing).toBe(4001)
+  })
+})
+
+describe('CA-04 · index des sessions d\'un membre', () => {
+  it('reste valable tant qu\'une session vit : un changement de mot de passe ferme toujours toutes les sessions', async () => {
+    const { user, client } = await signedIn()
+    // Index proche de l'expiration, comme après 30 jours d'activité continue sur une session « Rester connecté ».
+    await redis.connect().catch(() => undefined)
+    await redis.expire(`user_sessions:${user.id}`, 5)
+    expect((await client.get('/api/auth/me')).status).toBe(200)
+    expect(await redis.ttl(`user_sessions:${user.id}`)).toBeGreaterThan(24 * 3600)
+
+    // Index perdu puis recréé par une autre connexion : la session déjà ouverte doit y figurer de nouveau.
+    await redis.del(`user_sessions:${user.id}`)
+    await new ApiClient().login(user.email)
+    expect((await client.get('/api/auth/me')).status).toBe(200)
+
+    const token = 'jeton-contre-audit-index-0123456789abc'
+    await setResetToken(user.id, token)
+    expect((await new ApiClient().post('/api/auth/reset-password', { token, newPassword: 'nouveau-mot-de-passe-2' })).status).toBe(200)
+    expect((await client.get('/api/auth/me')).status).toBe(401)
   })
 })
