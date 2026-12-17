@@ -2,8 +2,9 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { eventAttendees, events, users } from '~~/server/db/schema'
 import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { id: eventId } = validateParams(event, idParamSchema)
 
   const [evt] = await db.select().from(events).where(eq(events.id, eventId))

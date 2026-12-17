@@ -3,8 +3,9 @@ import { users } from '~~/server/db/schema'
 import { z } from 'zod'
 import { sql, isNull, ilike, or } from 'drizzle-orm'
 import { escapeLike, validateQuery } from '~~/server/utils/http'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { page, perPage, search } = validateQuery(event, z.object({
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     perPage: z.coerce.number().int().min(1).max(50).default(20),

@@ -4,9 +4,10 @@ import { users } from '~~/server/db/schema'
 import { ForumPost } from '~~/server/models/ForumPost'
 import { ForumThread } from '~~/server/models/ForumThread'
 import { requireMongo } from '~~/server/utils/mongo'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-/** File de modération : contenus du forum ayant au moins un signalement (accès admin via le middleware). */
-export default defineEventHandler(async () => {
+/** File de modération : contenus du forum ayant au moins un signalement (accès admin : defineAdminHandler et middleware). */
+export default defineAdminHandler(async () => {
   await requireMongo()
 
   const [flaggedThreads, flaggedPosts] = await Promise.all([

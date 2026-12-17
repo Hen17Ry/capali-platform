@@ -2,8 +2,9 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { eventAttendees, events } from '~~/server/db/schema'
 import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
 
   // La suppression efface les inscriptions (cascade) : on garde la trace des billets payés (comptabilité, remboursements).

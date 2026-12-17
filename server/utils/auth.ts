@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import type { H3Event } from 'h3'
+import { defineEventHandler, type H3Event } from 'h3'
 import { db } from '../db'
 import { users } from '../db/schema'
 import { httpError } from './http'
@@ -73,4 +73,17 @@ export async function requireAdmin(event: H3Event): Promise<AuthUser> {
   const user = await requireUser(event)
   if (!user.isAdmin) throw httpError(403, 'Accès réservé aux administrateurs.', 'FORBIDDEN')
   return user
+}
+
+/**
+ * Route d'administration : les droits sont vérifiés dans la route elle-même, en plus de server/middleware/admin.ts
+ * (défense en profondeur : une erreur sur le chemin dans le middleware ne suffit plus à ouvrir la route).
+ * Le résultat de `requireAdmin` est mis en cache sur la requête : la double vérification ne coûte rien.
+ */
+export function defineAdminHandler<T>(handler: (event: H3Event, admin: AuthUser) => T | Promise<T>) {
+  return defineEventHandler(async (event) => {
+    const admin = await requireAdmin(event)
+    event.context.adminUser = { id: admin.id }
+    return handler(event, admin)
+  })
 }

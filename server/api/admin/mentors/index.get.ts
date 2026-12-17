@@ -3,12 +3,13 @@ import { z } from 'zod'
 import { db } from '~~/server/db'
 import { mentorProfiles, users } from '~~/server/db/schema'
 import { validateQuery } from '~~/server/utils/http'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
 const querySchema = z.object({
   filter: z.enum(['all', 'pending', 'validated', 'paused']).catch('all').default('all'),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { filter } = validateQuery(event, querySchema)
 
   let whereClause

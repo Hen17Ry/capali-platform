@@ -8,6 +8,7 @@ import { httpError, objectIdParamSchema, validateBody, validateParams } from '~~
 import { logger } from '~~/server/utils/logger'
 import { requireMongo } from '~~/server/utils/mongo'
 import { deleteAllUserSessions } from '~~/server/utils/session'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
 const bodySchema = z.object({
   action: z.enum(['dismiss', 'delete_post', 'suspend_user']),
@@ -32,7 +33,7 @@ async function deleteContent(id: string, type?: 'thread' | 'post'): Promise<stri
   return null
 }
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { id } = validateParams(event, objectIdParamSchema)
   const { action, type } = await validateBody(event, bodySchema)
   const adminId = (event.context.adminUser as { id: string }).id

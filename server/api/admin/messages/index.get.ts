@@ -1,9 +1,10 @@
 import { db } from '~~/server/db'
 import { mentorshipRequests, users } from '~~/server/db/schema'
 import { inArray, eq } from 'drizzle-orm'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-// Accès réservé aux administrateurs (server/middleware/admin.ts).
-export default defineEventHandler(async () => {
+// Accès réservé aux administrateurs (defineAdminHandler et server/middleware/admin.ts).
+export default defineAdminHandler(async () => {
   // Admin gets all active and closed conversations
   const mentorships = await db.select({
     id: mentorshipRequests.id,

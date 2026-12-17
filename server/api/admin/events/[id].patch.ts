@@ -3,8 +3,9 @@ import { db } from '~~/server/db'
 import { events } from '~~/server/db/schema'
 import { eventPatchSchema, normalizeEventPricing } from '~~/server/utils/content'
 import { httpError, idParamSchema, validatePatchBody, validateParams } from '~~/server/utils/http'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
   const body = normalizeEventPricing(await validatePatchBody(event, eventPatchSchema))
   if (Object.keys(body).length === 0) throw httpError(400, 'Aucune modification fournie.')

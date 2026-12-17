@@ -19,6 +19,23 @@ export function isCsrfExempt(path: string): boolean {
   return CSRF_EXEMPT_PATHS.some(pattern => pattern.test(path))
 }
 
+/**
+ * Chemin de la requête tel que le voit le routeur : `event.path`, déjà décodé par h3, sans la query string,
+ * barres obliques répétées fusionnées. Toute décision d'accès doit se fonder sur ce chemin et jamais sur l'URL
+ * brute (`getRequestURL`) : « /api/%61dmin/stats » ne commence pas par « /api/admin » dans l'URL brute, mais le
+ * routeur le sert bien comme /api/admin/stats.
+ */
+export function routedPathname(event: Pick<H3Event, 'path'>): string {
+  const path = (event.path || '/').split('?', 1)[0] || '/'
+  return path.replace(/[/\\]+/g, '/')
+}
+
+/** Routes d'administration, quelle que soit la casse (le routeur est sensible à la casse ; la garde, plus stricte). */
+export function isAdminApiPath(pathname: string): boolean {
+  const path = pathname.toLowerCase()
+  return path === '/api/admin' || path.startsWith('/api/admin/')
+}
+
 /** Jeton du « double cookie » : lisible par le front (non httpOnly), renvoyé en en-tête à chaque écriture. */
 export function ensureCsrfCookie(event: H3Event): string {
   const existing = getCookie(event, CSRF_COOKIE_NAME)

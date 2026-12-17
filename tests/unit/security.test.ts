@@ -1,6 +1,7 @@
+import { createApp, eventHandler, toWebHandler } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetConfigCache } from '~~/server/utils/config'
-import { checkBodySize, checkCsrf, contentSecurityPolicy, isCsrfExempt, MAX_JSON_BODY_BYTES } from '~~/server/utils/security'
+import { checkBodySize, checkCsrf, contentSecurityPolicy, isAdminApiPath, isCsrfExempt, MAX_JSON_BODY_BYTES, routedPathname } from '~~/server/utils/security'
 import { fakeEvent } from '../helpers/h3'
 
 const TOKEN = 'a'.repeat(43)
@@ -81,5 +82,29 @@ describe('contentSecurityPolicy', () => {
   it('interdit l\'intégration de la page dans un cadre', () => {
     expect(csp).toContain(`frame-ancestors 'none'`)
     expect(csp).toContain(`object-src 'none'`)
+  })
+})
+
+describe('routedPathname et isAdminApiPath (contre-audit CA-01)', () => {
+  it('voit dans un middleware h3 le chemin décodé (celui du routeur), et non l\'URL brute', async () => {
+    let seen = ''
+    const app = createApp()
+    app.use(eventHandler((event) => {
+      seen = routedPathname(event)
+      return 'ok'
+    }))
+    await toWebHandler(app)(new Request('http://localhost/api/%61dmin/stats?x=1'))
+    expect(seen).toBe('/api/admin/stats')
+    expect(isAdminApiPath(seen)).toBe(true)
+  })
+
+  it('fusionne les barres obliques répétées ou inversées', () => {
+    expect(routedPathname({ path: '//api///admin\\stats' })).toBe('/api/admin/stats')
+    expect(routedPathname({ path: '' })).toBe('/')
+  })
+
+  it('reconnaît les routes d\'administration quelle que soit la casse', () => {
+    for (const path of ['/api/admin', '/api/admin/stats', '/API/Admin/users', '/api/ADMIN/']) expect(isAdminApiPath(path)).toBe(true)
+    for (const path of ['/api/administration', '/api/auth/login', '/admin', '/api/adminx/stats']) expect(isAdminApiPath(path)).toBe(false)
   })
 })

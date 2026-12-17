@@ -1,9 +1,10 @@
 import { desc, sql } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { donations } from '~~/server/db/schema'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-// Accès réservé aux administrateurs (server/middleware/admin.ts).
-export default defineEventHandler(async () => {
+// Accès réservé aux administrateurs (defineAdminHandler et server/middleware/admin.ts).
+export default defineAdminHandler(async () => {
   const [donationsList, [stats]] = await Promise.all([
     db.select().from(donations).orderBy(desc(donations.createdAt)).limit(1000),
     // Seuls les dons confirmés sont comptabilisés dans le total.

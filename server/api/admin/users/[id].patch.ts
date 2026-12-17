@@ -6,6 +6,7 @@ import { setUserSuspended } from '~~/server/utils/adminUsers'
 import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
 import { deleteAllUserSessions } from '~~/server/utils/session'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
 const bodySchema = z.object({
   action: z.enum(['suspend', 'unsuspend']).optional(),
@@ -13,7 +14,7 @@ const bodySchema = z.object({
   status: z.enum(['predeparture', 'newcomer', 'installed', 'mentor']).optional(),
 }).refine(body => body.action !== undefined || body.isAdmin !== undefined || body.status !== undefined, 'Aucune modification fournie.')
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
   const body = await validateBody(event, bodySchema)
   const adminId = (event.context.adminUser as { id: string }).id

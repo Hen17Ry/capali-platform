@@ -5,8 +5,9 @@ import { announceNewResource } from '~~/server/utils/alerts'
 import { resourceInputSchema } from '~~/server/utils/content'
 import { httpError, idParamSchema, validatePatchBody, validateParams } from '~~/server/utils/http'
 import { sanitizeResourceContent } from '~~/server/utils/sanitize'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
   const body = await validatePatchBody(event, resourceInputSchema.partial())
 

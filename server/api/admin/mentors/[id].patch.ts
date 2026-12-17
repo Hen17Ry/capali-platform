@@ -5,6 +5,7 @@ import { mentorProfiles, users } from '~~/server/db/schema'
 import { emailService } from '~~/server/utils/email'
 import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
 const bodySchema = z.object({ action: z.enum(['validate', 'refuse', 'pause', 'unpause']) })
 
@@ -15,7 +16,7 @@ const UPDATES = {
   unpause: () => ({ isPaused: false }),
 } as const
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
   const { action } = await validateBody(event, bodySchema)
 

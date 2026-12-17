@@ -1,8 +1,9 @@
 import { db } from '~~/server/db'
 import { events, eventAttendees } from '~~/server/db/schema'
 import { sql, eq, getTableColumns  } from 'drizzle-orm'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async () => {
+export default defineAdminHandler(async () => {
   const rows = await db
     .select({
       ...getTableColumns(events),

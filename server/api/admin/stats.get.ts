@@ -5,6 +5,7 @@ import { ForumPost } from '~~/server/models/ForumPost'
 import { ForumThread } from '~~/server/models/ForumThread'
 import { logger } from '~~/server/utils/logger'
 import { connectMongo } from '~~/server/utils/mongo'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
 const count = sql<number>`count(*)::int`
 const first = (rows: Array<{ count: number }>) => rows[0]?.count ?? 0
@@ -23,7 +24,7 @@ async function flaggedForumContent(): Promise<number> {
   }
 }
 
-export default defineEventHandler(async () => {
+export default defineAdminHandler(async () => {
   const now = new Date()
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
 

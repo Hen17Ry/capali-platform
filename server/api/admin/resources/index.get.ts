@@ -3,13 +3,14 @@ import { z } from 'zod'
 import { db } from '~~/server/db'
 import { resources } from '~~/server/db/schema'
 import { validateQuery } from '~~/server/utils/http'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).catch(1).default(1),
   perPage: z.coerce.number().int().min(1).max(50).catch(20).default(20),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { page, perPage } = validateQuery(event, querySchema)
   const offset = (page - 1) * perPage
 

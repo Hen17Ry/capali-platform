@@ -1,8 +1,9 @@
 import { db } from '~~/server/db'
 import { galleries, events } from '~~/server/db/schema'
 import { desc, eq } from 'drizzle-orm'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async () => {
+export default defineAdminHandler(async () => {
   const list = await db
     .select({
       id: galleries.id,

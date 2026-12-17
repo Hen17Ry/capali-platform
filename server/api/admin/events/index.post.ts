@@ -3,8 +3,9 @@ import { events } from '~~/server/db/schema'
 import { announceNewEvent } from '~~/server/utils/alerts'
 import { eventInputSchema, normalizeEventPricing } from '~~/server/utils/content'
 import { httpError, validateBody } from '~~/server/utils/http'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const body = normalizeEventPricing(await validateBody(event, eventInputSchema))
 
   const [created] = await db.insert(events).values({

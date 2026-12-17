@@ -1,8 +1,8 @@
-import { getRequestURL, setResponseHeaders } from 'h3'
+import { setResponseHeaders } from 'h3'
 import { getConfig } from '../utils/config'
 import { httpError } from '../utils/http'
 import { logger } from '../utils/logger'
-import { checkBodySize, checkCsrf, ensureCsrfCookie, isCsrfExempt, UNSAFE_METHODS } from '../utils/security'
+import { checkBodySize, checkCsrf, ensureCsrfCookie, isCsrfExempt, routedPathname, UNSAFE_METHODS } from '../utils/security'
 
 /**
  * En-têtes de sécurité communs et protection CSRF (double cookie + contrôle de l'origine).
@@ -10,7 +10,8 @@ import { checkBodySize, checkCsrf, ensureCsrfCookie, isCsrfExempt, UNSAFE_METHOD
  */
 export default defineEventHandler((event) => {
   const { appUrl } = getConfig()
-  const path = getRequestURL(event).pathname
+  // Chemin décodé, celui du routeur : « /%61pi/… » est une route d'API comme « /api/… ».
+  const path = routedPathname(event)
 
   setResponseHeaders(event, {
     'X-Content-Type-Options': 'nosniff',

@@ -4,8 +4,9 @@ import { announceNewResource } from '~~/server/utils/alerts'
 import { resourceInputSchema } from '~~/server/utils/content'
 import { httpError, validateBody } from '~~/server/utils/http'
 import { sanitizeResourceContent } from '~~/server/utils/sanitize'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const body = await validateBody(event, resourceInputSchema)
 
   const [created] = await db.insert(resources).values({

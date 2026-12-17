@@ -4,8 +4,9 @@ import { galleries } from '~~/server/db/schema'
 import { galleryInputSchema } from '~~/server/utils/content'
 import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
 import { ensureEventExists } from '~~/server/utils/galleries'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { id } = validateParams(event, idParamSchema)
   const input = await validateBody(event, galleryInputSchema)
   await ensureEventExists(input.eventId)

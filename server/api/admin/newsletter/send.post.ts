@@ -5,6 +5,7 @@ import { logger } from '~~/server/utils/logger'
 import { newsletterAudience } from '~~/server/utils/newsletter'
 import { acquireLock } from '~~/server/utils/redis'
 import { sanitizeRichHtml } from '~~/server/utils/sanitize'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
 const bodySchema = z.object({
   subject: z.string().trim().min(3, 'Objet trop court.').max(200),
@@ -13,7 +14,7 @@ const bodySchema = z.object({
   recipientEmails: z.array(z.string().trim().toLowerCase().email()).max(50_000).optional(),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { subject, html, recipientEmails } = await validateBody(event, bodySchema)
   const adminId = (event.context.adminUser as { id: string }).id
 

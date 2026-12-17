@@ -3,6 +3,7 @@ import { load } from 'cheerio'
 import { httpError, validateBody } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
 import { assertFetchableUrl, safeFetchText } from '~~/server/utils/safeFetch'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
 interface ScrapedData {
   title: string
@@ -39,7 +40,7 @@ function detectType(platform: string, url: string): string {
 
 const bodySchema = z.object({ url: z.string().trim().min(1, 'URL manquante.').max(2000) })
 
-export default defineEventHandler(async (event) => {
+export default defineAdminHandler(async (event) => {
   const { url } = await validateBody(event, bodySchema)
   const platform = detectPlatform(assertFetchableUrl(url).toString())
 
