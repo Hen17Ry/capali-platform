@@ -154,3 +154,30 @@ describe('comptes supprimés', () => {
     expect(ids).not.toContain(mentor.id)
   })
 })
+
+describe('newsletter et statut des membres (back-office)', () => {
+  it('l\'envoi ne vise que l\'audience : une adresse hors audience est ignorée', async () => {
+    const { client: admin } = await signedInAdmin()
+    const reader = await createUser({ email: uniqueEmail('lectrice') })
+    const outsider = uniqueEmail('hors-audience')
+    const message = { subject: 'Nouvelles de décembre', html: '<p>Bonjour à toutes et à tous.</p>' }
+
+    expect((await admin.post('/api/admin/newsletter/send', { ...message, recipientEmails: [outsider] })).status).toBe(400)
+    const sent = await admin.post('/api/admin/newsletter/send', { ...message, recipientEmails: [reader.email, outsider] })
+    expect(sent.status).toBe(200)
+    expect(sent.body.message).toContain('1 destinataire')
+  })
+
+  it('suspendre puis réactiver un membre depuis sa fiche', async () => {
+    const { client: admin } = await signedInAdmin()
+    const { user, client } = await signedIn()
+    expect((await admin.post(`/api/admin/users/${user.id}/status`, { status: 'suspended' })).status).toBe(200)
+    expect((await client.get('/api/auth/me')).status).toBe(401)
+    expect((await new ApiClient().post('/api/auth/login', { email: user.email, password: 'motdepasse123' })).status).toBe(403)
+
+    expect((await admin.post(`/api/admin/users/${user.id}/status`, { status: 'active' })).status).toBe(200)
+    const again = new ApiClient()
+    await again.login(user.email)
+    expect((await again.get('/api/auth/me')).status).toBe(200)
+  })
+})
