@@ -16,7 +16,7 @@ export const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const CSRF_EXEMPT_PATHS = [/^\/api\/webhooks\//, /^\/api\/unsubscribe(?:$|\?)/]
 
 export function isCsrfExempt(path: string): boolean {
-  return CSRF_EXEMPT_PATHS.some(pattern => pattern.test(path))
+  return CSRF_EXEMPT_PATHS.some((pattern) => pattern.test(path))
 }
 
 /**
@@ -75,7 +75,10 @@ export const MAX_JSON_BODY_BYTES = 2 * 1024 * 1024
  * Refuse avant lecture les corps trop gros ou de taille inconnue (`Transfer-Encoding: chunked` sans
  * `Content-Length`) : h3 lirait sinon tout le flux en mémoire. Les envois de fichiers ont leurs propres limites.
  */
-export function checkBodySize(event: H3Event, path: string): 'too_large' | 'length_required' | null {
+export function checkBodySize(
+  event: H3Event,
+  path: string
+): 'too_large' | 'length_required' | null {
   if (!UNSAFE_METHODS.has(event.method) || path.startsWith('/api/upload/')) return null
   const declared = getRequestHeader(event, 'content-length')
   if (declared === undefined) {

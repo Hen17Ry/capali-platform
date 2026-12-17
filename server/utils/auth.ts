@@ -50,8 +50,7 @@ export async function getAuthUser(event: H3Event): Promise<AuthUser | null> {
     if (user && !user.suspendedAt && !user.deletedAt) {
       const { suspendedAt: _s, deletedAt: _d, ...rest } = user
       authUser = { ...rest, sessionId }
-    }
-    else {
+    } else {
       await deleteSession(sessionId)
     }
   }
@@ -60,11 +59,18 @@ export async function getAuthUser(event: H3Event): Promise<AuthUser | null> {
   return authUser
 }
 
-export async function requireUser(event: H3Event, options: { verified?: boolean } = {}): Promise<AuthUser> {
+export async function requireUser(
+  event: H3Event,
+  options: { verified?: boolean } = {}
+): Promise<AuthUser> {
   const user = await getAuthUser(event)
   if (!user) throw httpError(401, 'Vous devez être connecté.', 'UNAUTHORIZED')
   if (options.verified && !user.emailVerifiedAt) {
-    throw httpError(403, 'Confirmez votre adresse email pour utiliser cette fonctionnalité.', 'EMAIL_NOT_VERIFIED')
+    throw httpError(
+      403,
+      'Confirmez votre adresse email pour utiliser cette fonctionnalité.',
+      'EMAIL_NOT_VERIFIED'
+    )
   }
   return user
 }
@@ -80,7 +86,9 @@ export async function requireAdmin(event: H3Event): Promise<AuthUser> {
  * (défense en profondeur : une erreur sur le chemin dans le middleware ne suffit plus à ouvrir la route).
  * Le résultat de `requireAdmin` est mis en cache sur la requête : la double vérification ne coûte rien.
  */
-export function defineAdminHandler<T>(handler: (event: H3Event, admin: AuthUser) => T | Promise<T>) {
+export function defineAdminHandler<T>(
+  handler: (event: H3Event, admin: AuthUser) => T | Promise<T>
+) {
   return defineEventHandler(async (event) => {
     const admin = await requireAdmin(event)
     event.context.adminUser = { id: admin.id }

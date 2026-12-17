@@ -39,8 +39,7 @@ function deliverLocally(userId: string, payload: string, scope: DisconnectScope 
   for (const peer of localPeers.get(userId) ?? []) {
     try {
       peer.send(payload)
-    }
-    catch (error) {
+    } catch (error) {
       logger.warn('realtime.send_failed', { error, userId })
     }
   }
@@ -52,10 +51,13 @@ function ensureSubscribed(): Promise<void> {
     subscriber = getRedis().duplicate()
     subscriber.on('message', (_channel: string, raw: string) => {
       try {
-        const { userId, payload, scope } = JSON.parse(raw) as { userId: string, payload: string, scope?: DisconnectScope }
+        const { userId, payload, scope } = JSON.parse(raw) as {
+          userId: string
+          payload: string
+          scope?: DisconnectScope
+        }
         deliverLocally(userId, payload, scope)
-      }
-      catch (error) {
+      } catch (error) {
         logger.warn('realtime.bad_message', { error })
       }
     })
@@ -91,8 +93,7 @@ export async function notifyUser(userId: string, data: unknown): Promise<void> {
   const payload = JSON.stringify(data)
   try {
     await getRedis().publish(CHANNEL, JSON.stringify({ userId, payload }))
-  }
-  catch (error) {
+  } catch (error) {
     logger.warn('realtime.publish_failed', { error })
     deliverLocally(userId, payload) // Redis indisponible : au moins les connexions de cette instance.
   }
@@ -106,8 +107,7 @@ export async function notifyUser(userId: string, data: unknown): Promise<void> {
 export async function disconnectUser(userId: string, scope: DisconnectScope = {}): Promise<void> {
   try {
     await getRedis().publish(CHANNEL, JSON.stringify({ userId, payload: DISCONNECT, scope }))
-  }
-  catch (error) {
+  } catch (error) {
     logger.warn('realtime.publish_failed', { error })
     deliverLocally(userId, DISCONNECT, scope)
   }

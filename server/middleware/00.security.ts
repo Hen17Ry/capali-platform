@@ -2,7 +2,14 @@ import { setResponseHeaders } from 'h3'
 import { getConfig } from '../utils/config'
 import { httpError } from '../utils/http'
 import { logger } from '../utils/logger'
-import { checkBodySize, checkCsrf, ensureCsrfCookie, isCsrfExempt, routedPathname, UNSAFE_METHODS } from '../utils/security'
+import {
+  checkBodySize,
+  checkCsrf,
+  ensureCsrfCookie,
+  isCsrfExempt,
+  routedPathname,
+  UNSAFE_METHODS,
+} from '../utils/security'
 
 /**
  * En-têtes de sécurité communs et protection CSRF (double cookie + contrôle de l'origine).
@@ -19,7 +26,9 @@ export default defineEventHandler((event) => {
     'X-Frame-Options': 'DENY',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
     'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
-    ...(appUrl.startsWith('https://') ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
+    ...(appUrl.startsWith('https://')
+      ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' }
+      : {}),
   })
 
   if (!path.startsWith('/api/')) {
@@ -29,7 +38,8 @@ export default defineEventHandler((event) => {
   }
 
   const sizeProblem = checkBodySize(event, path)
-  if (sizeProblem === 'too_large') throw httpError(413, 'Requête trop volumineuse.', 'PAYLOAD_TOO_LARGE')
+  if (sizeProblem === 'too_large')
+    throw httpError(413, 'Requête trop volumineuse.', 'PAYLOAD_TOO_LARGE')
   if (sizeProblem === 'length_required') throw httpError(411, 'Taille de la requête manquante.')
 
   if (!UNSAFE_METHODS.has(event.method) || isCsrfExempt(path)) return
@@ -39,6 +49,10 @@ export default defineEventHandler((event) => {
     // Jeton absent (premier appel, cookie expiré) : on en dépose un ; le client réessaie une fois.
     ensureCsrfCookie(event)
     logger.warn('security.csrf_rejected', { path, reason: failure })
-    throw httpError(403, 'Requête refusée par la protection de sécurité. Rechargez la page et réessayez.', 'CSRF_INVALID')
+    throw httpError(
+      403,
+      'Requête refusée par la protection de sécurité. Rechargez la page et réessayez.',
+      'CSRF_INVALID'
+    )
   }
 })

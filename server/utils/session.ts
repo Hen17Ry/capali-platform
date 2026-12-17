@@ -33,14 +33,22 @@ function ttlFor(session: { remember?: boolean }): number {
 /**
  * Crée une session Redis et l'indexe par utilisateur (pour pouvoir toutes les révoquer sans `KEYS`).
  */
-export async function createSession(data: SessionData, options: { remember?: boolean } = {}): Promise<string> {
+export async function createSession(
+  data: SessionData,
+  options: { remember?: boolean } = {}
+): Promise<string> {
   const redis = getRedis()
   const sessionId = crypto.randomBytes(32).toString('base64url')
-  const stored: StoredSession = { ...data, remember: Boolean(options.remember), createdAt: Date.now() }
+  const stored: StoredSession = {
+    ...data,
+    remember: Boolean(options.remember),
+    createdAt: Date.now(),
+  }
   const ttl = ttlFor(stored)
   const indexKey = USER_SESSIONS_PREFIX + data.userId
 
-  await redis.multi()
+  await redis
+    .multi()
     .set(SESSION_PREFIX + sessionId, JSON.stringify(stored), 'EX', ttl)
     .sadd(indexKey, sessionId)
     .expire(indexKey, SESSION_TTL_REMEMBER)
@@ -55,8 +63,7 @@ export async function getRedisSession(sessionId: string): Promise<StoredSession 
   if (!raw) return null
   try {
     return JSON.parse(raw) as StoredSession
-  }
-  catch {
+  } catch {
     return null
   }
 }
@@ -80,7 +87,8 @@ export async function refreshSession(sessionId: string): Promise<void> {
   const session = await getRedisSession(sessionId)
   if (!session) return
   const indexKey = USER_SESSIONS_PREFIX + session.userId
-  await getRedis().multi()
+  await getRedis()
+    .multi()
     .expire(SESSION_PREFIX + sessionId, ttlFor(session))
     .sadd(indexKey, sessionId)
     .expire(indexKey, SESSION_TTL_REMEMBER)
@@ -88,25 +96,37 @@ export async function refreshSession(sessionId: string): Promise<void> {
 }
 
 /** Met à jour les données d'une session existante en conservant son expiration. */
-export async function updateRedisSession(sessionId: string, data: Partial<SessionData>): Promise<void> {
+export async function updateRedisSession(
+  sessionId: string,
+  data: Partial<SessionData>
+): Promise<void> {
   const existing = await getRedisSession(sessionId)
   if (!existing) return
   const redis = getRedis()
   const ttl = await redis.ttl(SESSION_PREFIX + sessionId)
-  await redis.set(SESSION_PREFIX + sessionId, JSON.stringify({ ...existing, ...data }), 'EX', ttl > 0 ? ttl : ttlFor(existing))
+  await redis.set(
+    SESSION_PREFIX + sessionId,
+    JSON.stringify({ ...existing, ...data }),
+    'EX',
+    ttl > 0 ? ttl : ttlFor(existing)
+  )
 }
 
 /**
  * Révoque toutes les sessions d'un utilisateur (reset de mot de passe, suspension, suppression, changement de rôle).
  * `exceptSessionId` permet de garder la session courante (changement de mot de passe depuis le profil).
  */
-export async function deleteAllUserSessions(userId: string, exceptSessionId?: string): Promise<number> {
+export async function deleteAllUserSessions(
+  userId: string,
+  exceptSessionId?: string
+): Promise<number> {
   const redis = getRedis()
   const indexKey = USER_SESSIONS_PREFIX + userId
-  const sessionIds = (await redis.smembers(indexKey)).filter(id => id !== exceptSessionId)
+  const sessionIds = (await redis.smembers(indexKey)).filter((id) => id !== exceptSessionId)
   if (sessionIds.length > 0) {
-    await redis.multi()
-      .del(...sessionIds.map(id => SESSION_PREFIX + id))
+    await redis
+      .multi()
+      .del(...sessionIds.map((id) => SESSION_PREFIX + id))
       .srem(indexKey, ...sessionIds)
       .exec()
   }
@@ -119,7 +139,11 @@ function cookieIsSecure(): boolean {
   return getConfig().appUrl.startsWith('https://')
 }
 
-export function setSessionCookie(event: H3Event, sessionId: string, options: { remember?: boolean } = {}): void {
+export function setSessionCookie(
+  event: H3Event,
+  sessionId: string,
+  options: { remember?: boolean } = {}
+): void {
   setCookie(event, SESSION_COOKIE_NAME, sessionId, {
     httpOnly: true,
     secure: cookieIsSecure(),

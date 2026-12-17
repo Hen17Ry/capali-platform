@@ -17,16 +17,19 @@ function routeFiles(dir: string): string[] {
  * Contre-audit CA-01 : le middleware d'administration a déjà été contourné (chemin encodé). Chaque route
  * d'administration doit donc vérifier les droits elle-même ; une nouvelle route oubliée fait échouer ce test.
  */
-describe('routes d\'administration', () => {
+describe("routes d'administration", () => {
   const files = routeFiles(adminDir)
 
   it('existent', () => {
     expect(files.length).toBeGreaterThan(20)
   })
 
-  it.each(files.map(file => [relative(root, file), file]))('%s vérifie les droits administrateur elle-même', (_name, file) => {
-    const source = readFileSync(file, 'utf8')
-    expect(source).toMatch(/export default defineAdminHandler\(/)
-    expect(source).not.toMatch(/defineEventHandler\(/)
-  })
+  it.each(files.map((file) => [relative(root, file), file]))(
+    '%s vérifie les droits administrateur elle-même',
+    (_name, file) => {
+      const source = readFileSync(file, 'utf8')
+      expect(source).toMatch(/export default defineAdminHandler\(/)
+      expect(source).not.toMatch(/defineEventHandler\(/)
+    }
+  )
 })
