@@ -1,33 +1,42 @@
-# Étape de build
-FROM node:20-alpine AS builder
+# Image de production CAP ALI (utilisée par docker-compose.prod.yml).
+#   docker build -t capali-app .
+# Aucune variable n'est figée au build : la configuration (NUXT_*) est lue au démarrage du conteneur.
+
+# ─── Build ──────────────────────────────────────────────────────────────────
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-# Installation des dépendances
 COPY package.json package-lock.json ./
-RUN npm ci
+# --ignore-scripts : le postinstall (nuxt prepare) a besoin des sources, le build le refait.
+RUN npm ci --ignore-scripts
 
-# Copie du code source
 COPY . .
+RUN npm run build \
+ && npm run build:ops
 
-# Build de l'application Nuxt
-RUN npm run build
+# ─── Exécution ──────────────────────────────────────────────────────────────
+FROM node:22-alpine
 
-# Étape de production
-FROM node:20-alpine
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000 \
+    NUXT_TELEMETRY_DISABLED=1
 
 WORKDIR /app
 
-# Copie uniquement du build généré (autonome : les gabarits d'emails sont compilés dedans)
-COPY --from=builder /app/.output /app/.output
+# Application autonome (dépendances incluses), outils d'exploitation (migrations, premier administrateur)
+# et migrations SQL. Les fichiers appartiennent à root : l'application ne peut pas les modifier.
+COPY --from=builder /app/.output ./.output
+COPY --from=builder /app/.output-ops ./ops
+COPY --from=builder /app/server/db/migrations ./db/migrations
 
-# Configuration du port
+# Utilisateur non privilégié fourni par l'image node.
+USER node
+
 EXPOSE 3000
 
-# Variables d'environnement par défaut
-ENV NODE_ENV=production
-ENV HOST=0.0.0.0
-ENV PORT=3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1
 
-# Démarrage du serveur Node.js généré par Nitro
 CMD ["node", ".output/server/index.mjs"]
