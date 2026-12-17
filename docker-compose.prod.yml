@@ -1,0 +1,244 @@
+# Pile de PRODUCTION CAP ALI : guide pas à pas dans docs/DEPLOYMENT.md.
+#
+#   cp deploy/production.env.example .env      puis remplir chaque A_REMPLIR (chmod 600 .env)
+#   docker compose build && docker compose up -d
+#   (COMPOSE_FILE=docker-compose.prod.yml est défini dans .env ; sinon ajoutez -f docker-compose.prod.yml)
+#
+# - Seul Caddy est exposé (80/443, HTTPS automatique). Les bases de données et le stockage sont sur un réseau
+#   interne, sans port publié ni accès à Internet.
+# - À chaque démarrage, « migrate » applique les migrations et crée le bucket ; l'application attend sa réussite.
+# - Sauvegardes quotidiennes dans ./backups (PostgreSQL et MongoDB : 30 jours ; fichiers déposés : 7 jours).
+
+name: capali
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+x-app-image: &app-image
+  build: .
+  image: capali-app:${APP_VERSION:-latest}
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-storage-env: &storage-env
+  NODE_ENV: production
+  NUXT_DATABASE_URL: postgres://${POSTGRES_USER:-capali}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}@postgres:5432/${POSTGRES_DB:-capali}
+  # Stockage interne par défaut ; pour un S3 externe, définir NUXT_S3_ENDPOINT (et NUXT_S3_REGION) dans .env.
+  NUXT_S3_ENDPOINT: ${NUXT_S3_ENDPOINT:-http://s3:8333}
+  NUXT_S3_REGION: ${NUXT_S3_REGION:-us-east-1}
+  NUXT_S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY manquant dans .env}
+  NUXT_S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY manquant dans .env}
+  NUXT_S3_BUCKET: ${NUXT_S3_BUCKET:-capali}
+
+services:
+  # ─── Entrée publique ──────────────────────────────────────────────────────
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN manquant dans .env}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant dans .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on: [app]
+    logging: *logging
+
+  # ─── Application ──────────────────────────────────────────────────────────
+  app:
+    <<: [*app-image, *hardening]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *storage-env
+      NUXT_PUBLIC_APP_URL: https://${DOMAIN}
+      NUXT_REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD manquant dans .env}@redis:6379
+      NUXT_MONGODB_URI: mongodb://${MONGO_ROOT_USER:-capali}:${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD manquant dans .env}@mongodb:27017/capali_forum?authSource=admin
+      NUXT_TRUST_PROXY_HOPS: "1"
+    tmpfs: [/tmp]
+    networks: [edge, backend]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    logging: *logging
+
+  # Migrations et bucket, avant chaque démarrage de l'application.
+  # Premier administrateur : docker compose run --rm -e ADMIN_EMAIL=… migrate node ops/seed-admin.mjs
+  migrate:
+    <<: [*app-image, *hardening]
+    command: ["node", "ops/migrate.mjs"]
+    restart: "no"
+    environment: *storage-env
+    healthcheck:
+      disable: true
+    # edge : accès sortant, utile seulement si le stockage S3 est externe.
+    networks: [edge, backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+    logging: *logging
+
+  # ─── Données (réseau interne uniquement) ──────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-capali}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      POSTGRES_DB: ${POSTGRES_DB:-capali}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD manquant dans .env}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-capali}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD manquant dans .env}
+    volumes:
+      - mongo_data:/data/db
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$$MONGO_INITDB_ROOT_USERNAME\" -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --eval \"db.adminCommand('ping')\""]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    logging: *logging
+
+  # Stockage compatible S3 (SeaweedFS ; l'image MinIO n'est plus distribuée librement).
+  # Écriture réservée à la clé S3_ACCESS_KEY ; lecture anonyme pour le proxy /s3/** de l'application
+  # (le service n'est joignable que depuis le réseau interne).
+  # Un service S3 externe (Scaleway, OVH, Backblaze…) peut le remplacer : voir docs/DEPLOYMENT.md.
+  s3:
+    image: chrislusf/seaweedfs:4.55
+    restart: unless-stopped
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY manquant dans .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY manquant dans .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /tmp/s3.json <<EOF
+        {"identities": [
+          {"name": "capali", "credentials": [{"accessKey": "$${S3_ACCESS_KEY}", "secretKey": "$${S3_SECRET_KEY}"}],
+           "actions": ["Admin", "Read", "List", "Tagging", "Write"]},
+          {"name": "anonymous", "actions": ["Read"]}
+        ]}
+        EOF
+        exec weed server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.config=/tmp/s3.json
+    volumes:
+      - s3_data:/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  # ─── Sauvegardes quotidiennes (deploy/backup.sh) ──────────────────────────
+  # Sauvegarde immédiate : docker compose run --rm backup-postgres --now
+  backup-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh", "postgres"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-capali}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      PGDATABASE: ${POSTGRES_DB:-capali}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backups:/backups
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+  backup-mongo:
+    image: mongo:7
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh", "mongo"]
+    environment:
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-capali}:${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD manquant dans .env}@mongodb:27017/?authSource=admin
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    volumes:
+      - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backups:/backups
+    networks: [backend]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    logging: *logging
+
+  backup-files:
+    image: alpine:3.22
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh", "files"]
+    environment:
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      FILES_BACKUP_RETENTION_DAYS: ${FILES_BACKUP_RETENTION_DAYS:-7}
+    volumes:
+      - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./backups:/backups
+      - s3_data:/data:ro
+    network_mode: none
+    logging: *logging
+
+networks:
+  edge:
+  backend:
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  mongo_data:
+  s3_data:
+  caddy_data:
+  caddy_config:

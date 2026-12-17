@@ -30,3 +30,6 @@ logs
 public/dev-sw.js
 public/sw.js
 public/workbox-*.js
+
+# Sauvegardes de production (données personnelles) : jamais dans le dépôt
+backups/

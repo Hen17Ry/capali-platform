@@ -1,0 +1,24 @@
+# Reverse proxy de production (service « caddy » de docker-compose.prod.yml).
+# Caddy obtient et renouvelle seul le certificat HTTPS (Let's Encrypt) et redirige HTTP vers HTTPS.
+# Les en-têtes de sécurité (CSP, HSTS, X-Frame-Options…) sont posés par l'application elle-même.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	# Node ne compresse pas les pages générées : c'est fait ici (accueil : 85 Ko → 16 Ko).
+	encode zstd gzip
+
+	reverse_proxy app:3000
+
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Variante www → domaine principal : décommentez si l'enregistrement DNS « www » existe.
+# www.{$DOMAIN} {
+# 	redir https://{$DOMAIN}{uri} permanent
+# }
