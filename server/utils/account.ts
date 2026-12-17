@@ -114,6 +114,16 @@ export async function deleteUserAccount(userId: string): Promise<void> {
   })
 
   if (hasMongo) {
+    // Images envoyées en messagerie : fichiers publics (nom aléatoire) supprimés du stockage, pas seulement délistés.
+    const sentImages = await Message.find({ senderId: user.id, type: 'image', mediaUrl: { $exists: true } }, { mediaUrl: 1 }).lean()
+      .catch((error) => {
+        logger.error('account.message_images_lookup_failed', { error, userId: user.id })
+        return []
+      })
+    await Promise.all(sentImages.map(message => message.mediaUrl
+      ? deleteFile(message.mediaUrl).catch(error => logger.warn('account.message_image_delete_failed', { error, userId: user.id }))
+      : null))
+
     await Promise.all([
       ForumThread.updateMany({ authorId: user.id }, { $set: { authorName: DELETED_USER_NAME } }),
       ForumPost.updateMany({ authorId: user.id }, { $set: { authorName: DELETED_USER_NAME } }),

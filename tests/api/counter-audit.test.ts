@@ -13,11 +13,24 @@ import { hashToken } from './tokens'
 const redis = new Redis(TEST_ENV.redisUrl, { lazyConnect: true })
 afterAll(() => redis.disconnect())
 
+const PNG = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, ...new Array(32).fill(0x30)])
+
 async function createEvent(title = 'Atelier logement') {
   const [evt] = await db.insert(schema.events)
     .values({ title, type: 'france', city: 'Lyon', eventDate: new Date(Date.now() + 30 * 86_400_000) })
     .returning()
   return evt!
+}
+
+async function acceptedMentorship(menteeId: string, mentorId: string) {
+  const [row] = await db.insert(schema.mentorshipRequests).values({
+    menteeId,
+    mentorId,
+    message: 'Demande de test acceptée pour la messagerie.',
+    status: 'accepted',
+    expiresAt: new Date(Date.now() + 86_400_000),
+  }).returning()
+  return row!
 }
 
 /** WebSocket ouvert avec le cookie de session du client (comme le navigateur). */
@@ -211,5 +224,24 @@ describe('CA-05 · signalement sur le forum', () => {
     expect(report.status).toBe(403)
     expect(report.body.data.code).toBe('EMAIL_NOT_VERIFIED')
     expect((await new ApiClient().get(`/api/forum/threads/${threadId}`)).status).toBe(200)
+  })
+})
+
+describe('CA-06 · suppression du compte et images de la messagerie', () => {
+  it('supprime du stockage les images envoyées en messagerie', async () => {
+    const { user: mentee, client } = await signedIn()
+    const mentor = await createUser({ status: 'mentor', name: 'Mentor Messagerie' })
+    const mentorship = await acceptedMentorship(mentee.id, mentor.id)
+
+    const form = new FormData()
+    form.append('file', new Blob([PNG], { type: 'image/png' }), 'photo.png')
+    const upload = await client.request('POST', '/api/upload/image?folder=messages', { form })
+    expect(upload.status).toBe(200)
+    const url = upload.body.data.url as string
+    expect((await client.post(`/api/messages/${mentorship.id}`, { type: 'image', mediaUrl: url })).status).toBe(200)
+    expect((await fetch(`${BASE_URL}${url}`)).status).toBe(200)
+
+    expect((await client.post('/api/user/delete-account', { password: TEST_PASSWORD, confirmation: 'SUPPRIMER' })).status).toBe(200)
+    expect((await fetch(`${BASE_URL}${url}`)).status).toBe(404)
   })
 })
