@@ -21,7 +21,9 @@ describe('getClientIp', () => {
   })
 })
 
-describe('mots de passe', () => {
+// bcrypt au coût 12 : plusieurs centaines de millisecondes par hachage, davantage sous la couverture de code
+// ou sur une machine chargée (CI). Délai explicite pour éviter les échecs intermittents.
+describe('mots de passe', { timeout: 30_000 }, () => {
   it('hache avec le coût configuré et vérifie', async () => {
     const hash = await hashUserPassword('motdepasse123')
     expect(bcrypt.getRounds(hash)).toBe(BCRYPT_ROUNDS)

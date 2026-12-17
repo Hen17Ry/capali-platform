@@ -33,3 +33,6 @@ public/workbox-*.js
 
 # Sauvegardes de production (données personnelles) : jamais dans le dépôt
 backups/
+
+# Rapports de couverture (npm run test:coverage)
+coverage/

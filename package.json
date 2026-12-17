@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "typecheck": "nuxi typecheck && tsc -p tests/tsconfig.json",
     "test:api": "vitest run --config vitest.api.config.ts"
   },
@@ -63,6 +64,7 @@
     "@types/node": "^25.6.0",
     "@types/node-cron": "^3.0.11",
     "@types/pg": "^8.20.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.3.0",
     "prettier": "^3.8.3",
