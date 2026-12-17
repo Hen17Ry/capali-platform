@@ -3,7 +3,7 @@ import { MENTOR_TOPICS, mentorModesLabel, mentorTopicLabel } from '~/utils/mento
 import { userStatusLabel } from '~/utils/userStatus'
 
 describe('mentorTopicLabel', () => {
-  it('traduit les sujets proposés à l\'inscription', () => {
+  it("traduit les sujets proposés à l'inscription", () => {
     expect(mentorTopicLabel('vie_quotidienne')).toBe('Vie quotidienne')
     expect(mentorTopicLabel('administratif')).toBe('Démarches administratives')
   })
@@ -13,15 +13,17 @@ describe('mentorTopicLabel', () => {
   })
 
   it('a un libellé pour chaque valeur proposée, sans doublon', () => {
-    const values = MENTOR_TOPICS.map(topic => topic.value)
+    const values = MENTOR_TOPICS.map((topic) => topic.value)
     expect(new Set(values).size).toBe(values.length)
     for (const value of values) expect(mentorTopicLabel(value)).not.toBe(value)
   })
 })
 
 describe('mentorModesLabel', () => {
-  it('décrit le format d\'accompagnement en texte', () => {
-    expect(mentorModesLabel({ acceptsRemote: true, acceptsInperson: true })).toBe('À distance ou en présentiel')
+  it("décrit le format d'accompagnement en texte", () => {
+    expect(mentorModesLabel({ acceptsRemote: true, acceptsInperson: true })).toBe(
+      'À distance ou en présentiel'
+    )
     expect(mentorModesLabel({ acceptsRemote: false, acceptsInperson: true })).toBe('En présentiel')
     expect(mentorModesLabel({ acceptsRemote: true, acceptsInperson: false })).toBe('À distance')
   })

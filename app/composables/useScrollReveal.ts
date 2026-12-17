@@ -9,7 +9,11 @@ export function useScrollReveal() {
   let observer: IntersectionObserver | null = null
 
   onMounted(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !('IntersectionObserver' in window)
+    )
+      return
 
     const elements = Array.from(document.querySelectorAll<HTMLElement>('.reveal, .reveal-stagger'))
     const viewportHeight = window.innerHeight
@@ -26,7 +30,7 @@ export function useScrollReveal() {
           observer?.unobserve(entry.target)
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' },
+      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
     )
     for (const element of elements) {
       if (!element.classList.contains('is-visible')) observer.observe(element)

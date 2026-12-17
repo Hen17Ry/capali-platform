@@ -23,7 +23,10 @@ function migrationsFolder(): string {
   if (process.env.MIGRATIONS_DIR) return process.env.MIGRATIONS_DIR
   // Image : /app/ops/migrate.mjs → /app/db/migrations ; sources : server/scripts → server/db/migrations.
   const candidate = fileURLToPath(new URL('../db/migrations', import.meta.url))
-  if (!existsSync(candidate)) throw new Error(`Dossier des migrations introuvable (${candidate}) : définissez MIGRATIONS_DIR.`)
+  if (!existsSync(candidate))
+    throw new Error(
+      `Dossier des migrations introuvable (${candidate}) : définissez MIGRATIONS_DIR.`
+    )
   return candidate
 }
 
@@ -33,10 +36,13 @@ async function migrateDatabase(databaseUrl: string) {
   try {
     await lock.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_ID])
     await migrate(drizzle(pool), { migrationsFolder: migrationsFolder() })
-    const { rows } = await pool.query<{ count: string }>('SELECT count(*) FROM drizzle.__drizzle_migrations')
-    console.log(`PostgreSQL : schéma à jour (${rows[0]?.count ?? '?'} migrations appliquées au total).`)
-  }
-  finally {
+    const { rows } = await pool.query<{ count: string }>(
+      'SELECT count(*) FROM drizzle.__drizzle_migrations'
+    )
+    console.log(
+      `PostgreSQL : schéma à jour (${rows[0]?.count ?? '?'} migrations appliquées au total).`
+    )
+  } finally {
     await lock.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_ID]).catch(() => {})
     lock.release()
     await pool.end()
@@ -61,14 +67,12 @@ async function ensureBucket() {
   try {
     await s3.send(new HeadBucketCommand({ Bucket: bucket }))
     console.log(`S3 : bucket « ${bucket} » présent.`)
-  }
-  catch (error) {
+  } catch (error) {
     const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
     if (status !== 404) throw error
     await s3.send(new CreateBucketCommand({ Bucket: bucket }))
     console.log(`S3 : bucket « ${bucket} » créé.`)
-  }
-  finally {
+  } finally {
     s3.destroy()
   }
 }

@@ -37,38 +37,50 @@ const name = process.env.ADMIN_NAME || 'Administrateur CAP ALI'
 
 async function seedAdmin() {
   if (!databaseUrl) throw new Error('NUXT_DATABASE_URL (ou DATABASE_URL) manquant.')
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Indiquez l\'adresse du compte : ADMIN_EMAIL=admin@mondomaine.org npm run db:seed')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    throw new Error(
+      "Indiquez l'adresse du compte : ADMIN_EMAIL=admin@mondomaine.org npm run db:seed"
+    )
 
   const pool = new Pool({ connectionString: databaseUrl })
   const db = drizzle(pool)
   try {
-    const [existing] = await db.select({ email: users.email }).from(users).where(eq(users.isAdmin, true)).limit(1)
+    const [existing] = await db
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.isAdmin, true))
+      .limit(1)
     if (existing) {
       console.log(`Un administrateur existe déjà (${existing.email}). Rien à faire.`)
       return
     }
 
     const provided = process.env.ADMIN_PASSWORD
-    if (provided && provided.length < 12) throw new Error('ADMIN_PASSWORD doit contenir au moins 12 caractères.')
+    if (provided && provided.length < 12)
+      throw new Error('ADMIN_PASSWORD doit contenir au moins 12 caractères.')
     const password = provided || crypto.randomBytes(18).toString('base64url')
 
-    const [admin] = await db.insert(users).values({
-      email,
-      name,
-      passwordHash: await bcrypt.hash(password, 12),
-      isAdmin: true,
-      status: 'installed',
-      emailVerifiedAt: new Date(),
-      termsAcceptedAt: new Date(),
-    }).returning({ id: users.id, email: users.email })
+    const [admin] = await db
+      .insert(users)
+      .values({
+        email,
+        name,
+        passwordHash: await bcrypt.hash(password, 12),
+        isAdmin: true,
+        status: 'installed',
+        emailVerifiedAt: new Date(),
+        termsAcceptedAt: new Date(),
+      })
+      .returning({ id: users.id, email: users.email })
 
     console.log(`Administrateur créé : ${admin!.email}`)
     if (!provided) {
       console.log(`Mot de passe temporaire (affiché une seule fois) : ${password}`)
-      console.log('Conservez-le dans un gestionnaire de mots de passe ; pour le changer : « Mot de passe oublié » sur la page de connexion.')
+      console.log(
+        'Conservez-le dans un gestionnaire de mots de passe ; pour le changer : « Mot de passe oublié » sur la page de connexion.'
+      )
     }
-  }
-  finally {
+  } finally {
     await pool.end()
   }
 }

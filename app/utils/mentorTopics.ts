@@ -13,7 +13,7 @@ export const MENTOR_TOPICS = [
   { value: 'orientation', label: 'Orientation', icon: '🧭' },
 ] as const
 
-const LABELS = new Map<string, string>(MENTOR_TOPICS.map(topic => [topic.value, topic.label]))
+const LABELS = new Map<string, string>(MENTOR_TOPICS.map((topic) => [topic.value, topic.label]))
 
 /** Libellé lisible d'un sujet : « vie_quotidienne » → « Vie quotidienne » ; un sujet libre est rendu tel quel. */
 export function mentorTopicLabel(value: string): string {
@@ -21,7 +21,10 @@ export function mentorTopicLabel(value: string): string {
 }
 
 /** Modes d'accompagnement d'un mentor, en texte (jamais par la seule couleur). */
-export function mentorModesLabel(mentor: { acceptsRemote?: boolean | null, acceptsInperson?: boolean | null }): string {
+export function mentorModesLabel(mentor: {
+  acceptsRemote?: boolean | null
+  acceptsInperson?: boolean | null
+}): string {
   if (mentor.acceptsRemote && mentor.acceptsInperson) return 'À distance ou en présentiel'
   if (mentor.acceptsInperson) return 'En présentiel'
   return 'À distance'
