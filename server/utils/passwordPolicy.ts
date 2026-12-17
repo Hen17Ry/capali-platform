@@ -20,7 +20,10 @@ const SERVICE_WORDS = ['capali']
 
 /** Minuscules, formes Unicode compatibles réunies, séparateurs retirés : « Cap-Ali », « C A P A L I »… */
 function compact(value: string): string {
-  return value.normalize('NFKC').toLowerCase().replace(/[\s._\-'’]+/g, '')
+  return value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s._\-'’]+/g, '')
 }
 
 export function passwordByteLength(password: string): number {
@@ -36,17 +39,21 @@ export function passwordProblems(password: string, context: PasswordContext = {}
   const problems: string[] = []
   const length = [...password].length
   if (length < PASSWORD_MIN_LENGTH) {
-    problems.push(`Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères (une phrase de plusieurs mots convient très bien).`)
+    problems.push(
+      `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères (une phrase de plusieurs mots convient très bien).`
+    )
   }
   if (passwordByteLength(password) > PASSWORD_MAX_BYTES) {
-    problems.push(`Le mot de passe est trop long : ${PASSWORD_MAX_BYTES} octets au plus (environ ${PASSWORD_MAX_BYTES} caractères sans accent).`)
+    problems.push(
+      `Le mot de passe est trop long : ${PASSWORD_MAX_BYTES} octets au plus (environ ${PASSWORD_MAX_BYTES} caractères sans accent).`
+    )
   }
   if (length >= PASSWORD_MIN_LENGTH && new Set([...password]).size <= 2) {
     problems.push('Le mot de passe ne doit pas répéter un ou deux caractères.')
   }
 
   const candidate = compact(password)
-  if (SERVICE_WORDS.some(word => candidate.includes(word))) {
+  if (SERVICE_WORDS.some((word) => candidate.includes(word))) {
     problems.push('Le mot de passe ne doit pas contenir le nom du site.')
   }
   const local = context.email ? compact(context.email.split('@')[0] ?? '') : ''

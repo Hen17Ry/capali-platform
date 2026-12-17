@@ -26,14 +26,23 @@ describe('règles de mot de passe', () => {
   })
 
   it('refuse le nom du site, quelle que soit son écriture', () => {
-    for (const password of ['Capali-2027-secret', 'mon cap ali chéri', 'C.A.P.A.L.I-paris-2025', 'xxCAP_ALIxx-1234']) {
+    for (const password of [
+      'Capali-2027-secret',
+      'mon cap ali chéri',
+      'C.A.P.A.L.I-paris-2025',
+      'xxCAP_ALIxx-1234',
+    ]) {
       expect(passwordProblems(password).join(' ')).toMatch(/nom du site/)
     }
   })
 
-  it('refuse la partie locale de l\'adresse email', () => {
-    expect(passwordProblems('jean.dupont-2025!', { email: 'jean.dupont@exemple.org' }).join(' ')).toMatch(/adresse email/)
-    expect(passwordProblems('une phrase sans rapport', { email: 'jean.dupont@exemple.org' })).toEqual([])
+  it("refuse la partie locale de l'adresse email", () => {
+    expect(
+      passwordProblems('jean.dupont-2025!', { email: 'jean.dupont@exemple.org' }).join(' ')
+    ).toMatch(/adresse email/)
+    expect(
+      passwordProblems('une phrase sans rapport', { email: 'jean.dupont@exemple.org' })
+    ).toEqual([])
   })
 
   it('refuse un ou deux caractères répétés', () => {
@@ -58,17 +67,20 @@ describe('mots de passe compromis (k-anonymat)', () => {
   })
 
   function stubRange(lines: (prefix: string) => string, status = 200) {
-    const calls: Array<{ url: string, headers: Record<string, string> }> = []
-    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-      calls.push({ url, headers: init?.headers as Record<string, string> })
-      return new Response(lines(url.slice(-5)), { status })
-    }))
+    const calls: Array<{ url: string; headers: Record<string, string> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, headers: init?.headers as Record<string, string> })
+        return new Response(lines(url.slice(-5)), { status })
+      })
+    )
     process.env.NUXT_PWNED_PASSWORDS_API = 'https://pwned.test'
     resetConfigCache()
     return calls
   }
 
-  it('n\'envoie que les 5 premiers caractères de l\'empreinte, avec remplissage', async () => {
+  it("n'envoie que les 5 premiers caractères de l'empreinte, avec remplissage", async () => {
     const digest = sha1('le chat dort sous la table')
     const calls = stubRange(() => 'ABCDEF0123456789ABCDEF0123456789ABC:3\r\n')
     expect(await checkPwnedPassword('le chat dort sous la table')).toBe('clean')
@@ -86,10 +98,15 @@ describe('mots de passe compromis (k-anonymat)', () => {
     expect(await checkPwnedPassword('motdepasse123')).toBe('clean')
   })
 
-  it('service indisponible : le contrôle est ignoré (indisponible), sans lever d\'erreur', async () => {
+  it("service indisponible : le contrôle est ignoré (indisponible), sans lever d'erreur", async () => {
     stubRange(() => 'erreur', 503)
     expect(await checkPwnedPassword('motdepasse123')).toBe('unavailable')
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('ECONNREFUSED') }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('ECONNREFUSED')
+      })
+    )
     expect(await checkPwnedPassword('motdepasse123')).toBe('unavailable')
   })
 

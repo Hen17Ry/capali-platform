@@ -40,9 +40,10 @@ export async function checkPwnedPassword(password: string): Promise<BreachCheckR
       if (hashSuffix === suffix && Number(count) > 0) return 'pwned'
     }
     return 'clean'
-  }
-  catch (error) {
-    logger.warn('password.breach_check_unavailable', { error: error instanceof Error ? error.message : String(error) })
+  } catch (error) {
+    logger.warn('password.breach_check_unavailable', {
+      error: error instanceof Error ? error.message : String(error),
+    })
     return 'unavailable'
   }
 }

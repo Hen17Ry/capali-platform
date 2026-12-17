@@ -44,7 +44,9 @@ interface Account {
 }
 
 function usage(): never {
-  console.error('Usage : admin-security <audit | check-password [--all-users] | rotate (--email <adresse> | --all-admins) | revoke-sessions (--email <adresse> | --all-admins)>')
+  console.error(
+    'Usage : admin-security <audit | check-password [--all-users] | rotate (--email <adresse> | --all-admins) | revoke-sessions (--email <adresse> | --all-admins)>'
+  )
   process.exit(2)
 }
 
@@ -59,7 +61,9 @@ async function readSecret(prompt: string): Promise<string> {
   if (!stdin.isTTY) {
     const chunks: Buffer[] = []
     for await (const chunk of stdin) chunks.push(chunk as Buffer)
-    return Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '')
+    return Buffer.concat(chunks)
+      .toString('utf8')
+      .replace(/\r?\n$/, '')
   }
   process.stderr.write(prompt)
   stdin.setRawMode(true)
@@ -103,9 +107,9 @@ async function sessionsOf(redis: Redis, userId: string): Promise<string[]> {
         const raw = values[index]
         if (!raw) return
         try {
-          if ((JSON.parse(raw) as { userId?: string }).userId === userId) ids.add(key.slice(SESSION_PREFIX.length))
-        }
-        catch {
+          if ((JSON.parse(raw) as { userId?: string }).userId === userId)
+            ids.add(key.slice(SESSION_PREFIX.length))
+        } catch {
           // valeur illisible : ignorée
         }
       })
@@ -123,24 +127,38 @@ async function revokeSessions(redis: Redis, account: Account): Promise<number> {
   multi.del(USER_SESSIONS_PREFIX + account.id)
   await multi.exec()
   // Les WebSocket ouverts sont fermés par l'application qui écoute ce canal.
-  await redis.publish(REALTIME_CHANNEL, JSON.stringify({ userId: account.id, payload: REALTIME_DISCONNECT, scope: {} }))
+  await redis.publish(
+    REALTIME_CHANNEL,
+    JSON.stringify({ userId: account.id, payload: REALTIME_DISCONNECT, scope: {} })
+  )
   return ids.length
 }
 
-async function selectAccounts(pool: Pool, args: string[], { allUsers = false } = {}): Promise<Account[]> {
+async function selectAccounts(
+  pool: Pool,
+  args: string[],
+  { allUsers = false } = {}
+): Promise<Account[]> {
   const columns = 'id, email, is_admin, password_hash, email_verified_at, suspended_at, created_at'
   const email = option(args, '--email')?.trim().toLowerCase()
   if (email) {
-    const { rows } = await pool.query<Account>(`SELECT ${columns} FROM users WHERE email = $1 AND deleted_at IS NULL`, [email])
+    const { rows } = await pool.query<Account>(
+      `SELECT ${columns} FROM users WHERE email = $1 AND deleted_at IS NULL`,
+      [email]
+    )
     if (!rows.length) throw new Error(`Aucun compte actif pour ${email}.`)
     return rows
   }
   if (allUsers) {
-    const { rows } = await pool.query<Account>(`SELECT ${columns} FROM users WHERE deleted_at IS NULL ORDER BY is_admin DESC, created_at`)
+    const { rows } = await pool.query<Account>(
+      `SELECT ${columns} FROM users WHERE deleted_at IS NULL ORDER BY is_admin DESC, created_at`
+    )
     return rows
   }
   if (args.includes('--all-admins') || args[0] === 'audit' || args[0] === 'check-password') {
-    const { rows } = await pool.query<Account>(`SELECT ${columns} FROM users WHERE is_admin AND deleted_at IS NULL ORDER BY created_at`)
+    const { rows } = await pool.query<Account>(
+      `SELECT ${columns} FROM users WHERE is_admin AND deleted_at IS NULL ORDER BY created_at`
+    )
     return rows
   }
   usage()
@@ -151,7 +169,8 @@ const day = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : '�
 async function main() {
   const args = process.argv.slice(2)
   const command = args[0]
-  if (!command || !['audit', 'check-password', 'rotate', 'revoke-sessions'].includes(command)) usage()
+  if (!command || !['audit', 'check-password', 'rotate', 'revoke-sessions'].includes(command))
+    usage()
 
   const databaseUrl = process.env.NUXT_DATABASE_URL || process.env.DATABASE_URL
   const redisUrl = process.env.NUXT_REDIS_URL || process.env.REDIS_URL
@@ -172,11 +191,19 @@ async function main() {
           admin.suspended_at ? 'suspendu' : null,
           admin.password_hash ? null : 'sans mot de passe',
         ].filter(Boolean)
-        console.log(`- ${admin.email} · créé le ${day(admin.created_at)} · sessions ouvertes : ${sessions}${flags.length ? ` · ${flags.join(', ')}` : ''}`)
+        console.log(
+          `- ${admin.email} · créé le ${day(admin.created_at)} · sessions ouvertes : ${sessions}${flags.length ? ` · ${flags.join(', ')}` : ''}`
+        )
       }
-      const { rows: [demo] } = await pool.query<{ count: number }>(
-        'SELECT count(*)::int AS count FROM users WHERE email LIKE $1 AND deleted_at IS NULL', [`%@${DEMO_DOMAIN}`])
-      console.log(`Comptes de démonstration (@${DEMO_DOMAIN}) : ${demo?.count ?? 0}${demo?.count ? '  ← à supprimer en production' : ''}`)
+      const {
+        rows: [demo],
+      } = await pool.query<{ count: number }>(
+        'SELECT count(*)::int AS count FROM users WHERE email LIKE $1 AND deleted_at IS NULL',
+        [`%@${DEMO_DOMAIN}`]
+      )
+      console.log(
+        `Comptes de démonstration (@${DEMO_DOMAIN}) : ${demo?.count ?? 0}${demo?.count ? '  ← à supprimer en production' : ''}`
+      )
       return
     }
 
@@ -186,15 +213,17 @@ async function main() {
       if (!candidate) throw new Error('Mot de passe vide.')
       const matches: Account[] = []
       for (const account of accounts) {
-        if (account.password_hash && await bcrypt.compare(candidate, account.password_hash)) matches.push(account)
+        if (account.password_hash && (await bcrypt.compare(candidate, account.password_hash)))
+          matches.push(account)
       }
       console.log(`${accounts.length} compte(s) contrôlé(s).`)
       if (!matches.length) {
-        console.log('Aucun compte n\'utilise ce mot de passe.')
+        console.log("Aucun compte n'utilise ce mot de passe.")
         return
       }
       console.log(`${matches.length} compte(s) utilisent ce mot de passe :`)
-      for (const match of matches) console.log(`- ${match.email}${match.is_admin ? ' (administrateur)' : ''}`)
+      for (const match of matches)
+        console.log(`- ${match.email}${match.is_admin ? ' (administrateur)' : ''}`)
       console.log('Corrigez avec : rotate --email <adresse> (ou --all-admins).')
       process.exitCode = 3
       return
@@ -210,21 +239,24 @@ async function main() {
         const password = crypto.randomBytes(18).toString('base64url')
         await pool.query(
           'UPDATE users SET password_hash = $1, reset_password_token = NULL, reset_password_expires = NULL WHERE id = $2',
-          [await bcrypt.hash(password, 12), account.id])
+          [await bcrypt.hash(password, 12), account.id]
+        )
         const closed = await revokeSessions(redis!, account)
-        console.log(`${account.email} : nouveau mot de passe temporaire (affiché une seule fois) : ${password}`)
+        console.log(
+          `${account.email} : nouveau mot de passe temporaire (affiché une seule fois) : ${password}`
+        )
         console.log(`  ${closed} session(s) fermée(s), liens de réinitialisation annulés.`)
-      }
-      else {
+      } else {
         const closed = await revokeSessions(redis!, account)
         console.log(`${account.email} : ${closed} session(s) fermée(s).`)
       }
     }
     if (command === 'rotate') {
-      console.log('Transmettez chaque mot de passe par un canal sûr ; chaque administrateur le remplace ensuite par « Mot de passe oublié ».')
+      console.log(
+        'Transmettez chaque mot de passe par un canal sûr ; chaque administrateur le remplace ensuite par « Mot de passe oublié ».'
+      )
     }
-  }
-  finally {
+  } finally {
     await pool.end()
     redis?.disconnect()
   }
