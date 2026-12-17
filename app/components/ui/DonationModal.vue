@@ -172,7 +172,7 @@ async function submitKkiapay() {
   isLoading.value = true
   try {
     // Le serveur enregistre le don en attente et calcule le montant en XOF.
-    const res = await $fetch<{ id: string, amountXof: number, publicKey: string, sandbox: boolean }>('/api/donate/kkiapay', {
+    const res = await $fetch<{ id: string, amountXof: number, partnerId: string, publicKey: string, sandbox: boolean }>('/api/donate/kkiapay', {
       method: 'POST',
       body: form,
     })
@@ -183,6 +183,7 @@ async function submitKkiapay() {
       email: form.email,
       name: `${form.firstName} ${form.lastName}`,
       data: res.id,
+      partnerId: res.partnerId,
       callback: `${window.location.origin}/donate/success?method=kkiapay&donation_id=${res.id}`,
     })
     close()

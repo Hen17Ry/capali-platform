@@ -4,7 +4,7 @@ import { donations } from '~~/server/db/schema'
 import { getConfig } from '~~/server/utils/config'
 import { httpError, validateBody } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
-import { donationRequestSchema, eurToCents, getStripe, stripeCheckoutExpiresAt } from '~~/server/utils/payments'
+import { donationRequestSchema, eurToCents, getStripe, recordStripeCheckout, stripeCheckoutExpiresAt } from '~~/server/utils/payments'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
 
 export default defineEventHandler(async (event) => {
@@ -42,6 +42,7 @@ export default defineEventHandler(async (event) => {
       cancel_url: `${appUrl}/?donate_cancelled=true`,
     })
     await db.update(donations).set({ transactionId: session.id }).where(eq(donations.id, donation.id))
+    await recordStripeCheckout(session, { donationId: donation.id, amountCents: eurToCents(input.amount) })
     return { url: session.url }
   }
   catch (error) {

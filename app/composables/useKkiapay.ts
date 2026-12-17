@@ -12,6 +12,8 @@ export interface KkiapayWidgetOptions {
   phone?: string
   name?: string
   data?: string
+  /** Référence de la tentative de paiement : Kkiapay la renvoie au webhook, qui rattache ainsi le paiement. */
+  partnerId?: string
   theme?: string
 }
 

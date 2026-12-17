@@ -2,7 +2,8 @@ import { pgTable, uuid, varchar, text, timestamp, pgEnum, boolean, integer } fro
 import { users } from './users'
 
 export const eventTypeEnum = pgEnum('event_type', ['france', 'benin', 'online'])
-export const paymentStatusEnum = pgEnum('payment_status', ['pending', 'paid', 'free', 'failed'])
+// `refunded` : billet remboursé en totalité, donc plus valable (ni place réservée, ni rappel).
+export const paymentStatusEnum = pgEnum('payment_status', ['pending', 'paid', 'free', 'failed', 'refunded'])
 
 export const events = pgTable('events', {
   id: uuid('id').primaryKey().defaultRandom(),

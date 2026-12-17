@@ -7,15 +7,16 @@ import { getConfig } from '~~/server/utils/config'
 import { emailService } from '~~/server/utils/email'
 import { emailSchema, httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
+import { formatEventDate, formatEventLocation } from '~~/server/utils/eventFormat'
+import { createPaymentAttempt } from '~~/server/utils/paymentAttempts'
 import {
   confirmStripeTicket,
   eurToCents,
   eurToXof,
-  formatEventDate,
-  formatEventLocation,
   getStripe,
   kkiapayWidgetConfig,
   PENDING_PAYMENT_TTL_MS,
+  recordStripeCheckout,
   stripeCheckoutExpiresAt,
 } from '~~/server/utils/payments'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
@@ -127,13 +128,16 @@ export default defineEventHandler(async (event) => {
   }
 
   if (input.paymentProvider === 'kkiapay') {
+    const amountXof = eurToXof(evt.priceEur ?? 0)
+    const attempt = await createPaymentAttempt(db, { provider: 'kkiapay', purpose: 'event_ticket', attendeeId: attendee.id, amount: amountXof, currency: 'XOF' })
     return {
       success: true,
       status: 'pending',
       provider: 'kkiapay',
       attendeeId: attendee.id,
       amountEur: evt.priceEur ?? 0,
-      amountXof: eurToXof(evt.priceEur ?? 0),
+      amountXof,
+      partnerId: attempt.reference,
       ...kkiapayWidgetConfig(),
     }
   }
@@ -168,6 +172,7 @@ export default defineEventHandler(async (event) => {
       cancel_url: `${appUrl}/events/${evt.id}?payment=canceled`,
     })
     await db.update(eventAttendees).set({ transactionId: session.id }).where(eq(eventAttendees.id, attendee.id))
+    await recordStripeCheckout(session, { attendeeId: attendee.id, amountCents: eurToCents(evt.priceEur ?? 0) })
     return { success: true, status: 'pending', provider: 'stripe', checkoutUrl: session.url }
   }
   catch (error) {

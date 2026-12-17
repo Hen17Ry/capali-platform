@@ -8,6 +8,9 @@
       <p class="text-lg text-neutral-600 mb-8 max-w-lg mx-auto">
         Votre générosité nous permet de continuer à accompagner la jeunesse africaine. Vous recevrez très bientôt un reçu de votre paiement par email.
       </p>
+      <p v-if="statusMessage" class="payment-status mb-8 max-w-lg mx-auto" :class="`payment-status--${verification}`" role="status">
+        {{ statusMessage }}
+      </p>
       <NuxtLink to="/" class="btn btn--primary">
         Retour à l'accueil
       </NuxtLink>
@@ -22,33 +25,53 @@ useHead({
   title: 'Merci pour votre don !'
 })
 
+/**
+ * La confirmation par le navigateur accélère l'affichage mais n'est pas nécessaire : le serveur confirme le
+ * paiement de lui-même (webhook du prestataire puis rapprochement automatique), même si cette page n'est jamais vue.
+ */
+type Verification = 'idle' | 'checking' | 'confirmed' | 'pending' | 'error'
+const verification = ref<Verification>('idle')
+const statusMessage = computed(() => ({
+  idle: '',
+  checking: 'Vérification de votre paiement…',
+  confirmed: 'Paiement confirmé.',
+  pending: 'Votre paiement est en cours de confirmation auprès de l\'opérateur. Vous recevrez votre reçu par email dès qu\'il sera confirmé : inutile de payer à nouveau.',
+  error: 'Nous n\'avons pas pu confirmer ce paiement depuis cette page. S\'il a bien été débité, il sera confirmé automatiquement et vous recevrez votre reçu par email.',
+})[verification.value])
+
+const RETRY_DELAYS_MS = [3000, 10_000, 30_000]
+
+async function verifyWithRetry(url: string, body: Record<string, unknown>) {
+  verification.value = 'checking'
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await $fetch<{ status: string }>(url, { method: 'POST', body })
+      verification.value = res.status === 'completed' || res.status === 'already_completed' ? 'confirmed' : 'pending'
+      if (verification.value === 'confirmed' || attempt >= RETRY_DELAYS_MS.length) return
+    }
+    catch (err: any) {
+      const status = err?.statusCode ?? err?.response?.status
+      // Erreur définitive (paiement refusé, transaction invalide) : inutile de réessayer.
+      if ((status && status < 500 && status !== 429) || attempt >= RETRY_DELAYS_MS.length) {
+        verification.value = 'error'
+        return
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS_MS[attempt]))
+  }
+}
+
 onMounted(async () => {
   const method = route.query.method as string
   const sessionId = route.query.session_id
   const transactionId = route.query.transaction_id
   const donationId = route.query.donation_id
-  
+
   if (method === 'kkiapay' && transactionId && donationId) {
-    try {
-      await $fetch('/api/donate/verify-kkiapay', {
-        method: 'POST',
-        body: { transactionId, donationId }
-      })
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error('Erreur lors de la vérification Kkiapay:', err)
-    }
-  } else if (sessionId) {
-    try {
-      // Vérification Stripe
-      await $fetch('/api/donate/verify', {
-        method: 'POST',
-        body: { sessionId }
-      })
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error('Erreur lors de la vérification Stripe:', err)
-    }
+    await verifyWithRetry('/api/donate/verify-kkiapay', { transactionId, donationId })
+  }
+  else if (sessionId) {
+    await verifyWithRetry('/api/donate/verify', { sessionId })
   }
 })
 </script>
@@ -76,6 +99,17 @@ onMounted(async () => {
   color: var(--green-600);
   width: 48px;
   height: 48px;
+}
+.payment-status {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--neutral-0);
+  border: 1px solid var(--neutral-200);
+  color: var(--neutral-700);
+}
+.payment-status--confirmed {
+  border-color: var(--green-600);
+  color: var(--green-800);
 }
 @keyframes scale-up {
   0% { transform: scale(0); }

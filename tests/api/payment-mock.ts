@@ -3,9 +3,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 
 /**
- * Faux services tiers pour les tests d'API : Stripe (sessions Checkout), Kkiapay (statut de transaction),
- * Pwned Passwords (API par plage). Les tests pilotent l'état via /__mock/* (marquer une session payée,
- * déclarer une transaction Kkiapay, publier un mot de passe dans une « fuite », simuler une panne).
+ * Faux services tiers pour les tests d'API : Stripe (sessions Checkout, charges, remboursements), Kkiapay (statut
+ * de transaction), Pwned Passwords (API par plage). Les tests pilotent l'état via /__mock/* (marquer une session
+ * payée, rembourser, déclarer une transaction Kkiapay, ralentir ou couper un service). Aucun paiement réel.
  */
 interface Session {
   id: string
@@ -21,6 +21,27 @@ interface Session {
   cancel_url: string
   url: string
   expires_at: number
+  payment_intent: string | null
+}
+
+interface Charge {
+  id: string
+  object: 'charge'
+  amount: number
+  amount_refunded: number
+  refunded: boolean
+  currency: string
+  payment_intent: string
+}
+
+interface KkiapayTx {
+  status: string
+  amount: number
+  partnerId?: string
+  failureCode?: string
+  client?: { email?: string }
+  /** Latence simulée de l'API de vérification (ms). */
+  delayMs?: number
 }
 
 export interface PaymentMock {
@@ -49,7 +70,10 @@ function json(res: ServerResponse, status: number, payload: unknown) {
 
 export async function startPaymentMock(): Promise<PaymentMock> {
   const sessions = new Map<string, Session>()
-  const kkiapay = new Map<string, { status: string, amount: number }>()
+  const kkiapay = new Map<string, KkiapayTx>()
+  const kkiapayCalls = new Map<string, number>()
+  let kkiapayDown = false
+  const charges = new Map<string, Charge>()
   const pwned = new Set<string>()
   let pwnedDown = false
   let counter = 0
@@ -69,13 +93,47 @@ export async function startPaymentMock(): Promise<PaymentMock> {
       // Permet de simuler un montant payé différent de celui attendu.
       const override = body ? JSON.parse(body) as { amount_total?: number } : {}
       if (override.amount_total !== undefined) session.amount_total = override.amount_total
+      const suffix = session.id.slice(-12)
+      session.payment_intent = `pi_mock${suffix}`
+      charges.set(`ch_mock${suffix}`, {
+        id: `ch_mock${suffix}`,
+        object: 'charge',
+        amount: session.amount_total,
+        amount_refunded: 0,
+        refunded: false,
+        currency: session.currency,
+        payment_intent: session.payment_intent,
+      })
       return json(res, 200, session)
     }
+    const expire = url.pathname.match(/^\/__mock\/sessions\/([\w-]+)\/expire$/)
+    if (expire && req.method === 'POST') {
+      const session = sessions.get(expire[1]!)
+      if (!session) return json(res, 404, {})
+      session.status = 'expired'
+      return json(res, 200, session)
+    }
+    // Remboursement émis « depuis le tableau de bord » : montant remboursé cumulé (0 = remboursement annulé).
+    const refund = url.pathname.match(/^\/__mock\/charges\/([\w-]+)\/refund$/)
+    if (refund && req.method === 'POST') {
+      const charge = charges.get(refund[1]!)
+      if (!charge) return json(res, 404, {})
+      const { amountRefunded } = JSON.parse(body) as { amountRefunded: number }
+      charge.amount_refunded = amountRefunded
+      charge.refunded = amountRefunded >= charge.amount
+      return json(res, 200, charge)
+    }
     if (url.pathname === '/__mock/kkiapay' && req.method === 'POST') {
-      const { transactionId, status, amount } = JSON.parse(body) as { transactionId: string, status: string, amount: number }
-      kkiapay.set(transactionId, { status, amount })
+      const { transactionId, ...transaction } = JSON.parse(body) as { transactionId: string } & KkiapayTx
+      kkiapay.set(transactionId, transaction)
       return json(res, 200, {})
     }
+    if (url.pathname === '/__mock/kkiapay/outage' && req.method === 'POST') {
+      kkiapayDown = (JSON.parse(body) as { down: boolean }).down
+      return json(res, 200, {})
+    }
+    const calls = url.pathname.match(/^\/__mock\/kkiapay\/calls\/([\w-]+)$/)
+    if (calls && req.method === 'GET') return json(res, 200, { calls: kkiapayCalls.get(calls[1]!) ?? 0 })
 
     if (url.pathname === '/__mock/pwned' && req.method === 'POST') {
       const { passwords = [], down } = JSON.parse(body || '{}') as { passwords?: string[], down?: boolean }
@@ -119,9 +177,27 @@ export async function startPaymentMock(): Promise<PaymentMock> {
         cancel_url: form.cancel_url ?? '',
         url: `https://checkout.stripe.test/pay/${id}`,
         expires_at: Number(form.expires_at ?? 0),
+        payment_intent: null,
       }
       sessions.set(id, session)
       return json(res, 200, session)
+    }
+    if (url.pathname === '/v1/checkout/sessions' && req.method === 'GET') {
+      const paymentIntent = url.searchParams.get('payment_intent')
+      const data = [...sessions.values()].filter(session => !paymentIntent || session.payment_intent === paymentIntent)
+      return json(res, 200, { object: 'list', data, has_more: false, url: '/v1/checkout/sessions' })
+    }
+    const charge = url.pathname.match(/^\/v1\/charges\/([\w-]+)$/)
+    if (charge && req.method === 'GET') {
+      const found = charges.get(charge[1]!)
+      if (!found) return json(res, 404, { error: { type: 'invalid_request_error', message: 'No such charge' } })
+      return json(res, 200, found)
+    }
+    const intent = url.pathname.match(/^\/v1\/payment_intents\/([\w-]+)$/)
+    if (intent && req.method === 'GET') {
+      const found = [...charges.values()].find(entry => entry.payment_intent === intent[1])
+      if (!found) return json(res, 404, { error: { type: 'invalid_request_error', message: 'No such payment_intent' } })
+      return json(res, 200, { id: intent[1], object: 'payment_intent', latest_charge: found.id, status: 'succeeded' })
     }
     const retrieve = url.pathname.match(/^\/v1\/checkout\/sessions\/([\w-]+)(\/expire)?$/)
     if (retrieve) {
@@ -134,10 +210,14 @@ export async function startPaymentMock(): Promise<PaymentMock> {
     // ─── API Kkiapay ───
     if (url.pathname === '/api/v1/transactions/status' && req.method === 'POST') {
       if (req.headers['x-private-key'] === undefined) return json(res, 401, { status: 'UNAUTHORIZED' })
+      if (kkiapayDown) return json(res, 503, { status: 'SERVICE_UNAVAILABLE' })
       const { transactionId } = JSON.parse(body || '{}') as { transactionId?: string }
+      if (transactionId) kkiapayCalls.set(transactionId, (kkiapayCalls.get(transactionId) ?? 0) + 1)
       const transaction = transactionId ? kkiapay.get(transactionId) : undefined
       if (!transaction) return json(res, 404, { status: 'TRANSACTION_NOT_FOUND' })
-      return json(res, 200, { transactionId, ...transaction })
+      const { delayMs, ...visible } = transaction
+      if (delayMs) await new Promise(resolve => setTimeout(resolve, delayMs))
+      return json(res, 200, { transactionId, fees: 0, ...visible })
     }
 
     json(res, 404, { error: `route simulée inconnue : ${req.method} ${url.pathname}` })

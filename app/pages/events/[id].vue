@@ -212,14 +212,22 @@ onMounted(async () => {
             transactionId
           }
         })
-        if (res.success) {
+        if (res.success && (res.status === 'pending' || res.status === 'needs_review')) {
+          // Opérateur Mobile Money pas encore définitif : le serveur confirmera de lui-même (rapprochement).
+          showAlert('Paiement en cours de confirmation', 'Votre paiement est en cours de confirmation auprès de l\'opérateur. Vous recevrez un email dès qu\'il sera confirmé : inutile de payer à nouveau.')
+        } else if (res.success) {
           showAlert('Inscription confirmée', 'Paiement Kkiapay réussi ! Vous êtes bien inscrit. Un mail de confirmation vous a été envoyé.')
           handleRegistrationSuccess()
         } else {
           showAlert('Échec de validation', 'Le paiement Kkiapay n\'a pas pu être validé.', 'error')
         }
       } catch(e: any) {
-        showAlert('Erreur', 'Erreur lors de la validation Kkiapay : ' + (e?.data?.message || e?.message), 'error')
+        const status = e?.statusCode ?? e?.response?.status
+        if (!status || status >= 500) {
+          showAlert('Paiement en cours de confirmation', 'La confirmation n\'a pas pu être obtenue depuis cette page. Si votre compte a été débité, le paiement sera confirmé automatiquement et vous recevrez un email : inutile de payer à nouveau.')
+        } else {
+          showAlert('Erreur', 'Erreur lors de la validation Kkiapay : ' + (e?.data?.message || e?.message), 'error')
+        }
       }
     }
     router.replace({ query: {} }) // Nettoyer l'URL

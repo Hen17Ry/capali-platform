@@ -4,6 +4,8 @@ export const donationStatusEnum = pgEnum('donation_status', [
   'pending',
   'completed',
   'failed',
+  // Remboursé en totalité (Stripe : charge.refunded ; Kkiapay : transaction REVERTED).
+  'refunded',
 ])
 
 export const donationMethodEnum = pgEnum('donation_method', [

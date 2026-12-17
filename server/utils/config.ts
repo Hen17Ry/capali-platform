@@ -19,7 +19,8 @@ export interface AppConfig {
   s3: { endpoint: string; publicUrl: string; accessKey: string; secretKey: string; bucket: string; region: string }
   /** `apiBase` : uniquement pour les tests (faux service local), interdit en production. */
   stripe: { secretKey: string; webhookSecret: string; apiBase: string }
-  kkiapay: { publicKey: string; secretKey: string; privateKey: string; sandbox: boolean; apiBase: string }
+  /** `webhookSecret` : « hash secret » saisi dans le tableau de bord Kkiapay (onglet Webhook). */
+  kkiapay: { publicKey: string; secretKey: string; privateKey: string; webhookSecret: string; sandbox: boolean; apiBase: string }
   trustProxyHops: number
   /** Production avec des paiements fictifs (clé Stripe de test, bac à sable Kkiapay) : préproduction uniquement. */
   allowTestPayments: boolean
@@ -86,6 +87,7 @@ export function loadConfig(env: EnvSource = process.env): AppConfig {
       publicKey: pick(env, 'NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY', 'KKIAPAY_PUBLIC_KEY'),
       secretKey: pick(env, 'NUXT_KKIAPAY_SECRET_KEY', 'KKIAPAY_SECRET_KEY'),
       privateKey: pick(env, 'NUXT_KKIAPAY_PRIVATE_KEY', 'KKIAPAY_PRIVATE_KEY'),
+      webhookSecret: pick(env, 'NUXT_KKIAPAY_WEBHOOK_SECRET', 'KKIAPAY_WEBHOOK_SECRET'),
       // Bac à sable par défaut hors production ; en production il faut le demander explicitement.
       sandbox: bool(pick(env, 'NUXT_PUBLIC_KKIAPAY_SANDBOX', 'KKIAPAY_SANDBOX'), !isProduction),
       apiBase: normalizeBaseUrl(pick(env, 'NUXT_KKIAPAY_API_BASE')),
@@ -156,6 +158,11 @@ export function validateProductionConfig(config: AppConfig): string[] {
   if (kkiapayKeys.some(Boolean) && !kkiapayKeys.every(Boolean)) {
     problems.push('Kkiapay : NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY, NUXT_KKIAPAY_SECRET_KEY et NUXT_KKIAPAY_PRIVATE_KEY vont ensemble.')
   }
+  // Sans webhook, un paiement Mobile Money n'est confirmé que si le navigateur revient sur le site : Mobile Money
+  // n'est pas activé en production tant que le webhook (et donc le rapprochement automatique) n'est pas configuré.
+  if (kkiapayKeys.some(Boolean) && config.kkiapay.webhookSecret.length < 16) {
+    problems.push('NUXT_KKIAPAY_WEBHOOK_SECRET (16 caractères minimum, « hash secret » du webhook Kkiapay) est obligatoire quand Kkiapay est activé.')
+  }
 
   // Paiements fictifs : une carte de test ou une transaction du bac à sable validerait un vrai billet ou un don.
   if (!config.allowTestPayments) {
@@ -173,7 +180,7 @@ export function validateProductionConfig(config: AppConfig): string[] {
 
   const secrets = [
     config.appSecret, config.databaseUrl, config.redisUrl, config.mongodbUri,
-    config.s3.accessKey, config.s3.secretKey, config.stripe.webhookSecret,
+    config.s3.accessKey, config.s3.secretKey, config.stripe.webhookSecret, config.kkiapay.webhookSecret,
   ].join(' ')
   for (const value of KNOWN_DEFAULT_SECRETS) {
     if (secrets.includes(value)) problems.push(`Une variable contient la valeur par défaut publique « ${value} ».`)

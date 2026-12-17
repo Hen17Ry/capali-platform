@@ -131,7 +131,7 @@ async function submitForm() {
 }
 
 // Paiement Mobile Money : paramètres (montant XOF, clé, bac à sable) fournis par le serveur.
-async function openKkiapay(res: { attendeeId: string, amountXof: number, publicKey: string, sandbox: boolean }) {
+async function openKkiapay(res: { attendeeId: string, amountXof: number, partnerId: string, publicKey: string, sandbox: boolean }) {
   await openWidget({
     amount: res.amountXof,
     key: res.publicKey,
@@ -140,6 +140,7 @@ async function openKkiapay(res: { attendeeId: string, amountXof: number, publicK
     phone: form.phone,
     name: form.name,
     data: res.attendeeId,
+    partnerId: res.partnerId,
     callback: `${window.location.origin}/events/${props.event.id}?payment=kkiapay_success&attendeeId=${res.attendeeId}`,
   })
   close()

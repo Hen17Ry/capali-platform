@@ -14,7 +14,7 @@ export const TEST_ENV = {
   appSecret: 'test-secret-0123456789abcdefghijklmnopqrstuvwxyz-0123456789',
   stripeSecretKey: 'sk_test_capali_api_tests',
   stripeWebhookSecret: 'whsec_capali_api_tests',
-  kkiapay: { publicKey: 'pk_test_capali', secretKey: 'sk_test_capali', privateKey: 'pv_test_capali' },
+  kkiapay: { publicKey: 'pk_test_capali', secretKey: 'sk_test_capali', privateKey: 'pv_test_capali', webhookSecret: 'kkiapay-webhook-secret-tests' },
 }
 
 /** Variables passées au serveur testé (build de production lancé en mode test). */
@@ -40,6 +40,7 @@ export function serverEnv(paymentMockUrl: string): Record<string, string> {
     NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY: TEST_ENV.kkiapay.publicKey,
     NUXT_KKIAPAY_SECRET_KEY: TEST_ENV.kkiapay.secretKey,
     NUXT_KKIAPAY_PRIVATE_KEY: TEST_ENV.kkiapay.privateKey,
+    NUXT_KKIAPAY_WEBHOOK_SECRET: TEST_ENV.kkiapay.webhookSecret,
     NUXT_KKIAPAY_API_BASE: paymentMockUrl,
     NUXT_PWNED_PASSWORDS_API: `${paymentMockUrl}/pwned`,
     // Chaque client de test se présente avec sa propre IP (X-Forwarded-For) : les limites de débit restent actives.

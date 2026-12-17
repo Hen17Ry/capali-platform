@@ -5,7 +5,8 @@ import { eventAttendees, events } from '../db/schema'
 import { emailService } from '../utils/email'
 import { logger } from '../utils/logger'
 import { expireStaleMentorshipRequests } from '../utils/mentorship'
-import { formatEventDate, formatEventLocation } from '../utils/payments'
+import { reconcilePayments } from '../utils/paymentReconciliation'
+import { formatEventDate, formatEventLocation } from '../utils/eventFormat'
 import { getRedis, withLock } from '../utils/redis'
 
 /**
@@ -38,11 +39,11 @@ export async function sendEventReminders(now = new Date()): Promise<number> {
   return sent
 }
 
-function schedule(name: string, expression: string, task: () => Promise<unknown>) {
+function schedule(name: string, expression: string, task: () => Promise<unknown>, lockSeconds = 15 * 60) {
   cron.schedule(expression, async () => {
     try {
       // Plusieurs instances de l'application : une seule exécute la tâche.
-      await withLock(`cron:${name}`, 15 * 60, task)
+      await withLock(`cron:${name}`, lockSeconds, task)
     }
     catch (error) {
       logger.error('cron.task_failed', { error, task: name })
@@ -54,4 +55,6 @@ export default defineNitroPlugin(() => {
   if (import.meta.prerender || process.env.NODE_ENV === 'test' || process.env.NUXT_DISABLE_CRON === 'true') return
   schedule('event-reminders', '0 * * * *', () => sendEventReminders())
   schedule('mentorship-expiry', '15 * * * *', () => expireStaleMentorshipRequests())
+  // Paiements : revérification auprès des prestataires (docs/qa/PAYMENT_RECONCILIATION.md).
+  schedule('payment-reconciliation', '*/2 * * * *', () => reconcilePayments(), 5 * 60)
 })
