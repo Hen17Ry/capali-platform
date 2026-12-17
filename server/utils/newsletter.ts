@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '../db'
 import { newsletterSubscribers, users } from '../db/schema'
 
@@ -19,7 +19,8 @@ export async function newsletterAudience(): Promise<NewsletterRecipient[]> {
   const [members, external] = await Promise.all([
     db.select({ id: users.id, firstName: users.name, email: users.email, source: users.status, createdAt: users.createdAt })
       .from(users)
-      .where(and(eq(users.isAdmin, false), eq(users.notifEmail, true), isNull(users.deletedAt), isNull(users.suspendedAt))),
+      // Adresse confirmée uniquement : un compte peut avoir été créé avec l'adresse de quelqu'un d'autre.
+      .where(and(eq(users.isAdmin, false), eq(users.notifEmail, true), isNotNull(users.emailVerifiedAt), isNull(users.deletedAt), isNull(users.suspendedAt))),
     db.select({
       id: newsletterSubscribers.id,
       firstName: newsletterSubscribers.firstName,

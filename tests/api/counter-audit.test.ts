@@ -245,3 +245,16 @@ describe('CA-06 · suppression du compte et images de la messagerie', () => {
     expect((await fetch(`${BASE_URL}${url}`)).status).toBe(404)
   })
 })
+
+describe('CA-07 · newsletter', () => {
+  it('n\'est pas envoyée aux comptes dont l\'adresse n\'est pas confirmée', async () => {
+    const { client: admin } = await signedInAdmin()
+    const unverified = await createUser({ email: uniqueEmail('non-confirme'), emailVerifiedAt: null })
+    const verified = await createUser({ email: uniqueEmail('confirme') })
+
+    const audience = await admin.get('/api/admin/newsletter/subscribers')
+    const emails = (audience.body as Array<{ email: string }>).map(recipient => recipient.email)
+    expect(emails).toContain(verified.email)
+    expect(emails).not.toContain(unverified.email)
+  })
+})
