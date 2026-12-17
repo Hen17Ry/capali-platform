@@ -50,7 +50,7 @@ async function requireMongoIfConfigured(): Promise<boolean> {
  * Conservé anonymisé : messages du forum (« Compte supprimé ») et messages privés déjà reçus par l'autre membre.
  */
 export async function deleteUserAccount(userId: string): Promise<void> {
-  const [user] = await db.select({ id: users.id, email: users.email, name: users.name, avatarUrl: users.avatarUrl, isAdmin: users.isAdmin, deletedAt: users.deletedAt })
+  const [user] = await db.select({ id: users.id, email: users.email, name: users.name, avatarUrl: users.avatarUrl, isAdmin: users.isAdmin, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })
     .from(users).where(eq(users.id, userId)).limit(1)
   if (!user || user.deletedAt) throw httpError(404, 'Compte introuvable.', 'NOT_FOUND')
 
@@ -87,7 +87,9 @@ export async function deleteUserAccount(userId: string): Promise<void> {
     await tx.delete(mentorProfiles).where(eq(mentorProfiles.userId, user.id))
     await tx.delete(notifications).where(eq(notifications.userId, user.id))
     await tx.delete(oauthAccounts).where(eq(oauthAccounts.userId, user.id))
-    await tx.delete(newsletterSubscribers).where(eq(newsletterSubscribers.email, user.email))
+    // Adresse non confirmée : rien ne prouve que le compte appartient au titulaire de l'adresse, dont
+    // l'abonnement à la newsletter ne doit pas être supprimé par un tiers.
+    if (user.emailVerifiedAt) await tx.delete(newsletterSubscribers).where(eq(newsletterSubscribers.email, user.email))
 
     // Mentorat : les demandes en cours sont annulées, les relations actives clôturées, les textes du membre effacés.
     const involved = or(eq(mentorshipRequests.menteeId, user.id), eq(mentorshipRequests.mentorId, user.id))
@@ -144,6 +146,10 @@ export async function exportUserData(userId: string) {
 
   const mentor = alias(users, 'mentor')
   const mentee = alias(users, 'mentee')
+  // Les dons, inscriptions et abonnements faits sans compte ne sont rattachés qu'à une adresse email : on ne les
+  // remet qu'au titulaire prouvé de cette adresse. Sinon, créer un compte avec l'adresse d'un donateur (sans la
+  // confirmer) suffirait à obtenir son nom, son téléphone et ses dons.
+  const ownsEmail = Boolean(account.emailVerifiedAt)
 
   const [studentProfile, mentorProfile, mentorships, registrations, donationRows, newsletter] = await Promise.all([
     db.select().from(studentProfiles).where(eq(studentProfiles.userId, userId)),
@@ -177,17 +183,19 @@ export async function exportUserData(userId: string) {
       registeredAt: eventAttendees.registeredAt,
     }).from(eventAttendees)
       .innerJoin(events, eq(events.id, eventAttendees.eventId))
-      .where(or(eq(eventAttendees.userId, userId), eq(eventAttendees.email, account.email))),
-    db.select({
-      firstName: donations.firstName,
-      lastName: donations.lastName,
-      email: donations.email,
-      amount: donations.amount,
-      method: donations.method,
-      status: donations.status,
-      createdAt: donations.createdAt,
-    }).from(donations).where(eq(donations.email, account.email)),
-    db.select().from(newsletterSubscribers).where(eq(newsletterSubscribers.email, account.email)),
+      .where(ownsEmail ? or(eq(eventAttendees.userId, userId), eq(eventAttendees.email, account.email)) : eq(eventAttendees.userId, userId)),
+    ownsEmail
+      ? db.select({
+          firstName: donations.firstName,
+          lastName: donations.lastName,
+          email: donations.email,
+          amount: donations.amount,
+          method: donations.method,
+          status: donations.status,
+          createdAt: donations.createdAt,
+        }).from(donations).where(eq(donations.email, account.email))
+      : [],
+    ownsEmail ? db.select().from(newsletterSubscribers).where(eq(newsletterSubscribers.email, account.email)) : [],
   ])
 
   let forum: { threads: unknown[], posts: unknown[], reports: unknown[] } | null = null
