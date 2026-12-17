@@ -220,8 +220,8 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | Bundle JS initial < 200 Ko gzip, < 2 s en 3G | 🔒 ≈ 125 Ko de JS (brotli) au premier chargement ; polices auto-hébergées ; HTML compressé par le reverse proxy |
 | i18n en place | 🟡 (~100 clés, la plupart des pages en dur) |
 | SEO (meta, sitemap, robots, OG) | 🔒 1b21075, ef75fe3 (Lighthouse SEO 100 sur les pages publiques) |
-| Nginx (SSL, LB), Docker prod, instances stateless | 🟡 (Dockerfile root/Node 20, WebSocket et cron non stateless) |
-| Sauvegardes, monitoring (Uptime Kuma, Sentry), endpoint `/api/health` | 🟡 (`/api/health` ajouté ; sauvegardes : phase 5) |
+| Nginx (SSL, LB), Docker prod, instances stateless | 🔒 Caddy (HTTPS automatique), image Node 22 non root avec healthcheck, `docker-compose.prod.yml` ; sessions, tâches planifiées (verrou Redis) et WebSocket (pub/sub Redis) compatibles avec plusieurs instances |
+| Sauvegardes, monitoring (Uptime Kuma, Sentry), endpoint `/api/health` | 🔒 sauvegardes quotidiennes PostgreSQL et MongoDB (30 jours) et fichiers (7 jours), restaurations testées ; `/api/health` ; supervision externe à brancher sur la sonde (DEPLOYMENT.md §13) ; Sentry non retenu (journaux JSON) |
 | Préfixe `/api/v1`, format d'erreur `{ error, code }`, JWT Bearer | 🟡 écarts assumés (cf. §6) |
 
 ---
@@ -275,16 +275,17 @@ Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans
 | BUG-12 | Moyenne | `MONGODB_URI` absent → les routes forum/messagerie attendent 10 s puis renvoient 500. | 🔒 b2b4e0f |
 | BUG-13 | Moyenne | `wsPeers` : une seule socket par utilisateur (le 2ᵉ onglet « vole » les notifications), non partagé entre instances. | 🔒 2a4e25c (Redis pub/sub) |
 | BUG-14 | Basse | `events.price_eur` commenté « centimes » mais traité en euros. | 🔒 7c986c9 (commentaire corrigé : euros entiers) |
-| BUG-15 | Basse | `Dockerfile` : Node 20 (CI en 22), root, pas de healthcheck ; `/api/health` référencé par le runbook mais absent. | 🟡 `/api/health` ajouté (8538777) ; Dockerfile en phase 5 |
+| BUG-15 | Basse | `Dockerfile` : Node 20 (CI en 22), root, pas de healthcheck ; `/api/health` référencé par le runbook mais absent. | 🔒 `/api/health` (8538777) ; Dockerfile Node 22, non root, healthcheck |
 | BUG-16 | Moyenne | *Trouvé pendant la PR.* Les pages en cache SWR (`/`, `/events`…) sont rendues sans cookie : un membre connecté y apparaissait déconnecté. | 🔒 c4c7ecc (`useAuth` revérifie la session après hydratation) |
 | BUG-17 | Moyenne | *Trouvé pendant la PR.* `mentors/recommended` mis en cache sans les cookies : répondait toujours 401. | 🔒 3886bf9 |
 | BUG-18 | Moyenne | *Trouvé pendant la PR.* Formulaires d'événements de l'admin : l'heure saisie était décalée (conversion UTC). | 🔒 0e11e9e |
-| BUG-19 | Basse | *Trouvé pendant la PR.* L'image `minio/minio` n'est plus téléchargeable sur Docker Hub ni quay.io (seules les copies déjà en cache fonctionnent). | Tests et CI sur SeaweedFS (S3) ; choix du stockage de production : phase 5 |
+| BUG-19 | Basse | *Trouvé pendant la PR.* L'image `minio/minio` n'est plus téléchargeable sur Docker Hub ni quay.io (seules les copies déjà en cache fonctionnent). | 🔒 SeaweedFS (S3) en développement, en test et en production |
 | BUG-20 | Haute | *Trouvé pendant la PR.* Espace membre inutilisable sur mobile : barre latérale fixe de 260 px, 115 px restants pour le contenu à 375 px. | 🔒 f0c1fc6 (menu en tiroir) |
 | BUG-21 | Moyenne | *Trouvé pendant la PR.* Supprimer un événement efface en cascade les billets payés (traces comptables). | 🔒 b0cce68 (suppression refusée, 409) |
 | BUG-22 | Haute | *Trouvé pendant la PR.* Le menu et le pied de page n'étaient rendus que sur l'accueil : aucune navigation ni lien légal sur `/mentors`, `/resources`, `/forum`, `/events`, pages légales… ; les liens du menu étaient des ancres de l'accueil. | 🔒 ddeb044 |
 | BUG-23 | Moyenne | *Trouvé pendant la PR.* Les sections de l'accueil étaient en `opacity: 0` dans le HTML serveur : page vide jusqu'à l'hydratation (réseau lent, sans JS) ; animations `box-shadow` infinies (repeint continu, blocage 2 s sur mobile). | 🔒 675e4d6 |
 | BUG-24 | Basse | *Trouvé pendant la PR.* Chiffres de l'accueil écrits en dur (« 500+ membres actifs », « 50+ mentors validés », « 100+ ressources ») : à confirmer par l'association ou à brancher sur les compteurs réels. | à décider (contenu) |
+| BUG-25 | Basse | *Trouvé pendant la PR.* Pas de changement de mot de passe depuis le profil : seul le parcours « Mot de passe oublié » le permet (le cahier des charges ne demande que celui-ci), et le script de création d'administrateur conseillait de « le changer dès la première connexion ». | Message corrigé ; changement depuis le profil : à faire (V1.1) |
 
 ## 5. Dette technique
 

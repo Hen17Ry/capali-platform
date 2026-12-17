@@ -23,7 +23,7 @@ Merci de ton intérêt pour CAP ALI ! Ce guide t'aidera à contribuer efficaceme
 
 Avant de commencer, assure-toi d'avoir installé :
 
-- **Node.js** >= 20 ([télécharger](https://nodejs.org/))
+- **Node.js** >= 22 ([télécharger](https://nodejs.org/))
 - **Docker** et **Docker Compose** ([télécharger](https://www.docker.com/))
 - **Git** ([télécharger](https://git-scm.com/))
 - Un éditeur de code (recommandé : [VS Code](https://code.visualstudio.com/) avec les extensions Vue, ESLint, Prettier)

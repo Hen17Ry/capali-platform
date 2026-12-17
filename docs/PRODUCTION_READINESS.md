@@ -72,12 +72,21 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 ## Phase 5 — Production
 
 - [x] `runtimeConfig` surchargeable au runtime (`NUXT_*`), devtools coupés en prod, plus d'`allowedHosts`/HMR, Kkiapay chargé à la demande
-- [~] `Dockerfile` : Node 22, utilisateur non-root, healthcheck (`/api/health` fait)
-- [ ] `docker-compose.prod.yml` (+ reverse proxy, sauvegardes)
-- [~] Documentation de déploiement (`docs/DEPLOYMENT.md`) ; `.env.example` complet (fait), `docker-compose.yml` de dev limité à 127.0.0.1 (fait)
+- [x] `Dockerfile` : Node 22, utilisateur non root, healthcheck ; outils autonomes `ops/migrate.mjs` et `ops/seed-admin.mjs` (l'image ne contient ni `tsx` ni les sources)
+- [x] `docker-compose.prod.yml` : Caddy (HTTPS, compression), migrations au démarrage, bases sur réseau interne sans port publié, application en lecture seule, sauvegardes quotidiennes (30 j / 7 j), rotation des journaux
+- [x] `docs/DEPLOYMENT.md` (VPS pas à pas), `deploy/production.env.example`, runbook réécrit, README, ADR-0006 (sessions Redis, remplace l'ADR-0004) ; `.env.example` complet ; `docker-compose.yml` de dev limité à 127.0.0.1 et passé sur SeaweedFS (BUG-19)
+- [x] CI : job « Image et pile de production » (compose valide, build de l'image, contenu, utilisateur non root)
 - [ ] PR vers `develop`
 
 ## Journal
+
+- 2026-12-17 — Phase 5 terminée. Pile de production essayée de bout en bout sur une copie propre du dépôt
+  (domaine `localhost`, certificat local de Caddy) : migrations au démarrage (rejouables, sous verrou), création du
+  bucket, premier administrateur, connexion, dépôt et relecture d'un fichier, WebSocket via Caddy, compression zstd,
+  redirection HTTP → HTTPS, HSTS, seul Caddy publie des ports, PostgreSQL sans accès à Internet, retour à l'image
+  précédente par `APP_VERSION`. Sauvegardes PostgreSQL, MongoDB et fichiers écrites puis **restaurées** avec les
+  commandes de `DEPLOYMENT.md`. Trouvé en route : pas de changement de mot de passe depuis le profil (BUG-25).
+  Vérifications : lint ✅, typecheck ✅, 166 tests unitaires ✅, build ✅, 75 tests d'API ✅.
 
 - 2026-12-17 — Phase 4 terminée. Trouvés en route : menu et pied de page absents de toutes les pages sauf l'accueil
   (BUG-22, l'audit disait la politique de confidentialité « accessible partout »), contenu de l'accueil invisible avant

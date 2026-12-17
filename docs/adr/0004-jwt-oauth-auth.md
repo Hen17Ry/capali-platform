@@ -1,7 +1,7 @@
 # ADR-0004 : JWT + OAuth Google pour l'authentification
 
 **Date** : 2026-05-05
-**Statut** : Accepté
+**Statut** : Remplacé par [ADR-0006](./0006-server-sessions.md) (le code utilise des sessions serveur Redis, sans JWT ni OAuth Google)
 
 ## Contexte
 
