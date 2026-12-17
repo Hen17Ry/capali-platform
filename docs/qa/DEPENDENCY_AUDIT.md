@@ -57,7 +57,7 @@ La CI exécute `npm audit --omit=dev --audit-level=critical` : aucune alerte cri
 - Aucune clé `sk_live`, `pk_live`, `re_…`, `whsec_…`, `AKIA…` ni clé privée dans l'historique.
 - **Commits de ce contre-audit** (17, relancé en fin de mission) : 4 détections, toutes des faux positifs (la chaîne
   `sk_test_placeholder` citée dans ces documents, deux mots de passe de test dans `tests/api/counter-audit.test.ts`).
-- **Mot de passe administrateur initial `CapAli@2026`** : présent dans l'historique (commits `3199be8`, `49fa2b0`,
+- **Mot de passe administrateur initial initial de l'ancien script (volontairement non recopié)** : présent dans l'historique (commits `3199be8`, `49fa2b0`,
   `f095ed7`, jusqu'à `c4c7ecc`) d'un **dépôt public**. Le code actuel n'a plus de mot de passe par défaut
   (`ADMIN_PASSWORD` ≥ 12 caractères ou mot de passe aléatoire affiché une fois). Tout environnement initialisé avant
   `c4c7ecc` doit changer ce mot de passe (P0-OPS). Réécrire l'historique ne servirait à rien : il est déjà public.

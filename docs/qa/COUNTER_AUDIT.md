@@ -35,7 +35,7 @@ non-régression, commit dédié. Les mentions **vérifié**, **lu dans le code**
   5 détections dans l'historique, toutes des faux positifs (jeton de test, chaîne `sk_test_placeholder`).
   Dans le dossier : le `.env` local (ignoré par git, jamais commité, exclu de l'image) contient une clé Stripe de
   test ; c'est attendu. Aucune clé `sk_live`, `pk_live`, `re_`, `whsec_`, `AKIA` ni clé privée. **Vérifié.**
-  En revanche, le mot de passe administrateur initial **`CapAli@2026` figure dans l'historique public**
+  En revanche, le mot de passe administrateur initial **initial de l'ancien script (volontairement non recopié) figure dans l'historique public**
   (commits `3199be8` à `c4c7ecc`) : voir P0-OPS dans RELEASE_BLOCKERS.
 - **Différences `develop` → branche** : 72 commits au moment de l'analyse (dont 17 de cette mission), 342 fichiers. Les 3 commits de `develop` absents de la branche sont
   des fusions sans contenu propre (PR #80 à #82, déjà dans la base commune). Fusion sans conflit. **Vérifié.**
@@ -55,7 +55,7 @@ Statuts : **Confirmée** (corrigée, vérifiée par essai) · **Partielle** (une
 | SEC-06 Webhook Stripe | Confirmée | Signature invalide refusée ; sans secret : 503 (lu dans le code) ; la production refuse de démarrer sans `whsec_…` et refuse les valeurs `*_placeholder` | `payments`, `unit/config` |
 | SEC-07 Mot de passe oublié | **Partielle → corrigée** | Lien construit avec `NUXT_PUBLIC_APP_URL` (pas l'en-tête Host), jeton stocké haché, usage unique, 1 h, email normalisé, bcrypt 12, sessions fermées. Mais les **WebSocket restaient ouverts** après la réinitialisation (CA-03) et l'index des sessions pouvait avoir expiré (CA-04) | `auth`, `counter-audit` CA-03, CA-04 |
 | SEC-08 Emails groupés | Confirmée | Un email par destinataire, lots de 100 maximum, échecs comptés ; destinataires : adresse confirmée, notifications acceptées, comptes ni supprimés ni suspendus | `unit/email` ; requête lue dans `alerts.ts` |
-| SEC-09 Secrets par défaut | Risque résiduel | Compose de production : chaque secret est obligatoire (`:?`), seul Caddy publie des ports ; compose de développement : valeurs par défaut locales, ports liés à `127.0.0.1` ; démarrage refusé en production avec une valeur publique connue. **Le mot de passe `CapAli@2026` reste dans l'historique public** : tout environnement initialisé avant `c4c7ecc` doit le changer | `unit/config` ; Gitleaks |
+| SEC-09 Secrets par défaut | Risque résiduel | Compose de production : chaque secret est obligatoire (`:?`), seul Caddy publie des ports ; compose de développement : valeurs par défaut locales, ports liés à `127.0.0.1` ; démarrage refusé en production avec une valeur publique connue. **Le mot de passe initial de l'ancien script (volontairement non recopié) reste dans l'historique public** : tout environnement initialisé avant `c4c7ecc` doit le changer | `unit/config` ; Gitleaks |
 | SEC-10 Hash et jetons exposés | Confirmée | Profil, connexion, fiche admin et export sans `passwordHash` ni jeton | `admin`, `auth`, `account`, `sec-items` SEC-10 |
 | SEC-11 Image de message | Confirmée | `javascript:`, URL externe, `//hôte`, `../`, autre dossier → 400 | `mentorship`, `sec-items` SEC-11 |
 | SEC-12 Forum | Confirmée | Recherche neutralisée, identifiants validés, signalements privés, contenu signalé masqué, longueurs maximales. Constat voisin : CA-05 | `forum`, `counter-audit` CA-05 |
