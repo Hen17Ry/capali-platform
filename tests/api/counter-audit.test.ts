@@ -6,7 +6,7 @@ import Redis from 'ioredis'
 import { eq } from 'drizzle-orm'
 import { afterAll, describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
-import { createUser, db, schema, signedIn, signedInAdmin, TEST_PASSWORD, uniqueEmail } from './db'
+import { createMentor, createUser, db, MENTORSHIP_MESSAGE, schema, signedIn, signedInAdmin, TEST_PASSWORD, uniqueEmail } from './db'
 import { BASE_URL, TEST_ENV } from './env'
 import { hashToken } from './tokens'
 
@@ -271,5 +271,26 @@ describe('CA-07 · newsletter', () => {
     const emails = (audience.body as Array<{ email: string }>).map(recipient => recipient.email)
     expect(emails).toContain(verified.email)
     expect(emails).not.toContain(unverified.email)
+  })
+})
+
+describe('CA-09 · réponse d\'un mentor dont la validation a été retirée', () => {
+  it('ne peut plus accepter une demande en attente, mais peut toujours la refuser', async () => {
+    const mentor = await createMentor()
+    const { client: mentee } = await signedIn()
+    const request = await mentee.post('/api/mentorships/request', { mentorId: mentor.id, message: MENTORSHIP_MESSAGE })
+    expect(request.status).toBe(200)
+    const [pending] = await db.select().from(schema.mentorshipRequests).where(eq(schema.mentorshipRequests.mentorId, mentor.id))
+
+    const { client: admin } = await signedInAdmin()
+    expect((await admin.patch(`/api/admin/mentors/${mentor.id}`, { action: 'refuse' })).status).toBe(200)
+
+    const mentorClient = new ApiClient()
+    await mentorClient.login(mentor.email)
+    const accept = await mentorClient.patch(`/api/mentorships/${pending!.id}/status`, { status: 'accepted' })
+    expect(accept.status).toBe(403)
+    const [after] = await db.select().from(schema.mentorshipRequests).where(eq(schema.mentorshipRequests.id, pending!.id))
+    expect(after?.status).toBe('pending')
+    expect((await mentorClient.patch(`/api/mentorships/${pending!.id}/status`, { status: 'refused' })).status).toBe(200)
   })
 })

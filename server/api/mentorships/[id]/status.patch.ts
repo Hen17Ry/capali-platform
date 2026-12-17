@@ -33,8 +33,13 @@ export default defineEventHandler(async (event) => {
     }
 
     if (status === 'accepted') {
-      const [profile] = await tx.select({ maxMentees: mentorProfiles.maxMentees }).from(mentorProfiles).where(eq(mentorProfiles.userId, user.id)).limit(1)
-      if (profile && await activeMenteeCount(user.id, tx) >= profile.maxMentees) {
+      const [profile] = await tx.select({ maxMentees: mentorProfiles.maxMentees, isValidated: mentorProfiles.isValidated })
+        .from(mentorProfiles).where(eq(mentorProfiles.userId, user.id)).limit(1)
+      // Validation retirée par l'équipe (ou jamais accordée) : plus de nouvelle relation ; refuser reste possible.
+      if (!profile?.isValidated) {
+        throw httpError(403, 'Votre profil de mentor n\'est pas validé : vous ne pouvez pas accepter de demande.', 'FORBIDDEN')
+      }
+      if (await activeMenteeCount(user.id, tx) >= profile.maxMentees) {
         throw httpError(409, 'Vous avez atteint votre nombre maximum de mentorés.', 'CONFLICT')
       }
     }
