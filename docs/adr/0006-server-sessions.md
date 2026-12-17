@@ -24,8 +24,9 @@ sécurisés), plusieurs instances possibles, équipe bénévole.
 - **Mots de passe** : bcrypt (`utils/password.ts`).
 - **CSRF** : double cookie et contrôle de l'origine sur toutes les requêtes qui modifient des données
   (`server/middleware/00.security.ts`).
-- **Pas de connexion Google** pour l'instant : à réévaluer si le besoin se confirme (elle s'ajouterait par-dessus ces
-  sessions, sans les remplacer).
+- **Connexion Google** (« Must Have V1 » du cahier des charges) : pas encore implémentée, faute de client OAuth créé
+  par le porteur du projet (voir `AUDIT.md` §7 ; la table `oauth_accounts` existe). Elle s'ajoutera par-dessus ces
+  sessions, sans les remplacer.
 
 ## Alternatives considérées
 
