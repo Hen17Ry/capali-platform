@@ -11,6 +11,7 @@ export default defineNitroPlugin(() => {
   if (!config.isProduction) return
 
   const problems = validateProductionConfig(config)
+  if (config.allowTestPayments) logger.warn('config.test_payments_allowed', { message: 'Paiements de test acceptés (NUXT_ALLOW_TEST_PAYMENTS) : préproduction uniquement.' })
   if (problems.length === 0) return
 
   logger.error('config.invalid', { problems })

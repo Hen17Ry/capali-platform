@@ -42,6 +42,23 @@ describe('loadConfig', () => {
 })
 
 describe('validateProductionConfig', () => {
+  it('refuse des paiements fictifs (clé Stripe de test, bac à sable Kkiapay) sauf préproduction déclarée', () => {
+    const testPayments = {
+      ...productionEnv,
+      NUXT_STRIPE_SECRET_KEY: 'sk_test_abc',
+      NUXT_STRIPE_WEBHOOK_SECRET: 'whsec_abc',
+      NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY: 'pk',
+      NUXT_KKIAPAY_SECRET_KEY: 'sk',
+      NUXT_KKIAPAY_PRIVATE_KEY: 'pv',
+      NUXT_PUBLIC_KKIAPAY_SANDBOX: 'true',
+    }
+    const problems = validateProductionConfig(loadConfig(testPayments))
+    expect(problems.some(problem => problem.includes('sk_test_'))).toBe(true)
+    expect(problems.some(problem => problem.includes('NUXT_PUBLIC_KKIAPAY_SANDBOX'))).toBe(true)
+    expect(validateProductionConfig(loadConfig({ ...testPayments, NUXT_ALLOW_TEST_PAYMENTS: 'true' }))).toEqual([])
+    expect(validateProductionConfig(loadConfig({ ...testPayments, NUXT_STRIPE_SECRET_KEY: 'sk_live_abc', NUXT_PUBLIC_KKIAPAY_SANDBOX: 'false' }))).toEqual([])
+  })
+
   it('accepte une configuration complète', () => {
     expect(validateProductionConfig(loadConfig(productionEnv))).toEqual([])
   })

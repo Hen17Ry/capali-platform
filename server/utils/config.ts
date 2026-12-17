@@ -21,6 +21,8 @@ export interface AppConfig {
   stripe: { secretKey: string; webhookSecret: string; apiBase: string }
   kkiapay: { publicKey: string; secretKey: string; privateKey: string; sandbox: boolean; apiBase: string }
   trustProxyHops: number
+  /** Production avec des paiements fictifs (clé Stripe de test, bac à sable Kkiapay) : préproduction uniquement. */
+  allowTestPayments: boolean
 }
 
 function pick(env: EnvSource, ...names: string[]): string {
@@ -82,6 +84,7 @@ export function loadConfig(env: EnvSource = process.env): AppConfig {
       apiBase: normalizeBaseUrl(pick(env, 'NUXT_KKIAPAY_API_BASE')),
     },
     trustProxyHops: Math.max(0, Number.parseInt(pick(env, 'NUXT_TRUST_PROXY_HOPS', 'TRUST_PROXY_HOPS') || '0', 10) || 0),
+    allowTestPayments: bool(pick(env, 'NUXT_ALLOW_TEST_PAYMENTS'), false),
   }
 }
 
@@ -144,6 +147,16 @@ export function validateProductionConfig(config: AppConfig): string[] {
   const kkiapayKeys = [config.kkiapay.publicKey, config.kkiapay.secretKey, config.kkiapay.privateKey]
   if (kkiapayKeys.some(Boolean) && !kkiapayKeys.every(Boolean)) {
     problems.push('Kkiapay : NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY, NUXT_KKIAPAY_SECRET_KEY et NUXT_KKIAPAY_PRIVATE_KEY vont ensemble.')
+  }
+
+  // Paiements fictifs : une carte de test ou une transaction du bac à sable validerait un vrai billet ou un don.
+  if (!config.allowTestPayments) {
+    if (config.stripe.secretKey.startsWith('sk_test_')) {
+      problems.push('NUXT_STRIPE_SECRET_KEY est une clé de test (sk_test_…) : utilisez la clé live (ou NUXT_ALLOW_TEST_PAYMENTS=true en préproduction).')
+    }
+    if (config.kkiapay.publicKey && config.kkiapay.sandbox) {
+      problems.push('NUXT_PUBLIC_KKIAPAY_SANDBOX=true : le bac à sable Kkiapay est interdit en production (ou NUXT_ALLOW_TEST_PAYMENTS=true en préproduction).')
+    }
   }
 
   if (config.stripe.apiBase || config.kkiapay.apiBase) {

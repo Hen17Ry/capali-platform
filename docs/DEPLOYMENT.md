@@ -230,6 +230,10 @@ dans `docker compose logs app | grep email`.
 
 Un don ou un billet n'est confirmé qu'à réception de ce webhook signé.
 
+En production, l'application refuse de démarrer avec une clé de test (`sk_test_…`) ou le bac à sable Kkiapay :
+une carte de test validerait un vrai billet. Pour une préproduction qui doit utiliser les modes test, ajoutez
+`NUXT_ALLOW_TEST_PAYMENTS=true` (jamais sur le site public).
+
 ### Kkiapay (Mobile Money)
 
 1. Tableau de bord Kkiapay : récupérez la clé publique, la clé secrète et la clé privée de **production**.
