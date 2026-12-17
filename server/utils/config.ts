@@ -23,6 +23,8 @@ export interface AppConfig {
   trustProxyHops: number
   /** Production avec des paiements fictifs (clé Stripe de test, bac à sable Kkiapay) : préproduction uniquement. */
   allowTestPayments: boolean
+  /** `pwnedPasswordsApi` vide : contrôle des mots de passe compromis désactivé. */
+  security: { pwnedPasswordsApi: string }
 }
 
 function pick(env: EnvSource, ...names: string[]): string {
@@ -41,6 +43,11 @@ function bool(value: string, fallback: boolean): boolean {
 /** Retire le suffixe `/**` hérité de l'ancienne règle de proxy Nitro (`S3_PROXY_TARGET`). */
 function normalizeBaseUrl(url: string): string {
   return url.replace(/\/\*\*$/, '').replace(/\/+$/, '')
+}
+
+function pwnedPasswordsApi(value: string): string {
+  if (['off', 'false', '0', 'no'].includes(value.toLowerCase())) return ''
+  return normalizeBaseUrl(value || 'https://api.pwnedpasswords.com')
 }
 
 export function loadConfig(env: EnvSource = process.env): AppConfig {
@@ -85,6 +92,7 @@ export function loadConfig(env: EnvSource = process.env): AppConfig {
     },
     trustProxyHops: Math.max(0, Number.parseInt(pick(env, 'NUXT_TRUST_PROXY_HOPS', 'TRUST_PROXY_HOPS') || '0', 10) || 0),
     allowTestPayments: bool(pick(env, 'NUXT_ALLOW_TEST_PAYMENTS'), false),
+    security: { pwnedPasswordsApi: pwnedPasswordsApi(pick(env, 'NUXT_PWNED_PASSWORDS_API')) },
   }
 }
 

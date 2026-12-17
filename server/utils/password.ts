@@ -1,4 +1,7 @@
 import bcrypt from 'bcryptjs'
+import { httpError } from './http'
+import { passwordProblems } from './passwordPolicy'
+import { checkPwnedPassword } from './pwnedPasswords'
 
 /** Coût bcrypt exigé par le cahier des charges (§8.1). */
 export const BCRYPT_ROUNDS = 12
@@ -30,4 +33,18 @@ export async function verifyAgainstDummy(password: string): Promise<false> {
   dummyHash ??= bcrypt.hash('capali-timing-equalizer', BCRYPT_ROUNDS)
   await bcrypt.compare(password, await dummyHash)
   return false
+}
+
+/**
+ * Contrôles d'un nouveau mot de passe qui demandent le contexte (adresse du compte) ou un appel réseau
+ * (fuites publiques). Les règles locales sont déjà appliquées par `passwordSchema`.
+ */
+export async function assertAcceptableNewPassword(password: string, options: { field: string, email?: string | null }): Promise<void> {
+  const reject = (message: string) =>
+    httpError(400, message, 'VALIDATION_ERROR', { issues: [{ path: options.field, message }] })
+  const [problem] = passwordProblems(password, { email: options.email })
+  if (problem) throw reject(problem)
+  if (await checkPwnedPassword(password) === 'pwned') {
+    throw reject('Ce mot de passe figure dans des fuites de données publiques : choisissez-en un autre.')
+  }
 }

@@ -1,5 +1,6 @@
 import { createError, getQuery, getRouterParams, readBody, type H3Event } from 'h3'
 import { z, type ZodTypeAny } from 'zod'
+import { passwordProblems } from './passwordPolicy'
 
 /**
  * Codes d'erreur stables renvoyés dans `data.code`, pour que le front réagisse sans analyser le texte.
@@ -173,9 +174,12 @@ export const idParamSchema = z.object({ id: uuidSchema })
 export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Identifiant invalide.')
 export const objectIdParamSchema = z.object({ id: objectIdSchema })
 export const emailSchema = z.string().trim().toLowerCase().email().max(254)
+/** Nouveau mot de passe : règles de `passwordPolicy.ts` (longueur, 72 octets, nom du site). */
 export const passwordSchema = z.string()
-  .min(8, 'Le mot de passe doit contenir au moins 8 caractères.')
-  .max(128, 'Le mot de passe est trop long.')
+  .max(256, 'Le mot de passe est trop long.')
+  .superRefine((value, ctx) => {
+    for (const message of passwordProblems(value)) ctx.addIssue({ code: 'custom', message })
+  })
 /** Chemin d'un fichier servi par notre proxy de stockage (`/s3/<dossier>/<fichier>`). */
 export const storedFileUrlSchema = z.string().max(500).regex(/^\/s3\/[a-z-]+\/[\w.-]+$/, 'Fichier invalide.')
 export const pageQuerySchema = z.object({

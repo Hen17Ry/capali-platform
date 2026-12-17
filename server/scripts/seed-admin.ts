@@ -6,6 +6,7 @@ import { Pool } from 'pg'
 import { pgTable, uuid, varchar, boolean, timestamp, pgEnum } from 'drizzle-orm/pg-core'
 import { eq } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
+import { passwordProblems } from '../utils/passwordPolicy'
 
 /**
  * Crée le premier compte administrateur s'il n'en existe aucun.
@@ -42,6 +43,12 @@ async function seedAdmin() {
       "Indiquez l'adresse du compte : ADMIN_EMAIL=admin@mondomaine.org npm run db:seed"
     )
 
+  const provided = process.env.ADMIN_PASSWORD
+  // Mêmes règles que pour les membres (12 caractères, 72 octets, pas le nom du site ni l'adresse) :
+  // aucun mot de passe « par défaut » ou dérivé du nom de l'association ne peut être utilisé.
+  const [problem] = provided ? passwordProblems(provided, { email }) : []
+  if (problem) throw new Error(`ADMIN_PASSWORD refusé : ${problem}`)
+
   const pool = new Pool({ connectionString: databaseUrl })
   const db = drizzle(pool)
   try {
@@ -55,9 +62,6 @@ async function seedAdmin() {
       return
     }
 
-    const provided = process.env.ADMIN_PASSWORD
-    if (provided && provided.length < 12)
-      throw new Error('ADMIN_PASSWORD doit contenir au moins 12 caractères.')
     const password = provided || crypto.randomBytes(18).toString('base64url')
 
     const [admin] = await db

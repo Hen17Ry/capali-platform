@@ -154,10 +154,11 @@
             <div class="form-group">
               <label for="register-password" class="form-label">Mot de passe *</label>
               <div class="input-password">
-                <input id="register-password" v-model="form.password" :type="showPw ? 'text' : 'password'" class="form-input" placeholder="Minimum 8 caractères" required minlength="8" >
+                <input id="register-password" v-model="form.password" :type="showPw ? 'text' : 'password'" class="form-input" placeholder="12 caractères minimum, une phrase convient" required minlength="12" aria-describedby="register-password-hint" >
                 <button type="button" class="input-password__toggle" :aria-label="showPw ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" @click="showPw = !showPw"><span aria-hidden="true">👁</span></button>
               </div>
               <div class="password-strength"><div class="password-strength__bar" :style="{ width: pwStrength + '%' }" :class="pwClass" /></div>
+              <p id="register-password-hint" class="form-hint">Au moins 12 caractères. Une phrase de plusieurs mots est plus sûre et plus facile à retenir qu'un mot compliqué.</p>
             </div>
             <div class="form-group">
               <label for="register-confirmPassword" class="form-label">Confirmer le mot de passe *</label>
@@ -234,10 +235,14 @@ const roles = [
 
 const helpTopicOptions = MENTOR_TOPICS.map(topic => ({ value: topic.value, label: `${topic.icon} ${topic.label}` }))
 
+// La longueur fait la solidité d'un mot de passe (NIST SP 800-63B), pas le mélange de types de caractères.
 const pwStrength = computed(() => {
-  const p = form.password; let s = 0
-  if (p.length >= 8) s += 25; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s += 25
-  if (/\d/.test(p)) s += 25; if (/[^a-zA-Z0-9]/.test(p)) s += 25; return s
+  const length = [...form.password].length
+  if (length === 0) return 0
+  if (length < 12) return 25
+  if (length < 16) return 50
+  if (length < 20) return 75
+  return 100
 })
 const pwClass = computed(() => pwStrength.value <= 25 ? 'str--weak' : pwStrength.value <= 50 ? 'str--fair' : pwStrength.value <= 75 ? 'str--good' : 'str--strong')
 
@@ -329,6 +334,7 @@ async function handleRegister() {
 .input-password .form-input { padding-right: 44px; }
 .input-password__toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; }
 .password-strength { height: 4px; background: var(--neutral-100); border-radius: 2px; margin-top: var(--space-2); overflow: hidden; }
+.form-hint { font-size: var(--text-xs); color: var(--neutral-500); margin-top: var(--space-2); line-height: 1.4; }
 .password-strength__bar { height: 100%; border-radius: 2px; transition: all 0.3s; }
 .str--weak { background: var(--red-500); } .str--fair { background: var(--gold-500); } .str--good { background: #3b82f6; } .str--strong { background: var(--green-500); }
 .char-count { font-size: 11px; color: var(--neutral-500); text-align: right; }

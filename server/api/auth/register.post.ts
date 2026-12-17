@@ -5,7 +5,7 @@ import { emailService } from '~~/server/utils/email'
 import { sendEmailVerification } from '~~/server/utils/emailVerification'
 import { emailSchema, httpError, isUniqueViolation, passwordSchema, validateBody } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
-import { hashUserPassword } from '~~/server/utils/password'
+import { assertAcceptableNewPassword, hashUserPassword } from '~~/server/utils/password'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
 import { createSession, setSessionCookie } from '~~/server/utils/session'
 
@@ -41,6 +41,7 @@ const registerSchema = z.object({
 export default defineEventHandler(async (event) => {
   await checkRateLimit(event, 'register', { windowSeconds: 600, maxRequests: 5 })
   const data = await validateBody(event, registerSchema)
+  await assertAcceptableNewPassword(data.password, { field: 'password', email: data.email })
   const passwordHash = await hashUserPassword(data.password)
 
   let newUser

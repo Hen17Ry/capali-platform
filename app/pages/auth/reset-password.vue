@@ -28,7 +28,7 @@
           <div class="form-group">
             <label for="reset-password" class="form-label">Nouveau mot de passe</label>
             <div class="input-password">
-              <input id="reset-password" v-model="form.password" :type="showPassword ? 'text' : 'password'" class="form-input" placeholder="••••••••" required minlength="8" >
+              <input id="reset-password" v-model="form.password" :type="showPassword ? 'text' : 'password'" class="form-input" placeholder="12 caractères minimum" required minlength="12" >
               <button type="button" class="input-password__toggle" :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" @click="showPassword = !showPassword">
                 <svg v-if="!showPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -39,7 +39,7 @@
           <div class="form-group">
             <label for="reset-password-confirm" class="form-label">Confirmez le mot de passe</label>
             <div class="input-password">
-              <input id="reset-password-confirm" v-model="form.passwordConfirm" :type="showPassword ? 'text' : 'password'" class="form-input" placeholder="••••••••" required minlength="8" >
+              <input id="reset-password-confirm" v-model="form.passwordConfirm" :type="showPassword ? 'text' : 'password'" class="form-input" placeholder="••••••••" required minlength="12" >
             </div>
           </div>
 
@@ -58,7 +58,9 @@ definePageMeta({ layout: false })
 useSeoMeta({ title: 'Nouveau mot de passe' })
 
 const route = useRoute()
-const token = route.query.token as string
+// Le jeton est dans le fragment (#token=…) : jamais envoyé au serveur, donc absent des journaux d'accès
+// et de l'en-tête Referer. Les liens plus anciens (?token=…) restent acceptés, puis retirés de la barre d'adresse.
+const token = ref('')
 
 const form = reactive({ password: '', passwordConfirm: '' })
 const showPassword = ref(false)
@@ -67,21 +69,24 @@ const error = ref('')
 const successMessage = ref('')
 
 onMounted(() => {
-  if (!token) {
+  const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('token')
+  token.value = fromHash || (typeof route.query.token === 'string' ? route.query.token : '')
+  if (window.location.hash || route.query.token) window.history.replaceState(window.history.state, '', window.location.pathname)
+  if (!token.value) {
     error.value = "Le lien de réinitialisation est invalide ou manquant."
   }
 })
 
 async function handleResetPassword() {
-  if (!token) return
+  if (!token.value) return
 
   if (form.password !== form.passwordConfirm) {
     error.value = "Les mots de passe ne correspondent pas."
     return
   }
   
-  if (form.password.length < 8) {
-    error.value = "Le mot de passe doit contenir au moins 8 caractères."
+  if ([...form.password].length < 12) {
+    error.value = "Le mot de passe doit contenir au moins 12 caractères (une phrase de plusieurs mots convient très bien)."
     return
   }
 
@@ -93,7 +98,7 @@ async function handleResetPassword() {
     await $fetch('/api/auth/reset-password', {
       method: 'POST',
       body: { 
-        token,
+        token: token.value,
         newPassword: form.password 
       }
     })

@@ -35,7 +35,8 @@ export default defineEventHandler(async (event) => {
     .where(eq(users.id, user.id))
 
   // Lien construit à partir de l'URL configurée, jamais de l'en-tête Host (empoisonnement du lien).
-  const link = `${getConfig().appUrl}/auth/reset-password?token=${encodeURIComponent(token)}`
+  // Jeton dans le fragment (#) : le navigateur ne l'envoie pas au serveur (absent des journaux d'accès et du Referer).
+  const link = `${getConfig().appUrl}/auth/reset-password#token=${encodeURIComponent(token)}`
   // Non attendu : le temps de réponse ne doit pas révéler l'existence du compte.
   void emailService.sendPasswordReset(user.email, user.name, link)
 

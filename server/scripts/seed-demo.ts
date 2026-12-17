@@ -256,6 +256,12 @@ async function seedDemo() {
   if (process.env.NODE_ENV === 'production')
     throw new Error('Données de démonstration refusées en production.')
   if (!databaseUrl) throw new Error('NUXT_DATABASE_URL (ou DATABASE_URL) manquant.')
+  // Défense supplémentaire : NODE_ENV peut manquer sur un poste qui vise une base distante (production, préproduction).
+  // Les comptes de démonstration ne sont créés que dans une base locale, sauf demande explicite.
+  const host = new URL(databaseUrl).hostname.replace(/^\[|\]$/g, '')
+  if (!['localhost', '127.0.0.1', '::1'].includes(host) && process.env.DEMO_SEED_ALLOW_REMOTE !== 'yes') {
+    throw new Error(`Base « ${host} » non locale : données de démonstration refusées (DEMO_SEED_ALLOW_REMOTE=yes pour une préproduction jetable).`)
+  }
 
   const pool = new Pool({ connectionString: databaseUrl })
   const db = drizzle(pool)

@@ -189,11 +189,21 @@ docker compose run --rm -e ADMIN_EMAIL=vous@capali.example.org migrate node ops/
 
 Un mot de passe aléatoire s'affiche **une seule fois** : enregistrez-le aussitôt dans votre gestionnaire de mots de
 passe, puis connectez-vous sur `/auth/login`. Pour le choisir vous-même, ajoutez
-`-e ADMIN_PASSWORD='12 caractères minimum'`. Il n'y a pas encore de changement de mot de passe dans le profil :
-pour en changer, utilisez « Mot de passe oublié » (une fois les emails configurés, étape 8). La commande ne fait
-rien si un administrateur existe déjà.
+`-e ADMIN_PASSWORD='…'` : 12 caractères minimum, 72 octets au plus, sans le nom du site ni l'adresse (une phrase de
+plusieurs mots convient). Il n'y a pas encore de changement de mot de passe dans le profil : pour en changer,
+utilisez « Mot de passe oublié » (une fois les emails configurés, étape 8). La commande ne fait rien si un
+administrateur existe déjà.
 
 Les autres administrateurs se nomment ensuite depuis le back-office (`/admin/users`).
+
+**Base de données reprise d'une installation antérieure** (restauration, ancien serveur) : l'ancien script
+d'initialisation créait un administrateur avec un mot de passe publié dans le dépôt. Avant d'ouvrir le site, suivez
+[docs/qa/ADMIN_SECURITY.md](./qa/ADMIN_SECURITY.md) §3 (contrôle) et §4 (rotation). Une base neuve n'est pas
+concernée. Contrôle final dans tous les cas :
+
+```bash
+docker compose exec app node ops/admin-security.mjs audit
+```
 
 ---
 

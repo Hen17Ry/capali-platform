@@ -71,7 +71,11 @@ docker compose exec postgres psql -U capali -d capali -c \
 | Suspendre, réactiver, supprimer un compte | Back-office `/admin/users` (les sessions sont coupées immédiatement) |
 | Valider un mentor | Back-office `/admin/mentors` |
 | Mot de passe perdu | « Mot de passe oublié » sur `/auth/login` |
-| Plus aucun administrateur ne peut se connecter | Réinitialiser son mot de passe par « Mot de passe oublié » ; à défaut, promouvoir un compte existant : `docker compose exec postgres psql -U capali -d capali -c "UPDATE users SET is_admin = true WHERE email = 'personne@exemple.org';"` |
+| Plus aucun administrateur ne peut se connecter | Réinitialiser son mot de passe par « Mot de passe oublié » ; à défaut, `docker compose exec app node ops/admin-security.mjs rotate --email personne@exemple.org` (mot de passe temporaire affiché une fois), ou promouvoir un compte existant : `docker compose exec postgres psql -U capali -d capali -c "UPDATE users SET is_admin = true WHERE email = 'personne@exemple.org';"` |
+| Inventaire des administrateurs et de leurs sessions | `docker compose exec app node ops/admin-security.mjs audit` |
+| Mot de passe administrateur compromis, poste perdu | `docker compose exec app node ops/admin-security.mjs rotate --email …` (ou `--all-admins`) : nouveau mot de passe, sessions et WebSocket fermés. Procédure complète : [qa/ADMIN_SECURITY.md](./qa/ADMIN_SECURITY.md) |
+| Vérifier qu'un mot de passe publié n'est plus utilisé | `docker compose exec app node ops/admin-security.mjs check-password` (saisie masquée ; code 3 = comptes concernés listés) |
+| Fermer toutes les sessions d'un compte sans changer son mot de passe | `docker compose exec app node ops/admin-security.mjs revoke-sessions --email …` |
 | Export RGPD d'un membre | Le membre le télécharge lui-même depuis son profil (bouton d'export, `/api/user/export`) |
 
 ---

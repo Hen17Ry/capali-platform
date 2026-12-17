@@ -41,6 +41,7 @@ export function serverEnv(paymentMockUrl: string): Record<string, string> {
     NUXT_KKIAPAY_SECRET_KEY: TEST_ENV.kkiapay.secretKey,
     NUXT_KKIAPAY_PRIVATE_KEY: TEST_ENV.kkiapay.privateKey,
     NUXT_KKIAPAY_API_BASE: paymentMockUrl,
+    NUXT_PWNED_PASSWORDS_API: `${paymentMockUrl}/pwned`,
     // Chaque client de test se présente avec sa propre IP (X-Forwarded-For) : les limites de débit restent actives.
     NUXT_TRUST_PROXY_HOPS: '1',
     NUXT_DISABLE_CRON: 'true',

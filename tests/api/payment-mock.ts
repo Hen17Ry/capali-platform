@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
 /**
- * Faux services Stripe (sessions Checkout) et Kkiapay (statut de transaction) pour les tests d'API.
- * Les tests pilotent l'état via /__mock/* (marquer une session payée, déclarer une transaction Kkiapay).
+ * Faux services tiers pour les tests d'API : Stripe (sessions Checkout), Kkiapay (statut de transaction),
+ * Pwned Passwords (API par plage). Les tests pilotent l'état via /__mock/* (marquer une session payée,
+ * déclarer une transaction Kkiapay, publier un mot de passe dans une « fuite », simuler une panne).
  */
 interface Session {
   id: string
@@ -48,6 +50,8 @@ function json(res: ServerResponse, status: number, payload: unknown) {
 export async function startPaymentMock(): Promise<PaymentMock> {
   const sessions = new Map<string, Session>()
   const kkiapay = new Map<string, { status: string, amount: number }>()
+  const pwned = new Set<string>()
+  let pwnedDown = false
   let counter = 0
 
   const server: Server = createServer(async (req, res) => {
@@ -71,6 +75,23 @@ export async function startPaymentMock(): Promise<PaymentMock> {
       const { transactionId, status, amount } = JSON.parse(body) as { transactionId: string, status: string, amount: number }
       kkiapay.set(transactionId, { status, amount })
       return json(res, 200, {})
+    }
+
+    if (url.pathname === '/__mock/pwned' && req.method === 'POST') {
+      const { passwords = [], down } = JSON.parse(body || '{}') as { passwords?: string[], down?: boolean }
+      for (const password of passwords) pwned.add(createHash('sha1').update(password).digest('hex').toUpperCase())
+      if (down !== undefined) pwnedDown = down
+      return json(res, 200, {})
+    }
+
+    // ─── Pwned Passwords (k-anonymat) ───
+    const range = url.pathname.match(/^\/pwned\/range\/([0-9A-F]{5})$/)
+    if (range && req.method === 'GET') {
+      if (pwnedDown) return json(res, 503, {})
+      const lines = [...pwned].filter(hash => hash.startsWith(range[1]!)).map(hash => `${hash.slice(5)}:42`)
+      lines.push('00000000000000000000000000000000000:0') // ligne de remplissage
+      res.writeHead(200, { 'content-type': 'text/plain' })
+      return res.end(lines.join('\r\n'))
     }
 
     // ─── API Stripe ───

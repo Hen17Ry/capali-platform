@@ -31,6 +31,11 @@ export async function declareKkiapayTransaction(transactionId: string, status: s
   await fetch(`${mockUrl()}/__mock/kkiapay`, { method: 'POST', body: JSON.stringify({ transactionId, status, amount }) })
 }
 
+/** Publie des mots de passe dans la « fuite » simulée, ou met le service en panne. */
+export async function mockPwned(options: { passwords?: string[], down?: boolean }) {
+  await fetch(`${mockUrl()}/__mock/pwned`, { method: 'POST', body: JSON.stringify(options) })
+}
+
 const stripe = new Stripe(TEST_ENV.stripeSecretKey)
 
 /** Corps et signature d'un webhook Stripe, signés avec le secret du serveur de test. */
