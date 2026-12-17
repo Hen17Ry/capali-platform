@@ -65,7 +65,7 @@ async function seedAdmin() {
     console.log(`Administrateur créé : ${admin!.email}`)
     if (!provided) {
       console.log(`Mot de passe temporaire (affiché une seule fois) : ${password}`)
-      console.log('Changez-le dès la première connexion.')
+      console.log('Conservez-le dans un gestionnaire de mots de passe ; pour le changer : « Mot de passe oublié » sur la page de connexion.')
     }
   }
   finally {
