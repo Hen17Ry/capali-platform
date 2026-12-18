@@ -219,22 +219,30 @@ export const emailService = {
     deliver('noReply', to, templates.passwordResetEmail(ctx(), { name, link })),
   sendSecurityAlert: (to: string, details: string) =>
     deliver('noReply', to, templates.securityAlertEmail(ctx(), { details })),
+  sendAccountAlreadyExists: (to: string, name: string, options: { hasPassword: boolean, hasGoogle: boolean }) =>
+    deliver('noReply', to, templates.accountAlreadyExistsEmail(ctx(), { name, ...options })),
+  sendMemberWarning: (to: string, name: string, message: string) =>
+    deliver('admin', to, templates.memberWarningEmail(ctx(), { name, message })),
   sendAccountDeleted: (to: string, name: string) =>
     deliver('noReply', to, templates.accountDeletedEmail(ctx(), { name })),
 
   // ─── Mentorat ────────────────────────────────────────────────────────────
   sendNewMentorshipRequest: (mentorEmail: string, menteeName: string, message: string) =>
     deliver('mentorship', mentorEmail, templates.newMentorshipRequestEmail(ctx(), { menteeName, message })),
-  sendMentorshipResponse: (menteeEmail: string, mentorName: string, accepted: boolean, note?: string | null) =>
-    deliver('mentorship', menteeEmail, templates.mentorshipResponseEmail(ctx(), { mentorName, accepted, note })),
+  sendMentorshipResponse: (menteeEmail: string, mentorName: string, accepted: boolean, note?: string | null, contact?: templates.MentorshipContact | null) =>
+    deliver('mentorship', menteeEmail, templates.mentorshipResponseEmail(ctx(), { mentorName, accepted, note, contact })),
+  sendMentorshipContact: (mentorEmail: string, menteeName: string, contact: templates.MentorshipContact) =>
+    deliver('mentorship', mentorEmail, templates.mentorshipContactEmail(ctx(), { menteeName, contact })),
   sendMentorshipExpired: (menteeEmail: string, mentorName: string) =>
     deliver('mentorship', menteeEmail, templates.mentorshipExpiredEmail(ctx(), { mentorName })),
   sendMentorshipClosed: (to: string, closedByName: string, reason?: string | null) =>
     deliver('mentorship', to, templates.mentorshipClosedEmail(ctx(), { closedByName, reason })),
   sendMentorRequestConfirmedEmail: (to: string, name: string) =>
     deliver('mentorship', to, templates.mentorApplicationAcceptedEmail(ctx(), { name })),
-  sendMentorRequestRefusedEmail: (to: string, name: string) =>
-    deliver('mentorship', to, templates.mentorApplicationRefusedEmail(ctx(), { name })),
+  sendMentorRequestRefusedEmail: (to: string, name: string, note?: string | null) =>
+    deliver('mentorship', to, templates.mentorApplicationRefusedEmail(ctx(), { name, note })),
+  sendMentorInfoRequestedEmail: (to: string, name: string, note: string) =>
+    deliver('mentorship', to, templates.mentorApplicationInfoRequestedEmail(ctx(), { name, note })),
   sendOrientationTestResultEmail: (to: string, name: string, profileType: string, details: string) =>
     deliver('hello', to, templates.orientationResultEmail(ctx(), { name, profileType, details })),
 

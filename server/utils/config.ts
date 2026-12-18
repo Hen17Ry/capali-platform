@@ -21,6 +21,11 @@ export interface AppConfig {
   stripe: { secretKey: string; webhookSecret: string; apiBase: string }
   /** `webhookSecret` : « hash secret » saisi dans le tableau de bord Kkiapay (onglet Webhook). */
   kkiapay: { publicKey: string; secretKey: string; privateKey: string; webhookSecret: string; sandbox: boolean; apiBase: string }
+  /**
+   * Connexion avec Google (OpenID Connect). Désactivée tant que `clientId` et `clientSecret` sont vides.
+   * `discoveryUrl` : document de découverte ; à ne changer que pour les tests (faux fournisseur local).
+   */
+  google: { clientId: string; clientSecret: string; discoveryUrl: string }
   trustProxyHops: number
   /** Production avec des paiements fictifs (clé Stripe de test, bac à sable Kkiapay) : préproduction uniquement. */
   allowTestPayments: boolean
@@ -50,6 +55,9 @@ function pwnedPasswordsApi(value: string): string {
   if (['off', 'false', '0', 'no'].includes(value.toLowerCase())) return ''
   return normalizeBaseUrl(value || 'https://api.pwnedpasswords.com')
 }
+
+/** Document de découverte OpenID Connect de Google (developers.google.com/identity/openid-connect). */
+export const GOOGLE_DISCOVERY_URL = 'https://accounts.google.com/.well-known/openid-configuration'
 
 export function loadConfig(env: EnvSource = process.env): AppConfig {
   const isProduction = env.NODE_ENV === 'production'
@@ -91,6 +99,11 @@ export function loadConfig(env: EnvSource = process.env): AppConfig {
       // Bac à sable par défaut hors production ; en production il faut le demander explicitement.
       sandbox: bool(pick(env, 'NUXT_PUBLIC_KKIAPAY_SANDBOX', 'KKIAPAY_SANDBOX'), !isProduction),
       apiBase: normalizeBaseUrl(pick(env, 'NUXT_KKIAPAY_API_BASE')),
+    },
+    google: {
+      clientId: pick(env, 'NUXT_GOOGLE_CLIENT_ID'),
+      clientSecret: pick(env, 'NUXT_GOOGLE_CLIENT_SECRET'),
+      discoveryUrl: pick(env, 'NUXT_GOOGLE_DISCOVERY_URL') || GOOGLE_DISCOVERY_URL,
     },
     trustProxyHops: Math.max(0, Number.parseInt(pick(env, 'NUXT_TRUST_PROXY_HOPS', 'TRUST_PROXY_HOPS') || '0', 10) || 0),
     allowTestPayments: bool(pick(env, 'NUXT_ALLOW_TEST_PAYMENTS'), false),
@@ -174,6 +187,16 @@ export function validateProductionConfig(config: AppConfig): string[] {
     }
   }
 
+  if (Boolean(config.google.clientId) !== Boolean(config.google.clientSecret)) {
+    problems.push('Google : NUXT_GOOGLE_CLIENT_ID et NUXT_GOOGLE_CLIENT_SECRET vont ensemble (ou laissez-les vides pour désactiver la connexion Google).')
+  }
+  if (config.google.clientId && !config.google.clientId.endsWith('.apps.googleusercontent.com')) {
+    problems.push('NUXT_GOOGLE_CLIENT_ID doit être un identifiant de client OAuth Google (…apps.googleusercontent.com).')
+  }
+  if (config.google.discoveryUrl !== GOOGLE_DISCOVERY_URL) {
+    problems.push('NUXT_GOOGLE_DISCOVERY_URL sert aux tests : ne la définissez pas en production.')
+  }
+
   if (config.stripe.apiBase || config.kkiapay.apiBase) {
     problems.push('NUXT_STRIPE_API_BASE et NUXT_KKIAPAY_API_BASE servent aux tests : ne les définissez pas en production.')
   }
@@ -181,6 +204,7 @@ export function validateProductionConfig(config: AppConfig): string[] {
   const secrets = [
     config.appSecret, config.databaseUrl, config.redisUrl, config.mongodbUri,
     config.s3.accessKey, config.s3.secretKey, config.stripe.webhookSecret, config.kkiapay.webhookSecret,
+    config.google.clientSecret,
   ].join(' ')
   for (const value of KNOWN_DEFAULT_SECRETS) {
     if (secrets.includes(value)) problems.push(`Une variable contient la valeur par défaut publique « ${value} ».`)

@@ -135,7 +135,7 @@ export async function deleteAllUserSessions(
   return sessionIds.length
 }
 
-function cookieIsSecure(): boolean {
+export function cookieIsSecure(): boolean {
   return getConfig().appUrl.startsWith('https://')
 }
 
@@ -165,4 +165,16 @@ export function clearSessionCookie(event: H3Event): void {
 
 export function getSessionIdFromEvent(event: H3Event): string | undefined {
   return getCookie(event, SESSION_COOKIE_NAME)
+}
+
+/**
+ * Ouvre une nouvelle session pour un membre authentifié (mot de passe ou Google) : l'éventuelle session précédente de ce
+ * navigateur est supprimée (pas de fixation de session).
+ */
+export async function openUserSession(event: H3Event, data: SessionData, options: { remember?: boolean } = {}): Promise<string> {
+  const previousSessionId = getSessionIdFromEvent(event)
+  if (previousSessionId) await deleteSession(previousSessionId)
+  const sessionId = await createSession(data, options)
+  setSessionCookie(event, sessionId, options)
+  return sessionId
 }

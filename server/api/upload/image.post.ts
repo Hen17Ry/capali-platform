@@ -8,12 +8,13 @@ import { detectImageType, MAX_IMAGE_BYTES, readUploadedFile, resolveUploadFolder
 
 /**
  * Envoi d'image (JPEG, PNG, WebP ≤ 5 Mo) par un utilisateur connecté, dans un dossier autorisé.
- * Le bucket est public : la messagerie exige une adresse confirmée et une mise en relation acceptée, et les
- * membres ont un quota quotidien (les fichiers jamais utilisés sont repris par ops/storage-gc.mjs).
+ * Le bucket est public : la messagerie exige une adresse confirmée et une mise en relation acceptée, la photo de profil
+ * une adresse confirmée (décision PD-09 : avant confirmation, avatar par défaut avec les initiales), et les membres ont
+ * un quota quotidien (les fichiers jamais utilisés sont repris par ops/storage-gc.mjs).
  */
 export default defineEventHandler(async (event) => {
   const folder = getQuery(event).folder
-  const user = await requireUser(event, { verified: folder === 'messages' })
+  const user = await requireUser(event, { verified: folder === 'messages' || folder === 'avatars' })
   const destination = resolveUploadFolder(folder, 'image', user.isAdmin)
   if (destination === 'messages' && !user.isAdmin && !(await hasAcceptedMentorship(user.id))) {
     throw httpError(403, 'L\'envoi d\'images est réservé aux conversations de mentorat en cours.', 'FORBIDDEN')

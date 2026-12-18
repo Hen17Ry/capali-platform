@@ -65,6 +65,35 @@ ${paragraph('Si vous êtes à l\'origine de cette action, vous n\'avez rien à f
 ${button('Réinitialiser mon mot de passe', url(ctx, '/auth/forgot-password'))}`, { appUrl: ctx.appUrl })
 }
 
+/**
+ * Inscription tentée avec une adresse déjà inscrite (décision PD-02) : le titulaire est informé, sans que la réponse
+ * publique de l'inscription ne révèle l'existence du compte. Aucun changement n'est fait sur le compte.
+ */
+export function accountAlreadyExistsEmail(ctx: Ctx, p: { name: string, hasPassword: boolean, hasGoogle: boolean }) {
+  const ways = [
+    ...(p.hasPassword ? [html`avec votre adresse email et votre mot de passe (${link('mot de passe oublié ?', url(ctx, '/auth/forgot-password'))})`] : []),
+    ...(p.hasGoogle ? [html`avec le bouton « Continuer avec Google »`] : []),
+  ]
+  return build('Vous avez déjà un compte CAP ALI', html`
+${heading('Vous avez déjà un compte')}
+${paragraph(html`Bonjour ${strong(p.name)},`)}
+${paragraph('Quelqu\'un, peut-être vous, vient d\'essayer de créer un compte CAP ALI avec cette adresse. Un compte existe déjà : il n\'a pas été modifié.')}
+${ways.length ? html`${paragraph('Vous pouvez vous connecter :')}${list(ways)}` : paragraph(html`Pour accéder à votre compte, ${link('définissez un mot de passe', url(ctx, '/auth/forgot-password'))}.`)}
+${button('Me connecter', url(ctx, '/auth/login'))}
+${small('Si vous n\'êtes pas à l\'origine de cette demande, ignorez simplement cet email.')}`, { appUrl: ctx.appUrl, preheader: 'Un compte existe déjà avec cette adresse.' })
+}
+
+/** Avertissement de l'équipe de modération (scénario 3.4 du cahier des charges). */
+export function memberWarningEmail(ctx: Ctx, p: { name: string, message: string }) {
+  return build('Avertissement de l\'équipe CAP ALI', html`
+${heading('Avertissement de l\'équipe de modération')}
+${paragraph(html`Bonjour ${strong(p.name)},`)}
+${paragraph('L\'équipe CAP ALI vous adresse l\'avertissement suivant :')}
+${quote(p.message)}
+${paragraph('Merci de respecter les conditions d\'utilisation de la plateforme. En cas de récidive, votre compte pourra être suspendu.')}
+${button('Relire les conditions d\'utilisation', url(ctx, '/conditions-utilisation'))}`, { appUrl: ctx.appUrl })
+}
+
 export function accountDeletedEmail(ctx: Ctx, p: { name: string }) {
   return build('Votre compte CAP ALI a été supprimé', html`
 ${heading('Votre compte a été supprimé')}
@@ -85,19 +114,41 @@ ${paragraph('Vous avez 5 jours ouvrables pour répondre ; sans réponse, la dema
 ${button('Répondre à la demande', url(ctx, '/dashboard/mentorship'))}`, { appUrl: ctx.appUrl })
 }
 
-export function mentorshipResponseEmail(ctx: Ctx, p: { mentorName: string, accepted: boolean, note?: string | null }) {
+export interface MentorshipContact {
+  email: string
+  whatsapp?: string | null
+}
+
+const contactBox = (contact: MentorshipContact) => infoBox([
+  ['Email', contact.email],
+  ...(contact.whatsapp ? [['WhatsApp', contact.whatsapp] as [string, string]] : []),
+])
+
+export function mentorshipResponseEmail(ctx: Ctx, p: { mentorName: string, accepted: boolean, note?: string | null, contact?: MentorshipContact | null }) {
   const body = p.accepted
     ? html`
 ${heading('Demande acceptée ! 🎉')}
-${paragraph(html`Bonne nouvelle : ${strong(p.mentorName)} a accepté votre demande de mentorat. Vous pouvez dès maintenant échanger depuis votre messagerie pour organiser votre premier rendez-vous.`)}
+${paragraph(html`Bonne nouvelle : ${strong(p.mentorName)} a accepté votre demande de mentorat. Voici ses coordonnées pour organiser votre premier rendez-vous :`)}
+${p.contact ? contactBox(p.contact) : ''}
+${paragraph('Vous pouvez aussi échanger depuis la messagerie de CAP ALI.')}
 ${button('Ouvrir la messagerie', url(ctx, '/dashboard/messages'))}`
     : html`
 ${heading('Mise à jour de votre demande')}
 ${paragraph(html`${strong(p.mentorName)} n'est pas disponible pour vous accompagner pour le moment.`)}
 ${p.note ? html`${paragraph('Son message :')}${quote(p.note)}` : ''}
-${paragraph('Ne vous découragez pas : d\'autres mentors peuvent vous aider.')}
-${button('Voir d\'autres mentors', url(ctx, '/dashboard/mentors'))}`
+${paragraph('Ne vous découragez pas : d\'autres mentors peuvent vous aider, et vous pouvez envoyer une nouvelle demande dès maintenant.')}
+${button('Voir d\'autres mentors', url(ctx, '/mentors'))}`
   return build(p.accepted ? 'Demande de mentorat acceptée 🎉' : 'Mise à jour de votre demande de mentorat', body, { appUrl: ctx.appUrl })
+}
+
+/** Cahier des charges §4.2 : à l'acceptation, le mentor reçoit lui aussi les coordonnées de son mentoré. */
+export function mentorshipContactEmail(ctx: Ctx, p: { menteeName: string, contact: MentorshipContact }) {
+  return build('Nouvelle mise en relation : coordonnées de votre mentoré', html`
+${heading('Nouvelle mise en relation 🤝')}
+${paragraph(html`Vous avez accepté d'accompagner ${strong(p.menteeName)}. Voici ses coordonnées :`)}
+${contactBox(p.contact)}
+${paragraph('Ces informations sont personnelles : utilisez-les uniquement dans le cadre du mentorat.')}
+${button('Mon espace mentorat', url(ctx, '/dashboard/mentorship'))}`, { appUrl: ctx.appUrl })
 }
 
 export function mentorshipExpiredEmail(ctx: Ctx, p: { mentorName: string }) {
@@ -125,12 +176,23 @@ ${paragraph('Pensez à vérifier vos disponibilités et votre nombre maximal de 
 ${button('Accéder à mon espace', url(ctx, '/dashboard/mentorship'))}`, { appUrl: ctx.appUrl })
 }
 
-export function mentorApplicationRefusedEmail(ctx: Ctx, p: { name: string }) {
+export function mentorApplicationRefusedEmail(ctx: Ctx, p: { name: string, note?: string | null }) {
   return build('Votre candidature de mentor', html`
 ${heading('Mise à jour de votre candidature')}
 ${paragraph(html`Bonjour ${strong(p.name)},`)}
 ${paragraph('Après examen de votre profil, nous ne pouvons pas valider votre candidature de mentor pour le moment.')}
+${p.note ? html`${paragraph('Message de l\'équipe :')}${quote(p.note)}` : ''}
 ${paragraph('Merci pour votre intérêt : vous restez le bienvenu sur le forum et lors de nos événements.')}`, { appUrl: ctx.appUrl })
+}
+
+export function mentorApplicationInfoRequestedEmail(ctx: Ctx, p: { name: string, note: string }) {
+  return build('Votre candidature de mentor : informations complémentaires', html`
+${heading('Quelques précisions avant validation')}
+${paragraph(html`Bonjour ${strong(p.name)},`)}
+${paragraph('Merci pour votre candidature de mentor. Avant de la valider, notre équipe a besoin de quelques informations :')}
+${quote(p.note)}
+${paragraph('Complétez votre profil mentor : votre candidature repassera automatiquement en examen.')}
+${button('Compléter mon profil', url(ctx, '/dashboard/profile'))}`, { appUrl: ctx.appUrl })
 }
 
 export function orientationResultEmail(ctx: Ctx, p: { name: string, profileType: string, details: string }) {
