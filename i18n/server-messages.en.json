@@ -217,5 +217,8 @@
   "valeur non autorisée.": "value not allowed.",
   "Événement introuvable pour cette galerie.": "Event not found for this gallery.",
   "Événement introuvable.": "Event not found.",
-  "Événement supprimé.": "Event deleted."
+  "Événement supprimé.": "Event deleted.",
+  "Indiquez le motif de la suppression (10 caractères au moins).": "Give the reason for the deletion (at least 10 characters).",
+  "Ce compte est administrateur : retirez-lui d'abord ce rôle. Un compte administrateur ne peut pas être supprimé directement.": "This account is an administrator: remove that role first. An administrator account cannot be deleted directly.",
+  "Pour confirmer, reconnectez-vous avec Google puis recommencez (connexion de moins de 15 minutes).": "To confirm, sign in again with Google and try again (sign-in less than 15 minutes ago)."
 }

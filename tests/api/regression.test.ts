@@ -251,6 +251,12 @@ describe('newsletter et statut des membres (back-office)', () => {
     })
     expect(sent.status).toBe(200)
     expect(sent.body.message).toContain('1 destinataire')
+
+    // Envoi de masse tracé : objet et nombre de destinataires, sans aucune adresse.
+    const entries = await db.select().from(schema.auditLogs).where(eq(schema.auditLogs.action, 'admin.newsletter_sent'))
+    const entry = entries.find(item => (item.metadata as { subject?: string } | null)?.subject === message.subject)
+    expect(entry?.metadata).toEqual({ subject: message.subject, recipients: 1 })
+    expect(JSON.stringify(entry)).not.toContain(reader.email)
   })
 
   it('suspendre puis réactiver un membre depuis sa fiche', async () => {

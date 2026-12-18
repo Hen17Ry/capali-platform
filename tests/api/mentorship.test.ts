@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { addBusinessDays, parisWeekday } from '~~/server/utils/dates'
 import { ApiClient } from './client'
-import { createMentor, db, MENTORSHIP_MESSAGE, schema, signedIn, signedInMentor } from './db'
+import { createMentor, db, MENTORSHIP_MESSAGE, schema, signedIn, signedInAdmin, signedInMentor } from './db'
 
 async function requestId(menteeId: string, mentorId: string) {
   const [row] = await db.select().from(schema.mentorshipRequests)
@@ -144,6 +144,25 @@ describe('réponse du mentor et messagerie', () => {
     const { client: stranger } = await signedIn()
     expect([403, 404]).toContain((await stranger.get(`/api/messages/${request.id}`)).status)
     expect([403, 404]).toContain((await stranger.post(`/api/messages/${request.id}`, { type: 'text', content: 'intrus' })).status)
+  })
+
+  it('PD-23 : la lecture d\'une conversation par l\'équipe est tracée, celle des participants ne l\'est pas', async () => {
+    const { mentor, mentee, request } = await acceptedMentorship()
+    await mentor.client.patch(`/api/mentorships/${request.id}/status`, { status: 'accepted' })
+    await mentee.client.post(`/api/messages/${request.id}`, { type: 'text', content: 'Message privé' })
+    await mentor.client.get(`/api/messages/${request.id}`)
+    const audit = () => db.select().from(schema.auditLogs).where(and(eq(schema.auditLogs.targetId, request.id), eq(schema.auditLogs.action, 'admin.conversation_viewed')))
+    expect(await audit()).toHaveLength(0)
+
+    const { client: admin, user: adminUser } = await signedInAdmin()
+    const read = await admin.get(`/api/messages/${request.id}`)
+    expect(read.status).toBe(200)
+    // Historique plus ancien : même consultation, pas de nouvelle entrée.
+    await admin.get(`/api/messages/${request.id}?before=${encodeURIComponent(new Date().toISOString())}`)
+    const entries = await audit()
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ actorId: adminUser.id, targetType: 'mentorship' })
+    expect(JSON.stringify(entries)).not.toContain('Message privé')
   })
 
   it('refuse une image qui ne vient pas de nos envois', async () => {

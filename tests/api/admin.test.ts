@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
-import { db, getUser, schema, signedIn, signedInAdmin, uniqueEmail } from './db'
+import { createUser, db, getUser, schema, signedIn, signedInAdmin, TEST_PASSWORD, uniqueEmail } from './db'
 
 const resource = {
   title: 'Ouvrir un compte bancaire',
@@ -206,6 +206,29 @@ describe('candidatures mentors (cahier des charges §4.2, scénario 3.4)', () =>
   })
 })
 
+describe('liste des membres : recherche, filtres et tri', () => {
+  it('filtre par situation, rôle et état du compte, trie par nom, rejette une valeur inconnue', async () => {
+    const { client: admin } = await signedInAdmin()
+    const tag = `filtre${Date.now()}`
+    const zoe = await createUser({ name: `Zoé ${tag}`, status: 'mentor' })
+    const ali = await createUser({ name: `Ali ${tag}`, status: 'newcomer', suspendedAt: new Date() })
+    const ben = await createUser({ name: `Ben ${tag}`, status: 'newcomer', emailVerifiedAt: null })
+    const list = async (query: string) => {
+      const response = await admin.get(`/api/admin/users?search=${tag}&${query}`)
+      expect(response.status).toBe(200)
+      return response.body.data.map((row: { id: string }) => row.id)
+    }
+    expect(await list('sort=name')).toEqual([ali.id, ben.id, zoe.id])
+    expect(await list('status=mentor')).toEqual([zoe.id])
+    expect(await list('state=suspended')).toEqual([ali.id])
+    expect(await list('state=unverified')).toEqual([ben.id])
+    expect(await list('state=active')).toEqual([zoe.id])
+    expect(await list('role=admin')).toEqual([])
+    expect((await admin.get('/api/admin/users?sort=password')).status).toBe(400)
+    expect((await admin.get('/api/admin/users?status=admin')).status).toBe(400)
+  })
+})
+
 describe('membres : avertissement et suppression par l\'équipe', () => {
   it('avertit un membre (email, notification, journal) sans copier le message dans le journal', async () => {
     const { client: admin } = await signedInAdmin()
@@ -219,17 +242,67 @@ describe('membres : avertissement et suppression par l\'équipe', () => {
     expect((await client.get('/api/notifications')).body.data[0].type).toBe('admin_message')
   })
 
-  it('supprime un compte après confirmation saisie (anonymisation), jamais le sien', async () => {
+  const REASON = 'Compte créé en double, à la demande du membre.'
+
+  it('supprime un compte après confirmation saisie, mot de passe et motif (anonymisation), jamais le sien', async () => {
     const { client: admin, user: adminUser } = await signedInAdmin()
     const { user, client } = await signedIn()
-    expect((await admin.request('DELETE', `/api/admin/users/${user.id}`, { body: { confirmation: 'oui' } })).status).toBe(400)
-    expect((await admin.request('DELETE', `/api/admin/users/${adminUser.id}`, { body: { confirmation: 'SUPPRIMER' } })).status).toBe(400)
-    expect((await admin.request('DELETE', `/api/admin/users/${user.id}`, { body: { confirmation: 'SUPPRIMER' } })).status).toBe(200)
+    const remove = (id: string, body: Record<string, unknown>) => admin.request('DELETE', `/api/admin/users/${id}`, { body })
+    expect((await remove(user.id, { confirmation: 'oui', password: TEST_PASSWORD, reason: REASON })).status).toBe(400)
+    expect((await remove(user.id, { confirmation: 'SUPPRIMER', password: TEST_PASSWORD })).status).toBe(400)
+    expect((await remove(user.id, { confirmation: 'SUPPRIMER', password: TEST_PASSWORD, reason: 'court' })).status).toBe(400)
+    expect((await remove(adminUser.id, { confirmation: 'SUPPRIMER', password: TEST_PASSWORD, reason: REASON })).status).toBe(400)
+    expect(await getUser(user.id)).toMatchObject({ deletedAt: null })
+
+    const done = await remove(user.id, { confirmation: 'SUPPRIMER', password: TEST_PASSWORD, reason: REASON })
+    expect(done.status).toBe(200)
     const deleted = await getUser(user.id)
     expect(deleted?.deletedAt).toBeInstanceOf(Date)
     expect(deleted?.email).not.toBe(user.email)
     expect((await client.get('/api/auth/me')).status).toBe(401)
+    const [entry] = await db.select().from(schema.auditLogs).where(eq(schema.auditLogs.targetId, user.id))
+    expect(entry).toMatchObject({ actorId: adminUser.id, action: 'admin.user_deleted', metadata: { reason: REASON, verifiedBy: 'password' } })
+    expect(JSON.stringify(entry)).not.toContain(TEST_PASSWORD)
   })
+
+  it('PD-13 : refuse sans le mot de passe de l\'administrateur et consigne la tentative', async () => {
+    const { client: admin, user: adminUser } = await signedInAdmin()
+    const { user } = await signedIn()
+    const missing = await admin.request('DELETE', `/api/admin/users/${user.id}`, { body: { confirmation: 'SUPPRIMER', reason: REASON } })
+    expect(missing.status).toBe(400)
+    expect(missing.body.data.field).toBe('password')
+    const wrong = await admin.request('DELETE', `/api/admin/users/${user.id}`, { body: { confirmation: 'SUPPRIMER', password: 'mauvais-mot-de-passe', reason: REASON } })
+    expect(wrong.status).toBe(400)
+    expect(await getUser(user.id)).toMatchObject({ deletedAt: null })
+    const attempts = await db.select().from(schema.auditLogs).where(eq(schema.auditLogs.targetId, user.id))
+    expect(attempts.map(entry => entry.action)).toEqual(['admin.user_delete_refused', 'admin.user_delete_refused'])
+    expect(attempts.every(entry => entry.actorId === adminUser.id)).toBe(true)
+    expect(JSON.stringify(attempts)).not.toContain('mauvais-mot-de-passe')
+  })
+
+  it('PD-13 : un compte administrateur ne peut pas être supprimé directement (dernier administrateur protégé)', async () => {
+    const { client: admin } = await signedInAdmin()
+    const { user: otherAdmin, client: otherClient } = await signedInAdmin()
+    const refused = await admin.request('DELETE', `/api/admin/users/${otherAdmin.id}`, { body: { confirmation: 'SUPPRIMER', password: TEST_PASSWORD, reason: REASON } })
+    expect(refused.status).toBe(409)
+    expect(await getUser(otherAdmin.id)).toMatchObject({ deletedAt: null, isAdmin: true })
+    expect((await otherClient.get('/api/auth/me')).status).toBe(200)
+    // Membre non administrateur : aucun accès à la route.
+    const { client: member } = await signedIn()
+    expect((await member.request('DELETE', `/api/admin/users/${otherAdmin.id}`, { body: { confirmation: 'SUPPRIMER', password: TEST_PASSWORD, reason: REASON } })).status).toBe(403)
+  })
+
+  it('PD-13 : au plus 10 suppressions par heure et par administrateur', async () => {
+    const { client: admin } = await signedInAdmin()
+    const members = await Promise.all(Array.from({ length: 11 }, () => signedIn()))
+    const statuses: number[] = []
+    for (const { user } of members) {
+      statuses.push((await admin.request('DELETE', `/api/admin/users/${user.id}`, { body: { confirmation: 'SUPPRIMER', password: TEST_PASSWORD, reason: REASON } })).status)
+    }
+    expect(statuses.slice(0, 10).every(status => status === 200)).toBe(true)
+    expect(statuses[10]).toBe(429)
+    expect(await getUser(members[10]!.user.id)).toMatchObject({ deletedAt: null })
+  }, 60_000) // onze comptes créés puis dix anonymisations complètes
 })
 
 describe('journal d\'audit et tableau de bord', () => {

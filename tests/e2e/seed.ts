@@ -163,7 +163,7 @@ export async function seedE2e() {
     ])
 
     await db.insert(auditLogs).values({
-      actorId: admin!.id, action: 'mentor.validated', targetType: 'user', targetId: aicha.id, createdAt: ago(30),
+      actorId: admin!.id, action: 'admin.mentor_validate', targetType: 'mentor', targetId: aicha.id, createdAt: ago(30),
     })
     void newMember
   }

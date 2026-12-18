@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
 import { Message } from '~~/server/models/Message'
+import { recordAudit } from '~~/server/utils/audit'
 import { requireUser } from '~~/server/utils/auth'
 import { httpError, idParamSchema, validateParams, validateQuery } from '~~/server/utils/http'
 import { getMentorshipForParticipant } from '~~/server/utils/mentorship'
@@ -32,6 +33,12 @@ export default defineEventHandler(async (event) => {
   const page = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).lean()
   const hasMore = page.length > limit
   const messages = page.slice(0, limit).reverse()
+
+  // Consultation par l'équipe (hors participants) : tracée au journal d'audit, une fois par ouverture (pas à chaque
+  // page d'historique). Accès non prévu par le cahier des charges : voir PRODUCT_DECISIONS.md (PD-23).
+  if (!isParticipant && !before) {
+    await recordAudit({ actorId: user.id, action: 'admin.conversation_viewed', targetType: 'mentorship', targetId: id })
+  }
 
   if (isParticipant && !before) {
     await Message.updateMany({ mentorshipId: id, senderId: { $ne: user.id }, isRead: false }, { $set: { isRead: true } })

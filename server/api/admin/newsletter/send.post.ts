@@ -4,6 +4,7 @@ import { httpError, validateBody } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
 import { newsletterAudience } from '~~/server/utils/newsletter'
 import { acquireLock } from '~~/server/utils/redis'
+import { recordAudit } from '~~/server/utils/audit'
 import { sanitizeRichHtml } from '~~/server/utils/sanitize'
 import { defineAdminHandler } from '~~/server/utils/auth'
 
@@ -31,6 +32,9 @@ export default defineAdminHandler(async (event) => {
   // Un seul envoi à la fois (double clic, deux administrateurs) ; envoi en arrière-plan par lots de 100.
   const release = await acquireLock('newsletter-send', 60 * 60)
   if (!release) throw httpError(409, 'Un envoi de newsletter est déjà en cours.', 'CONFLICT')
+
+  // Envoi de masse, irréversible : tracé au journal d'audit (objet et nombre de destinataires, jamais les adresses).
+  await recordAudit({ actorId: adminId, action: 'admin.newsletter_sent', targetType: 'newsletter', metadata: { subject, recipients: emails.length } })
 
   void emailService.sendNewsletter(emails, subject, contentHtml)
     .then(async (result) => {
