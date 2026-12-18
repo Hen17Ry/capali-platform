@@ -28,8 +28,8 @@
         "unpause": "The team reactivated your mentor profile.",
         "default": "Your mentor application was updated."
       },
-      "forum_reply": "New reply to your discussion.",
-      "forum_mention": "You were mentioned on the forum.",
+      "forum_reply": "{name} replied to your discussion “{title}”.",
+      "forum_mention": "{name} mentioned you in “{title}”.",
       "forum_moderation": {
         "close": "Your discussion was closed by the moderation team.",
         "reopen": "Your discussion was reopened by the moderation team.",
@@ -38,7 +38,7 @@
         "default": "The moderation team acted on one of your posts."
       },
       "new_event": "New event: {title}",
-      "event_reminder": "Reminder: an event you registered for is coming up.",
+      "event_reminder": "Reminder: “{title}” takes place in two days.",
       "new_message": "New message in your inbox.",
       "account_security": {
         "password_changed": "Your password was changed. Your other sessions were signed out.",

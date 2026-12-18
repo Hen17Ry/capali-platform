@@ -28,8 +28,8 @@
         "unpause": "L'équipe a réactivé votre profil mentor.",
         "default": "Votre candidature de mentor a été mise à jour."
       },
-      "forum_reply": "Nouvelle réponse à votre discussion.",
-      "forum_mention": "Vous avez été mentionné(e) sur le forum.",
+      "forum_reply": "Nouvelle réponse de {name} à votre discussion « {title} ».",
+      "forum_mention": "{name} vous a mentionné(e) dans « {title} ».",
       "forum_moderation": {
         "close": "Votre discussion a été fermée par l'équipe de modération.",
         "reopen": "Votre discussion a été rouverte par l'équipe de modération.",
@@ -38,7 +38,7 @@
         "default": "L'équipe de modération a agi sur un de vos contenus."
       },
       "new_event": "Nouvel événement : {title}",
-      "event_reminder": "Rappel : un événement auquel vous êtes inscrit(e) approche.",
+      "event_reminder": "Rappel : « {title} » a lieu dans deux jours.",
       "new_message": "Nouveau message dans votre messagerie.",
       "account_security": {
         "password_changed": "Votre mot de passe a été modifié. Vos autres sessions ont été déconnectées.",

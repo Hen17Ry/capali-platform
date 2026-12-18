@@ -4,6 +4,7 @@ import { users } from '../db/schema'
 import type { AuthUser } from './auth'
 import { emailService } from './email'
 import { logger } from './logger'
+import { createNotification } from './notifications'
 
 /**
  * Catégories du forum = thématiques des ressources (cahier des charges §4.4 : « mêmes thèmes que les ressources »),
@@ -48,7 +49,40 @@ export function canSeeHidden(user: AuthUser | null, authorId: string): boolean {
   return canManage(user, authorId)
 }
 
-const normalizeName = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '').toLowerCase()
+const normalizeName = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').toLowerCase()
+
+/** Nombre maximal de mentions prises en compte par message (pas d'envoi en masse par une seule réponse). */
+export const MAX_MENTIONS_PER_POST = 5
+
+/**
+ * Personnes à prévenir pour une réponse : l'auteur de la discussion (réponse) et les participants mentionnés
+ * (`@Prénom` ou `@PrénomNom`, sans tenir compte des accents ni de la casse). Seuls les participants de la discussion
+ * peuvent être mentionnés, jamais l'auteur de la réponse lui-même.
+ */
+export function forumReplyRecipients(params: {
+  thread: { authorId: string, authorName: string }
+  participants: Array<{ authorId: string, authorName: string }>
+  replyAuthorId: string
+  content: string
+}): { replyRecipients: Set<string>, mentionRecipients: Set<string> } {
+  const { thread, participants, replyAuthorId, content } = params
+  const replyRecipients = new Set<string>()
+  const mentionRecipients = new Set<string>()
+
+  if (thread.authorId !== replyAuthorId) replyRecipients.add(thread.authorId)
+
+  const tokens = [...content.matchAll(/@([\p{L}\p{N}_-]{2,40})/gu)].map(match => normalizeName(match[1] ?? '')).slice(0, MAX_MENTIONS_PER_POST)
+  if (tokens.length > 0) {
+    const people = [{ authorId: thread.authorId, authorName: thread.authorName }, ...participants]
+    for (const person of people) {
+      if (person.authorId === replyAuthorId) continue
+      const full = normalizeName(person.authorName)
+      const first = normalizeName(person.authorName.split(/\s+/)[0] ?? '')
+      if (tokens.some(token => token === full || token === first)) mentionRecipients.add(person.authorId)
+    }
+  }
+  return { replyRecipients, mentionRecipients }
+}
 
 /**
  * Notifications d'une nouvelle réponse : auteur de la discussion et personnes mentionnées (@Prénom ou @PrénomNom).
@@ -62,24 +96,20 @@ export async function notifyForumReply(params: {
   content: string
 }): Promise<void> {
   const { thread, participants, replyAuthor, content } = params
-  const replyRecipients = new Set<string>()
-  const mentionRecipients = new Set<string>()
-
-  if (thread.authorId !== replyAuthor.id) replyRecipients.add(thread.authorId)
-
-  const tokens = [...content.matchAll(/@([\p{L}\p{N}_-]{2,40})/gu)].map(match => normalizeName(match[1] ?? '')).slice(0, 5)
-  if (tokens.length > 0) {
-    const people = [{ authorId: thread.authorId, authorName: thread.authorName }, ...participants]
-    for (const person of people) {
-      if (person.authorId === replyAuthor.id) continue
-      const full = normalizeName(person.authorName)
-      const first = normalizeName(person.authorName.split(/\s+/)[0] ?? '')
-      if (tokens.some(token => token === full || token === first)) mentionRecipients.add(person.authorId)
-    }
-  }
+  const { replyRecipients, mentionRecipients } = forumReplyRecipients({ thread, participants, replyAuthorId: replyAuthor.id, content })
 
   const ids = [...new Set([...replyRecipients, ...mentionRecipients])]
   if (ids.length === 0) return
+
+  // Cloche, une notification par personne, comme pour les emails : l'auteur de la discussion reçoit l'avis de réponse
+  // (même s'il est aussi mentionné), les autres participants mentionnés l'avis de mention. Préférences et comptes
+  // suspendus ou supprimés : filtrés par createNotification.
+  const payload = { link: `/forum/${thread.id}`, params: { name: replyAuthor.name.slice(0, 80), title: thread.title.slice(0, 120) } }
+  const mentionedOnly = [...mentionRecipients].filter(id => !replyRecipients.has(id))
+  await Promise.all([
+    replyRecipients.size > 0 ? createNotification([...replyRecipients], 'forum_reply', payload) : 0,
+    mentionedOnly.length > 0 ? createNotification(mentionedOnly, 'forum_mention', payload) : 0,
+  ])
 
   try {
     const recipients = await db

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { eq, like } from 'drizzle-orm'
+import { and, eq, like } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { ApiClient } from './client'
 import { createUser, db, schema, signedIn, uniqueEmail } from './db'
@@ -133,23 +133,34 @@ describe('file d\'envoi des emails', () => {
     const paid = uniqueEmail('rappel-paye')
     const free = uniqueEmail('rappel-gratuit')
     const pending = uniqueEmail('rappel-attente')
+    const member = await createUser()
+    const pendingMember = await createUser()
     await db.insert(schema.eventAttendees).values([
       { eventId: evt!.id, name: 'Payé', email: paid, paymentStatus: 'paid' },
       { eventId: evt!.id, name: 'Gratuit', email: free, paymentStatus: 'free' },
       { eventId: evt!.id, name: 'En attente', email: pending, paymentStatus: 'pending' },
+      { eventId: evt!.id, userId: member.id, name: member.name, email: member.email, paymentStatus: 'free' },
+      { eventId: evt!.id, userId: pendingMember.id, name: pendingMember.name, email: pendingMember.email, paymentStatus: 'pending' },
     ])
+    const reminders = (userId: string) => db.select().from(schema.notifications)
+      .where(and(eq(schema.notifications.userId, userId), eq(schema.notifications.type, 'event_reminder')))
 
     const first = await processNow()
-    expect(first.body.remindersQueued).toBeGreaterThanOrEqual(2)
+    expect(first.body.remindersQueued).toBeGreaterThanOrEqual(3)
     const rows = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `event-reminder:${evt!.id}:%`))
-    expect(rows.map(row => row.recipient).sort()).toEqual([paid, free].sort())
+    expect(rows.map(row => row.recipient).sort()).toEqual([paid, free, member.email].sort())
     expect(rows.every(row => row.status === 'sent')).toBe(true)
     expect(await sentTo(paid)).toHaveLength(1)
     expect(await sentTo(pending)).toHaveLength(0)
+    // Cloche : le membre inscrit est prévenu, avec un lien vers l'événement ; pas celui dont le paiement est en attente.
+    const [notification] = await reminders(member.id)
+    expect(notification?.payload).toEqual({ link: `/events/${evt!.id}`, params: { title: evt!.title } })
+    expect(await reminders(pendingMember.id)).toHaveLength(0)
 
     await processNow()
-    expect(await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `event-reminder:${evt!.id}:%`))).toHaveLength(2)
+    expect(await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `event-reminder:${evt!.id}:%`))).toHaveLength(3)
     expect(await sentTo(paid)).toHaveLength(1)
+    expect(await reminders(member.id)).toHaveLength(1)
   })
 
   it('confirmation de paiement mise en file une seule fois (reçu et alerte de l\'équipe)', async () => {

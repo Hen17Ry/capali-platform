@@ -7,6 +7,7 @@ import { getConfig } from './config'
 import { ctx, EmailSendError, sendTransactional, type SenderCategory } from './email'
 import { formatEventDate, formatEventLocation } from './eventFormat'
 import { logger, scrubText } from './logger'
+import { createNotification } from './notifications'
 
 /**
  * File d'envoi durable (P3-11) pour les emails qui ne doivent pas se perdre : rappels d'événement, billets et
@@ -154,12 +155,20 @@ export async function queueEventReminders(now = new Date()): Promise<number> {
 
   let queued = 0
   for (const evt of upcoming) {
-    const attendees = await db.select({ email: eventAttendees.email }).from(eventAttendees)
+    const attendees = await db.select({ email: eventAttendees.email, userId: eventAttendees.userId }).from(eventAttendees)
       .where(and(eq(eventAttendees.eventId, evt.id), inArray(eventAttendees.paymentStatus, ['paid', 'free'])))
     const params = { eventName: evt.title, date: formatEventDate(evt.eventDate), place: formatEventLocation(evt), eventId: evt.id }
+    const members = new Map(attendees.filter(attendee => attendee.userId).map(attendee => [attendee.email.toLowerCase(), attendee.userId!]))
+    const remindedMembers: string[] = []
     for (const email of new Set(attendees.map(attendee => attendee.email.toLowerCase()))) {
-      if (await enqueueEmail({ template: 'eventReminder', to: email, params, dedupeKey: `event-reminder:${evt.id}:${email}` })) queued++
+      // La clé de déduplication de l'email sert aussi à la cloche : rappel ajouté une seule fois par participant.
+      if (await enqueueEmail({ template: 'eventReminder', to: email, params, dedupeKey: `event-reminder:${evt.id}:${email}` })) {
+        queued++
+        const userId = members.get(email)
+        if (userId) remindedMembers.push(userId)
+      }
     }
+    if (remindedMembers.length > 0) await createNotification(remindedMembers, 'event_reminder', { link: `/events/${evt.id}`, params: { title: evt.title.slice(0, 120) } })
   }
   if (queued) logger.info('cron.event_reminders_queued', { count: queued })
   return queued

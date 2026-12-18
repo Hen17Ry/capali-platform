@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
 import { db, schema, signedIn, signedInAdmin } from './db'
@@ -133,6 +133,33 @@ describe('forum : catégories, recherche et vues', () => {
     expect((await client.post(`/api/forum/threads/${id}/posts`, { content: 'Trop profond', parentId: nested.body.data._id })).status).toBe(400)
     const detail = await new ApiClient().get(`/api/forum/threads/${id}?page=1`)
     expect(detail.body.meta).toMatchObject({ page: 1, perPage: 50, total: 2, totalPages: 1 })
+  })
+})
+
+describe('forum : notifications', () => {
+  const forumNotifications = (userId: string) => db.select().from(schema.notifications)
+    .where(and(eq(schema.notifications.userId, userId), inArray(schema.notifications.type, ['forum_reply', 'forum_mention'])))
+
+  it('réponse : l\'auteur est prévenu dans la cloche ; mention : seuls les participants mentionnés', async () => {
+    const tag = crypto.randomBytes(3).toString('hex')
+    const { user: author, client: authorClient } = await signedIn({ name: `Auteur${tag} Test` })
+    const { user: helper, client: helperClient } = await signedIn({ name: `Aide${tag} Test` })
+    const { user: outsider } = await signedIn({ name: `Externe${tag} Test` })
+    const { user: muted, client: mutedClient } = await signedIn({ name: `Discret${tag} Test`, notifInApp: false })
+    const id = await createThread(authorClient, 'Ouvrir un compte bancaire')
+
+    expect((await helperClient.post(`/api/forum/threads/${id}/posts`, { content: 'Essaie une banque en ligne.' })).status).toBe(200)
+    expect((await mutedClient.post(`/api/forum/threads/${id}/posts`, { content: 'Je suis la discussion.' })).status).toBe(200)
+    await expect.poll(async () => (await forumNotifications(author.id)).length).toBe(2)
+    const [reply] = await forumNotifications(author.id)
+    expect(reply).toMatchObject({ type: 'forum_reply', payload: { link: `/forum/${id}`, params: { title: 'Ouvrir un compte bancaire' } } })
+
+    const mention = await authorClient.post(`/api/forum/threads/${id}/posts`, { content: `Merci @Aide${tag}, et @Externe${tag} ? @Discret${tag}` })
+    expect(mention.status).toBe(200)
+    await expect.poll(async () => (await forumNotifications(helper.id)).map(row => row.type)).toEqual(['forum_mention'])
+    expect(await forumNotifications(outsider.id)).toHaveLength(0)
+    expect(await forumNotifications(muted.id)).toHaveLength(0)
+    expect(await forumNotifications(author.id)).toHaveLength(2)
   })
 })
 
