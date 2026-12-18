@@ -190,6 +190,8 @@ export const emailService = {
     deliver('events', to, templates.eventRegistrationEmail(ctx(), { eventName, date, place, isPaid, amountEur, transactionId })),
   sendEventReminder: (to: string, eventName: string, date: string, place: string, eventId: string) =>
     deliver('events', to, templates.eventReminderEmail(ctx(), { eventName, date, place, eventId })),
+  sendEventRegistrationNotice: (to: string, eventName: string, date: string, eventId: string, resumeLink: string | null) =>
+    deliver('events', to, templates.eventRegistrationNoticeEmail(ctx(), { eventName, date, eventId, resumeLink })),
 
   // ─── Forum ───────────────────────────────────────────────────────────────
   sendForumReply: (to: string, threadTitle: string, authorName: string, threadId: string) =>

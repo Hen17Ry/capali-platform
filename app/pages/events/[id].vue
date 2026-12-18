@@ -108,7 +108,9 @@
         v-if="event"
         v-model="showRegistrationModal" 
         :event="event"
+        :resume-token="resumeToken || undefined"
         @success="handleRegistrationSuccess"
+        @resumed="resumeToken = ''"
       />
       
       <UiBaseModal
@@ -152,6 +154,8 @@ const isPastEvent = computed(() => {
 })
 
 const showRegistrationModal = ref(false)
+// Lien de reprise reçu par email (#resume=…) : lu dans le fragment, jamais envoyé au serveur avec la page.
+const resumeToken = ref('')
 
 const paymentStatusModal = reactive({
   show: false,
@@ -169,6 +173,13 @@ function showAlert(title: string, message: string, type: 'success' | 'error' = '
 
 // Si l'utilisateur revient après un paiement Stripe ou Kkiapay
 onMounted(async () => {
+  const resume = new URLSearchParams(window.location.hash.slice(1)).get('resume')
+  if (resume) {
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    resumeToken.value = resume
+    showRegistrationModal.value = true
+  }
+
   if (route.query.payment === 'success') {
     const sessionId = route.query.session_id as string
     const attendeeId = route.query.attendeeId as string

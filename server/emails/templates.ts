@@ -175,6 +175,25 @@ ${infoBox([['Date et heure', p.date], ['Lieu ou lien', p.place]])}
 ${button('Voir l\'événement', url(ctx, `/events/${p.eventId}`))}`, { appUrl: ctx.appUrl, reason: 'Vous recevez ce rappel car vous êtes inscrit(e) à cet événement.' })
 }
 
+/**
+ * Nouvelle demande d'inscription pour une adresse déjà inscrite à l'événement : seul le titulaire de l'adresse
+ * reçoit l'information (rien n'est révélé ni modifié pour la personne qui a fait la demande).
+ */
+export function eventRegistrationNoticeEmail(ctx: Ctx, p: { eventName: string, date: string, eventId: string, resumeLink: string | null }) {
+  if (!p.resumeLink) {
+    return build(`Votre inscription : ${p.eventName}`, html`
+${heading('Vous êtes déjà inscrit(e) ✅')}
+${paragraph(html`Une nouvelle demande d'inscription à ${strong(p.eventName)} (${p.date}) a été faite avec votre adresse. Votre inscription existante est confirmée et n'a pas été modifiée.`)}
+${paragraph('Si vous n\'êtes pas à l\'origine de cette demande, vous pouvez ignorer ce message.')}
+${button('Voir l\'événement', url(ctx, `/events/${p.eventId}`))}`, { appUrl: ctx.appUrl, reason: 'Vous recevez ce message car votre adresse est inscrite à cet événement.' })
+  }
+  return build(`Reprendre votre inscription : ${p.eventName}`, html`
+${heading('Reprendre votre inscription')}
+${paragraph(html`Une inscription à ${strong(p.eventName)} (${p.date}) attend son paiement pour votre adresse. Pour la reprendre, utilisez le lien ci-dessous : il est valable 30 minutes et une seule fois.`)}
+${button('Reprendre mon inscription', p.resumeLink)}
+${paragraph('Si vous n\'êtes pas à l\'origine de cette demande, ignorez ce message : votre inscription n\'a pas été modifiée.')}`, { appUrl: ctx.appUrl, reason: 'Vous recevez ce message car une inscription à cet événement a été demandée avec votre adresse.' })
+}
+
 export function newEventAlertEmail(ctx: Ctx, p: { title: string, link: string, unsubscribeUrl: string }) {
   return build(`Nouvel événement : ${p.title}`, html`
 ${heading('Nouvel événement CAP ALI 📅')}

@@ -3,14 +3,16 @@
     <div class="modal-content">
       <button class="modal-close" @click="close">✕</button>
       
-      <h2 class="modal-title">Inscription à l'événement</h2>
+      <h2 class="modal-title">{{ resumeToken ? 'Reprendre votre inscription' : 'Inscription à l\'événement' }}</h2>
       <p class="modal-subtitle">{{ event.title }}</p>
+      <p v-if="resumeToken" class="resume-hint">Votre inscription est enregistrée : il reste à choisir le moyen de paiement.</p>
       
       <div v-if="event.isPaid" class="price-banner">
         Tarif : <strong>{{ event.priceEur }} €</strong>
       </div>
       
       <form v-if="!paymentPending" class="register-form" @submit.prevent="submitForm">
+        <template v-if="!resumeToken">
         <div class="form-group">
           <label for="event-registration-modal-name" class="form-label">Nom complet *</label>
           <input id="event-registration-modal-name" v-model="form.name" type="text" class="form-input" required placeholder="Jean Dupont">
@@ -30,6 +32,7 @@
           <label for="event-registration-modal-profession" class="form-label">Profession / Études (Optionnel)</label>
           <input id="event-registration-modal-profession" v-model="form.profession" type="text" class="form-input" placeholder="Ex: Développeur Web">
         </div>
+        </template>
         
         <div v-if="event.isPaid" class="form-group payment-methods">
           <label class="form-label">Moyen de paiement *</label>
@@ -69,9 +72,11 @@
 const props = defineProps<{
   modelValue: boolean
   event: any
+  /** Lien de reprise reçu par email (#resume=…) : seul le paiement reprend, les coordonnées ne changent pas. */
+  resumeToken?: string
 }>()
 
-const emit = defineEmits(['update:modelValue', 'success'])
+const emit = defineEmits(['update:modelValue', 'success', 'resumed'])
 
 const { user } = useAuth()
 const { openWidget } = useKkiapay()
@@ -105,12 +110,22 @@ function close() {
 async function submitForm() {
   loading.value = true
   try {
-    const res = await $fetch<any>(`/api/events/${props.event.id}/register`, {
-      method: 'POST',
-      body: form
-    })
-    
-    if (res.status === 'free') {
+    const res = props.resumeToken
+      ? await $fetch<any>(`/api/events/${props.event.id}/resume`, {
+          method: 'POST',
+          body: { token: props.resumeToken, paymentProvider: form.paymentProvider },
+        })
+      : await $fetch<any>(`/api/events/${props.event.id}/register`, {
+          method: 'POST',
+          body: form
+        })
+
+    if (res.status === 'check_email' || res.status === 'already_registered') {
+      // Inscription existante pour cette adresse : l'information (ou un lien de reprise) part par email.
+      alert(res.message || 'Vous êtes déjà inscrit à cet événement.')
+      emit('resumed')
+      close()
+    } else if (res.status === 'free') {
       alert('Inscription réussie ! Vous recevrez un email de confirmation.')
       emit('success')
       close()
@@ -125,6 +140,8 @@ async function submitForm() {
     }
   } catch (err: any) {
     alert(err?.data?.message || err?.message || 'Erreur lors de l\'inscription.')
+    // Lien de reprise déjà utilisé ou expiré : il ne servira plus.
+    if (props.resumeToken) emit('resumed')
   } finally {
     loading.value = false
   }
