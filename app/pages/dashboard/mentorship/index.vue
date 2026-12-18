@@ -426,6 +426,7 @@ async function refuseRequest() {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 
@@ -473,15 +474,6 @@ async function refuseRequest() {
   border-radius: var(--radius-md);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-}
-
-.btn--danger {
-  background: #ef4444;
-  color: white;
-  border: 1px solid #dc2626;
-}
-.btn--danger:hover {
-  background: #dc2626;
 }
 
 .badge--success, .badge--closed, .badge--refused, .badge--cancelled {

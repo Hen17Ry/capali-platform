@@ -154,7 +154,7 @@ async function sendWarn() {
 
 .report-card { background: var(--neutral-0); border-radius: var(--radius-xl); padding: var(--space-6); border: 1px solid var(--neutral-100); border-left: 4px solid var(--red-400); }
 
-.report-card__header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4); }
+.report-card__header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
 .report-card__user { display: flex; align-items: center; gap: var(--space-3); }
 .report-card__avatar { width: 36px; height: 36px; border-radius: var(--radius-full); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--text-sm); flex-shrink: 0; }
 .report-card__name { display: block; font-weight: 600; font-size: var(--text-sm); color: var(--neutral-900); }

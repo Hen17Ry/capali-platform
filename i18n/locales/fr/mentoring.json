@@ -47,7 +47,8 @@
       "become_cta": "Devenir mentor",
       "seo_description": "Des étudiants et professionnels installés en France vous accompagnent bénévolement : études, logement, démarches, premier emploi.",
       "experience_short": "{n} an d'expérience | {n} ans d'expérience",
-      "full": "Complet pour le moment"
+      "full": "Complet pour le moment",
+      "filters_toggle": "Filtres | Filtres (1 actif) | Filtres ({n} actifs)"
     },
     "profile": {
       "back": "Retour à la liste des mentors",

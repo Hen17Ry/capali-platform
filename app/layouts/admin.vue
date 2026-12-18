@@ -25,7 +25,7 @@
       <nav class="admin-sidebar__nav" :aria-label="$t('admin.nav.title')">
         <span v-show="!sidebarCollapsed" class="admin-sidebar__section-label">{{ $t('admin.nav.main') }}</span>
 
-        <NuxtLinkLocale v-for="item in mainNav" :key="item.to" :to="item.to" class="admin-sidebar__link" active-class="admin-sidebar__link--active">
+        <NuxtLinkLocale v-for="item in mainNav" :key="item.to" :to="item.to" class="admin-sidebar__link" :active-class="item.to === '/admin' ? '' : 'admin-sidebar__link--active'" exact-active-class="admin-sidebar__link--active">
           <!-- eslint-disable-next-line vue/no-v-html -->
           <span class="admin-sidebar__link-icon" aria-hidden="true" v-html="item.icon" />
           <span class="admin-sidebar__link-text" :class="{ 'sr-only': sidebarCollapsed }">{{ $t(`admin.nav.${item.key}`) }}</span>

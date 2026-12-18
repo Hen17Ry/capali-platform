@@ -47,7 +47,8 @@
       "become_cta": "Become a mentor",
       "seo_description": "Students and professionals settled in France support you as volunteers: studies, housing, paperwork, first job.",
       "experience_short": "{n} year of experience | {n} years of experience",
-      "full": "Full for now"
+      "full": "Full for now",
+      "filters_toggle": "Filters | Filters (1 active) | Filters ({n} active)"
     },
     "profile": {
       "back": "Back to the mentors list",

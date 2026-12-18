@@ -26,7 +26,15 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
           <input v-model="searchQuery" type="search" :aria-label="$t('mentoring.directory.search')" :placeholder="$t('mentoring.directory.search_placeholder')" class="search-input">
         </div>
-        <div class="filters">
+        <!-- Sur mobile, les filtres se replient derrière un bouton (ouvert d'office si un filtre est actif). -->
+        <button
+          type="button" class="btn btn--secondary btn--sm filters-toggle"
+          :aria-expanded="filtersShown ? 'true' : 'false'" aria-controls="mentor-filters"
+          @click="filtersOpen = !filtersOpen"
+        >
+          {{ $t('mentoring.directory.filters_toggle', { n: activeFilterCount }, activeFilterCount) }}
+        </button>
+        <div id="mentor-filters" class="filters" :class="{ 'filters--open': filtersShown }">
           <label class="filter">
             <span class="filter__label">{{ $t('mentoring.directory.topic') }}</span>
             <select v-model="topicFilter" class="form-select filter__select">
@@ -177,6 +185,9 @@ const sortedUnique = (values: Array<string | null | undefined>) =>
 const cities = computed(() => sortedUnique(mentorsList.value.map(mentor => mentor.cityCurrentFr)))
 const domains = computed(() => sortedUnique(mentorsList.value.map(mentor => mentor.domain)))
 const hasFilters = computed(() => Boolean(searchQuery.value.trim() || topicFilter.value || domainFilter.value || cityFilter.value || modeFilter.value))
+const activeFilterCount = computed(() => [topicFilter.value, domainFilter.value, cityFilter.value, modeFilter.value].filter(Boolean).length)
+const filtersOpen = ref(false)
+const filtersShown = computed(() => filtersOpen.value || activeFilterCount.value > 0)
 
 function modesLabel(mentor: { acceptsRemote?: boolean | null, acceptsInperson?: boolean | null }) {
   if (mentor.acceptsRemote && mentor.acceptsInperson) return t('mentoring.directory.both')
@@ -270,8 +281,12 @@ const filteredMentors = computed(() => {
 .become-mentor__text { color: var(--neutral-700); max-width: 560px; }
 .become-mentor .btn { flex-shrink: 0; }
 
+.filters-toggle { display: none; }
+
 @media (max-width: 720px) {
-  .filters { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr; display: none; }
+  .filters--open { display: grid; }
+  .filters-toggle { display: inline-flex; align-self: flex-start; }
   .become-mentor { flex-direction: column; align-items: flex-start; padding: var(--space-6); }
 }
 .search-box { 

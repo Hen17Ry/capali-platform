@@ -43,7 +43,8 @@ function authorName(senderId: string) {
 </script>
 
 <style scoped>
-.audit-note { margin-bottom: var(--space-5); }
+.audit-note { margin-bottom: var(--space-5); display: flex; align-items: flex-start; border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); max-width: 100%; }
+.audit-note::before { margin-top: 0.55em; flex-shrink: 0; }
 .empty-state { color: var(--color-text-muted); }
 .thread { display: grid; gap: var(--space-3); list-style: none; padding: 0; max-width: 760px; }
 .thread__item { padding: var(--space-3) var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
