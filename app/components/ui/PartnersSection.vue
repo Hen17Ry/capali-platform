@@ -4,32 +4,35 @@
       <div class="partners__header reveal">
         <span class="section__overtitle">{{ $t('partners.overtitle') }}</span>
         <h2 class="section__title">{{ $t('partners.title') }}</h2>
-        <p class="section__description">{{ $t('partners.description') }}</p>
+        <p class="section__description">{{ PARTNERS.length ? $t('partners.description') : $t('partners.none') }}</p>
       </div>
-
-      <!-- Auto-scrolling carousel -->
-      <div class="partners__carousel reveal" aria-label="Partenaires">
-        <div class="partners__track">
-          <div v-for="(p, i) in [...placeholders, ...placeholders]" :key="i" class="partners__item">
-            <div class="partners__logo-placeholder">
-              <span>{{ p }}</span>
-            </div>
-          </div>
-        </div>
+      <!-- Logos des partenaires confirmés uniquement (app/utils/partners.ts) : aucun partenaire fictif. -->
+      <div v-if="PARTNERS.length" class="partners__carousel reveal" :aria-label="$t('partners.list_label')">
+        <ul class="partners__track">
+          <li v-for="(partner, i) in [...PARTNERS, ...PARTNERS]" :key="i" class="partners__item" :aria-hidden="i >= PARTNERS.length">
+            <a :href="partner.url" target="_blank" rel="noopener noreferrer" :tabindex="i >= PARTNERS.length ? -1 : undefined">
+              <img :src="partner.logo" :alt="partner.name" loading="lazy" class="partners__logo">
+            </a>
+          </li>
+        </ul>
       </div>
-
-      <div class="partners__cta reveal">
-        <a href="mailto:contact@capali.org" class="btn btn--outline btn--lg">{{ $t('partners.become_partner') }}</a>
+      <div v-if="contactEmail" class="partners__cta reveal">
+        <a :href="`mailto:${contactEmail}`" class="btn btn--outline btn--lg">{{ $t('partners.become_partner') }}</a>
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-const placeholders = ['Partenaire 1', 'Partenaire 2', 'Partenaire 3', 'Partenaire 4', 'Partenaire 5', 'Partenaire 6']
+import { PARTNERS } from '~/utils/partners'
+
+// NUXT_PUBLIC_CONTACT_EMAIL : adresse de contact confirmée par l'association.
+const contactEmail = useRuntimeConfig().public.contactEmail
 </script>
 
 <style scoped>
+.partners__track { list-style: none; margin: 0; padding: 0; }
+.partners__logo { max-height: 64px; max-width: 160px; object-fit: contain; }
 .partners__header { text-align: center; display: flex; flex-direction: column; align-items: center; margin-bottom: var(--space-12); }
 .partners__header .section__overtitle::before { display: none; }
 

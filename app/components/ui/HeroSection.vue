@@ -26,39 +26,27 @@
         <p class="hero__subtitle">{{ $t('hero.subtitle') }}</p>
 
         <div class="hero__cta">
-          <NuxtLink to="/orientation" class="btn btn--gold btn--lg btn--pulse">
+          <NuxtLinkLocale to="/orientation" class="btn btn--gold btn--lg btn--pulse">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             {{ $t('hero.cta_orientation') }}
-          </NuxtLink>
-          <NuxtLink to="/auth/register" class="btn btn--outline-white btn--lg">
+          </NuxtLinkLocale>
+          <NuxtLinkLocale to="/auth/register" class="btn btn--outline-white btn--lg">
             {{ $t('hero.cta_join') }}
-          </NuxtLink>
+          </NuxtLinkLocale>
         </div>
         <p class="hero__cta-note">{{ $t('hero.cta_note') }}</p>
       </div>
 
-      <!-- Stats bar -->
-      <div class="hero__stats">
-        <div class="hero__stat">
-          <span class="hero__stat-number">500+</span>
-          <span class="hero__stat-label">{{ $t('hero.stat_members') }}</span>
-        </div>
-        <div class="hero__stat-divider" />
-        <div class="hero__stat">
-          <span class="hero__stat-number">50+</span>
-          <span class="hero__stat-label">{{ $t('hero.stat_mentors') }}</span>
-        </div>
-        <div class="hero__stat-divider" />
-        <div class="hero__stat">
-          <span class="hero__stat-number">100+</span>
-          <span class="hero__stat-label">{{ $t('hero.stat_resources') }}</span>
-        </div>
-        <div class="hero__stat-divider" />
-        <div class="hero__stat">
-          <span class="hero__stat-number">12</span>
-          <span class="hero__stat-label">{{ $t('hero.stat_countries') }}</span>
-        </div>
-      </div>
+      <!-- Chiffres réels (seuil de publication) ; sinon, informations factuelles sur la plateforme. -->
+      <dl class="hero__stats" :aria-label="$t('hero.stats_label')">
+        <template v-for="(item, index) in heroItems" :key="item.label">
+          <div v-if="index > 0" class="hero__stat-divider" aria-hidden="true" />
+          <div class="hero__stat">
+            <dt class="hero__stat-label">{{ item.label }}</dt>
+            <dd class="hero__stat-number">{{ item.value }}</dd>
+          </div>
+        </template>
+      </dl>
     </div>
 
     <!-- Scroll indicator -->
@@ -67,6 +55,29 @@
     </div>
   </section>
 </template>
+
+<script setup lang="ts">
+const { t } = useI18n()
+const format = useLocaleFormat()
+const { data: stats } = await usePublicStats()
+
+const heroItems = computed(() => {
+  const figures = [
+    { value: stats.value?.members, label: t('hero.stat_members') },
+    { value: stats.value?.mentors, label: t('hero.stat_mentors') },
+    { value: stats.value?.resources, label: t('hero.stat_resources') },
+    { value: stats.value?.countries, label: t('hero.stat_countries') },
+  ].filter((item): item is { value: number, label: string } => typeof item.value === 'number')
+    .map(item => ({ value: format.number(item.value), label: item.label }))
+  if (figures.length >= 2) return figures
+  return [
+    { value: t('hero.facts.free'), label: t('hero.facts.free_label') },
+    { value: t('hero.facts.mentors'), label: t('hero.facts.mentors_label') },
+    { value: t('hero.facts.themes'), label: t('hero.facts.themes_label') },
+    { value: t('hero.facts.languages'), label: t('hero.facts.languages_label') },
+  ]
+})
+</script>
 
 <style scoped>
 .hero {
@@ -267,6 +278,13 @@
 .hero__stat {
   text-align: center;
   flex: 1;
+  /* Libellé (dt) avant la valeur (dd) pour les lecteurs d'écran ; la valeur reste affichée au-dessus. */
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.hero__stat dd {
+  margin: 0;
 }
 
 .hero__stat-number {

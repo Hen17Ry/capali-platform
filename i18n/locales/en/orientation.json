@@ -1,0 +1,22 @@
+{
+  "orientation": {
+    "fr_only": "This quiz is only available in French for now.",
+    "method_title": "Good to know before you start",
+    "method": "A reflection quiz inspired by John Holland's RIASEC model and adapted by CAP ALI. It has not been scientifically validated: the suggestions are indicative and do not replace the advice of a career counsellor. Your answers stay in your browser: they are neither sent nor stored.",
+    "relative": "Comparison between your six dimensions, based on your answers (not a score).",
+    "rank": "rank {n} of 6",
+    "tie": "Several dimensions are tied: also look at the close profiles.",
+    "newsletter": {
+      "title": "Get our orientation tips by email",
+      "text": "Optional. You can unsubscribe at any time with the link in every email.",
+      "first_name": "First name",
+      "email": "Email",
+      "consent": "I agree to receive the CAP ALI newsletter.",
+      "privacy": "Privacy policy",
+      "submit": "Subscribe",
+      "sending": "Subscribing…",
+      "done": "Done: you will receive our next tips.",
+      "failed": "The subscription could not be saved."
+    }
+  }
+}

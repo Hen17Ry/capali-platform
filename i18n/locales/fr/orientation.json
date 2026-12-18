@@ -1,0 +1,22 @@
+{
+  "orientation": {
+    "fr_only": "Ce questionnaire n'est disponible qu'en français pour le moment.",
+    "method_title": "À savoir avant de commencer",
+    "method": "Questionnaire de réflexion inspiré du modèle RIASEC de John Holland et adapté par CAP ALI. Il n'a pas fait l'objet d'une validation scientifique : les pistes proposées sont indicatives et ne remplacent pas l'avis d'un(e) conseiller(ère) d'orientation. Tes réponses restent dans ton navigateur : elles ne sont ni envoyées ni conservées.",
+    "relative": "Comparaison entre tes six dimensions, à partir de tes réponses (pas une note).",
+    "rank": "rang {n} sur 6",
+    "tie": "Plusieurs dimensions sont à égalité : regarde aussi les profils proches.",
+    "newsletter": {
+      "title": "Recevoir nos conseils d'orientation par email",
+      "text": "Facultatif. Tu peux te désinscrire à tout moment grâce au lien présent dans chaque email.",
+      "first_name": "Prénom",
+      "email": "Email",
+      "consent": "J'accepte de recevoir la newsletter de CAP ALI.",
+      "privacy": "Politique de confidentialité",
+      "submit": "M'inscrire",
+      "sending": "Inscription…",
+      "done": "C'est noté : tu recevras nos prochains conseils.",
+      "failed": "L'inscription n'a pas pu être enregistrée."
+    }
+  }
+}

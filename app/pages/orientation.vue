@@ -17,13 +17,13 @@
 
         <p style="font-size:13px;font-weight:700;color:var(--forest);text-transform:uppercase;letter-spacing:1px;margin-bottom:18px">Quel est ton niveau scolaire ?</p>
         <div class="level-cards">
-          <div class="level-card" :class="{ selected: mode === 'junior' }" @click="selectLevel('junior')">
+          <div class="level-card" role="button" tabindex="0" :aria-pressed="mode === 'junior'" :class="{ selected: mode === 'junior' }" @click="selectLevel('junior')" @keydown.enter.prevent="selectLevel('junior')" @keydown.space.prevent="selectLevel('junior')">
             <span class="level-card-emoji">🎒</span>
             <div class="level-card-ages">4e · 3e · 2de</div>
             <div class="level-card-title">Collège & Lycée</div>
             <p class="level-card-desc">Questions fun sur tes passions, tes talents et ce que tu aimes faire au quotidien.</p>
           </div>
-          <div class="level-card" :class="{ selected: mode === 'senior' }" @click="selectLevel('senior')">
+          <div class="level-card" role="button" tabindex="0" :aria-pressed="mode === 'senior'" :class="{ selected: mode === 'senior' }" @click="selectLevel('senior')" @keydown.enter.prevent="selectLevel('senior')" @keydown.space.prevent="selectLevel('senior')">
             <span class="level-card-emoji">🎓</span>
             <div class="level-card-ages">1re · Tle · BAC+1 → +5</div>
             <div class="level-card-title">Lycée & Études sup.</div>
@@ -31,36 +31,13 @@
           </div>
         </div>
 
-        <button type="button" class="btn-go" :class="{ ready: mode !== null }" :disabled="mode === null" @click="goToRegister">Commencer →</button>
-        <p class="welcome-note">~5 minutes · Aucune bonne ou mauvaise réponse · Résultats confidentiels</p>
-      </div>
-    </div>
-
-    <!-- ══ SCREEN REGISTER ══ -->
-    <div v-if="currentScreen === 'register'" id="s-register" class="screen active">
-      <div style="max-width:500px;margin:60px auto;padding:40px 24px;background:white;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.05);text-align:center;">
-        <h2 style="font-family:var(--font-serif);font-size:28px;color:var(--forest);margin-bottom:12px;">Faisons connaissance 👋</h2>
-        <p style="font-size:14px;color:var(--muted);margin-bottom:24px;">Avant de commencer, laisse-nous quelques infos pour recevoir tes résultats et nos conseils d'orientation.</p>
-        
-        <form style="text-align:left;" @submit.prevent="submitRegister">
-          <div class="f-field" style="margin-bottom:12px;">
-            <label for="orientation-firstName" class="f-label">Prénom</label>
-            <input id="orientation-firstName" v-model="registerForm.firstName" class="f-input" type="text" required placeholder="Ton prénom">
-          </div>
-          <div class="f-field" style="margin-bottom:12px;">
-            <label for="orientation-lastName" class="f-label">Nom</label>
-            <input id="orientation-lastName" v-model="registerForm.lastName" class="f-input" type="text" required placeholder="Ton nom">
-          </div>
-          <div class="f-field" style="margin-bottom:24px;">
-            <label for="orientation-email" class="f-label">Email</label>
-            <input id="orientation-email" v-model="registerForm.email" class="f-input" type="email" required placeholder="ton@email.com">
-          </div>
-          <div v-if="registerError" style="color:#C26A42;font-size:13px;margin-bottom:12px;text-align:center;">{{ registerError }}</div>
-          <button type="submit" class="submit-btn" :disabled="isRegistering" style="margin-top:0;">
-            <span v-if="!isRegistering">Démarrer le test →</span>
-            <span v-else>Chargement...</span>
-          </button>
-        </form>
+        <button type="button" class="btn-go" :class="{ ready: mode !== null }" :disabled="mode === null" @click="startTest">Commencer →</button>
+        <p class="welcome-note">~5 minutes · Aucune bonne ou mauvaise réponse · Sans inscription</p>
+        <p v-if="locale !== 'fr'" class="method-note" lang="en">{{ $t('orientation.fr_only') }}</p>
+        <aside class="method-note" :aria-label="$t('orientation.method_title')">
+          <strong>{{ $t('orientation.method_title') }}</strong>
+          <p>{{ $t('orientation.method') }}</p>
+        </aside>
       </div>
     </div>
 
@@ -117,7 +94,7 @@
         <div class="result-hero fade-up">
           <div class="result-eyebrow">Tes résultats · Cap Ali</div>
           <h2 class="result-main-title">Ton profil : <span>{{ resultProfile.code }}</span></h2>
-          <p class="result-sub">Voici ce que ce test révèle sur toi — tes forces, ton fonctionnement naturel et les chemins qui s'ouvrent à toi.</p>
+          <p class="result-sub">Voici les pistes que suggèrent tes réponses : des idées à explorer, pas un verdict.</p>
         </div>
 
         <div class="profile-hero-card fade-up" :style="{ background: resultProfile.bg }">
@@ -130,15 +107,17 @@
 
         <div class="card-white fade-up">
           <div class="card-title">Tes 6 dimensions</div>
+          <p class="dim-note">{{ $t('orientation.relative') }}</p>
+          <p v-if="hasTie" class="dim-note">{{ $t('orientation.tie') }}</p>
           <div v-for="d in dimOrder" :key="d" class="dim-bar-row">
             <div class="dim-bar-label">
               <div class="dim-bar-name">{{ dimInfo[d]?.name }}</div>
               <div class="dim-bar-sub">{{ dimInfo[d]?.sub }}</div>
             </div>
             <div class="dim-bar-track">
-              <div class="dim-bar-fill" :style="{ width: Math.min(100, Math.round(((scores[d] || 0) / maxScore) * 100)) + '%', background: 'var(--col-' + d + ')' }"/>
+              <div class="dim-bar-fill" :style="{ width: relativeWidth(d) + '%', background: 'var(--col-' + d + ')' }"/>
             </div>
-            <div class="dim-bar-pct">{{ Math.min(100, Math.round(((scores[d] || 0) / maxScore) * 100)) }}%</div>
+            <div class="dim-bar-pct">{{ $t('orientation.rank', { n: rankOf(d) }) }}</div>
           </div>
         </div>
 
@@ -178,9 +157,9 @@
           <p class="mentore-desc">Cap Ali accompagne les jeunes Béninois dans leur orientation. Nos mentors t'aident à construire ton projet et réussir ton parcours.</p>
 
           <div style="text-align: center; margin-top: 32px;">
-            <NuxtLink to="/auth/register" class="submit-btn" style="display: inline-flex; width: auto; padding: 16px 40px; text-decoration: none;">
+            <NuxtLinkLocale to="/auth/register" class="submit-btn" style="display: inline-flex; width: auto; padding: 16px 40px; text-decoration: none;">
               S'inscrire comme mentoré(e) →
-            </NuxtLink>
+            </NuxtLinkLocale>
           </div>
         </div>
 
@@ -188,18 +167,40 @@
           <button class="restart-btn" @click="restartTest">↩ Recommencer le test</button>
         </div>
 
-        <p class="disclaimer">Ce test est inspiré du modèle RIASEC de John Holland, adapté par Cap Ali. Il constitue un support de réflexion.</p>
+        <section class="mentore-wrap newsletter-optin fade-up" aria-labelledby="optin-title">
+          <div id="optin-title" class="mentore-title">{{ $t('orientation.newsletter.title') }}</div>
+          <p class="mentore-desc">{{ $t('orientation.newsletter.text') }}</p>
+          <p v-if="optinDone" role="status" class="optin-done">{{ $t('orientation.newsletter.done') }}</p>
+          <form v-else class="optin-form" @submit.prevent="subscribe">
+            <div class="f-field">
+              <label for="optin-first" class="f-label">{{ $t('orientation.newsletter.first_name') }}</label>
+              <input id="optin-first" v-model="optin.firstName" class="f-input" type="text" maxlength="100" autocomplete="given-name">
+            </div>
+            <div class="f-field">
+              <label for="optin-email" class="f-label">{{ $t('orientation.newsletter.email') }}</label>
+              <input id="optin-email" v-model="optin.email" class="f-input" type="email" required autocomplete="email">
+            </div>
+            <label class="optin-consent">
+              <input v-model="optin.consent" type="checkbox" required>
+              <span>{{ $t('orientation.newsletter.consent') }} <NuxtLinkLocale to="/politique-confidentialite">{{ $t('orientation.newsletter.privacy') }}</NuxtLinkLocale></span>
+            </label>
+            <p v-if="optinError" role="alert" class="optin-error">{{ optinError }}</p>
+            <button type="submit" class="submit-btn" :disabled="optinSending || !optin.consent">
+              {{ optinSending ? $t('orientation.newsletter.sending') : $t('orientation.newsletter.submit') }}
+            </button>
+          </form>
+        </section>
+
+        <p class="disclaimer">{{ $t('orientation.method') }}</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-
 useSeoMeta({
   title: 'Test d\'orientation',
-  description: 'Un questionnaire rapide pour identifier les filières et les démarches adaptées à votre projet d\'études en France.',
+  description: 'Un questionnaire de réflexion (inspiré du modèle RIASEC) pour explorer des métiers et des filières. Sans inscription, indicatif.',
 })
 
 definePageMeta({
@@ -207,16 +208,32 @@ definePageMeta({
   title: "Test d'Orientation",
 })
 
-const currentScreen = ref('welcome') // welcome, register, question, result
+const currentScreen = ref('welcome') // welcome, question, result
 const mode = ref<string | null>(null) // 'junior' | 'senior'
 
-const registerForm = ref({
-  firstName: '',
-  lastName: '',
-  email: ''
-})
-const isRegistering = ref(false)
-const registerError = ref('')
+const { locale, t } = useI18n()
+
+// Inscription facultative à la newsletter, proposée après les résultats (consentement explicite, jamais une condition du test).
+const optin = reactive({ firstName: '', email: '', consent: false })
+const optinSending = ref(false)
+const optinDone = ref(false)
+const optinError = ref('')
+async function subscribe() {
+  if (!optin.consent) return
+  optinSending.value = true
+  optinError.value = ''
+  try {
+    await $fetch('/api/newsletter/subscribe', { method: 'POST', body: { email: optin.email, firstName: optin.firstName || undefined, source: 'orientation_test' } })
+    optinDone.value = true
+  }
+  catch (error) {
+    optinError.value = apiErrorMessage(error, t('orientation.newsletter.failed'))
+  }
+  finally {
+    optinSending.value = false
+  }
+}
+
 
 const questions = ref<any[]>([])
 const currentQ = ref(0)
@@ -224,7 +241,6 @@ const answers = ref<number[]>([])
 const scores = ref<Record<string, number>>({ R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 })
 
 const currentQuestionData = computed(() => questions.value[currentQ.value] || {})
-const maxScore = computed(() => questions.value.length * 3)
 
 
 /* ══════════════════════════════════════════════════════════════
@@ -917,32 +933,6 @@ function selectLevel(lvl: string) {
   mode.value = lvl
 }
 
-function goToRegister() {
-  if (mode.value) {
-    currentScreen.value = 'register'
-  }
-}
-
-async function submitRegister() {
-  isRegistering.value = true
-  registerError.value = ''
-  try {
-    await $fetch('/api/newsletter/subscribe', {
-      method: 'POST',
-      body: {
-        ...registerForm.value,
-        source: 'orientation_test'
-      }
-    })
-    startTest()
-
-  } catch (err: any) {
-    registerError.value = err.data?.message || 'Erreur lors de l\'inscription'
-  } finally {
-    isRegistering.value = false
-  }
-}
-
 function startTest() {
   questions.value = mode.value === 'junior' ? questionsJunior : questionsSenior
   currentQ.value = 0
@@ -983,6 +973,17 @@ const resultProfile = computed<any>(() => {
 
 
 
+/** Largeur relative à la dimension la plus forte : une comparaison entre dimensions, pas un pourcentage de réussite. */
+const topScore = computed(() => Math.max(1, ...Object.values(scores.value)))
+function relativeWidth(dim: string) {
+  return Math.max(4, Math.round(((scores.value[dim] || 0) / topScore.value) * 100))
+}
+function rankOf(dim: string) {
+  const value = scores.value[dim] || 0
+  return 1 + Object.values(scores.value).filter(other => other > value).length
+}
+const hasTie = computed(() => Object.values(scores.value).filter(value => value === topScore.value).length > 1)
+
 function restartTest() {
   mode.value = null
   currentScreen.value = 'welcome'
@@ -990,6 +991,16 @@ function restartTest() {
 </script>
 
 <style scoped>
+.method-note { margin: 24px auto 0; max-width: 560px; padding: 14px 18px; border-radius: 12px; background: rgba(28,74,53,.06); font-size: 13px; line-height: 1.55; color: var(--text); text-align: left; }
+.method-note p { margin-top: 6px; }
+.dim-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; }
+.newsletter-optin { text-align: left; }
+.optin-form { display: grid; gap: 12px; margin-top: 16px; }
+.optin-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
+.optin-consent input { margin-top: 3px; }
+.optin-consent a { text-decoration: underline; }
+.optin-done { margin-top: 12px; font-weight: 600; }
+.optin-error { color: #C26A42; font-size: 13px; }
 
 /* ══════════════════════════════════════════
    VARIABLES & RESET
