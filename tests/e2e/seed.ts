@@ -59,6 +59,8 @@ export async function seedE2e() {
         { ...base, email: ACCOUNTS.pendingMember, name: 'Inès Attente', status: 'installed', cityCurrentFr: 'Toulouse', domain: 'Santé', createdAt: ago(20) },
         { ...base, email: ACCOUNTS.candidate, name: 'Bruno Candidat', status: 'mentor', cityCurrentFr: 'Nantes', domain: 'Génie civil', createdAt: ago(2) },
         { ...base, email: 'paul.plein@e2e.capali.invalid', name: 'Paul Plein', status: 'newcomer', cityCurrentFr: 'Bordeaux', createdAt: ago(8) },
+        // Seconde administratrice : un compte administrateur ne se supprime pas depuis le back-office (PD-13).
+        { ...base, email: 'bea.bureau@e2e.capali.invalid', name: 'Béa Bureau', status: 'installed', isAdmin: true, cityCurrentFr: 'Paris', createdAt: ago(90) },
       ])
       .returning({ id: users.id })
 

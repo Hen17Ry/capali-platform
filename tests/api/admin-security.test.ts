@@ -76,7 +76,8 @@ async function leakedAdmin() {
   return { admin, client }
 }
 
-describe("outil admin-security : retrouver un mot de passe publié sans l'écrire nulle part", () => {
+// Chaque test lance l'outil en ligne de commande (jusqu'à 60 s accordées par runScript) : délai du test aligné.
+describe("outil admin-security : retrouver un mot de passe publié sans l'écrire nulle part", { timeout: 90_000 }, () => {
   it("check-password lit le mot de passe sur l'entrée standard et liste les administrateurs concernés", async () => {
     const { admin } = await leakedAdmin()
     const result = runScript('admin-security.ts', ['check-password'], { input: `${LEAKED}\n` })

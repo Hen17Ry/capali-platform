@@ -21,6 +21,8 @@ export const E2E_ENV = {
 
 /** Mot de passe commun des comptes fictifs (jamais utilisé hors de cette pile de test). */
 export const E2E_PASSWORD = 'Capali-e2e-Interface-2026!'
+/** Mot de passe des comptes créés pendant les tests : la politique refuse le nom du site (« capali »). */
+export const NEW_ACCOUNT_PASSWORD = 'Lanterne-verte-du-Rhone-2027'
 
 /** Comptes fictifs créés par tests/e2e/seed.ts. */
 export const ACCOUNTS = {
@@ -42,7 +44,8 @@ export function e2eServerEnv(mockUrl: string): Record<string, string> {
     NUXT_REDIS_URL: E2E_ENV.redisUrl,
     NUXT_MONGODB_URI: E2E_ENV.mongoUri,
     NUXT_S3_BUCKET: E2E_ENV.s3Bucket,
-    // Pas de X-Forwarded-For dans un vrai navigateur : l'adresse vue est 127.0.0.1.
-    NUXT_TRUST_PROXY_HOPS: '0',
+    // Comme derrière le proxy de production (un saut) : chaque test envoie sa propre adresse (fixtures.ts,
+    // X-Forwarded-For) et a donc ses propres limites de débit (5 connexions par minute et par adresse).
+    NUXT_TRUST_PROXY_HOPS: '1',
   }
 }
