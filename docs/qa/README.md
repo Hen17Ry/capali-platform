@@ -1,8 +1,9 @@
-# Contre-audit et finalisation CAP ALI (missions 2 à 4)
+# Contre-audit, finalisation et interface CAP ALI (missions 2 à 5)
 
 Contrôle indépendant du travail livré dans `chore/production-readiness` (PR #89), avant toute mise en production
-(mission 2), traitement des blocages et des risques résiduels (mission 3), puis finalisation fonctionnelle et
-conformité au cahier des charges (mission 4). Ce dossier contient les livrables ; ce fichier suit l'avancement.
+(mission 2), traitement des blocages et des risques résiduels (mission 3), finalisation fonctionnelle et
+conformité au cahier des charges (mission 4), puis interface, système de composants et accessibilité (mission 5). Ce
+dossier contient les livrables ; ce fichier suit l'avancement.
 
 | Document | Contenu |
 |---|---|
@@ -18,7 +19,13 @@ conformité au cahier des charges (mission 4). Ce dossier contient les livrables
 | [USER_JOURNEYS.md](USER_JOURNEYS.md) | Mission 4 : parcours par rôle, couverture automatique et vérifications manuelles |
 | [PRODUCT_DECISIONS.md](PRODUCT_DECISIONS.md) | Mission 4 : décisions du propriétaire et choix proposés à valider |
 | [GOOGLE_OAUTH.md](GOOGLE_OAUTH.md) | Mission 4 : connexion Google, configuration Google Cloud, vérifications |
-| [I18N_REPORT.md](I18N_REPORT.md) | Mission 4 : bilinguisme FR/EN, contrôles automatiques, écarts restants |
+| [I18N_REPORT.md](I18N_REPORT.md) | Missions 4 et 5 : bilinguisme FR/EN, contrôles automatiques, écarts restants |
+| [UI_UX_AUDIT.md](UI_UX_AUDIT.md) | Mission 5 : sites de référence, problèmes par écran (critique, important, secondaire) et suites données |
+| [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) | Mission 5 : jetons, composants, règles d'usage |
+| [ACCESSIBILITY_REPORT.md](ACCESSIBILITY_REPORT.md) | Mission 5 : axe-core avant / après, corrections par critère WCAG, vérifications au clavier, limites |
+| [RESPONSIVE_REPORT.md](RESPONSIVE_REPORT.md) | Mission 5 : 58 écrans sur 7 largeurs, contenu coupé avant / après |
+| [FRONTEND_PERFORMANCE.md](FRONTEND_PERFORMANCE.md) | Mission 5 : Lighthouse avant / après en 3G simulée, poids du JavaScript, objectif NFR-01 |
+| [VISUAL_COMPARISON.md](VISUAL_COMPARISON.md) | Mission 5 : méthode des captures avant / après et rapport HTML local |
 
 ## Avancement
 
@@ -101,3 +108,29 @@ Légende : `[x]` fait · `[~]` en cours · `[ ]` à faire.
 - [x] §18 Parcours par rôle
 - [x] §21 Documentation
 - [x] §22 Vérifications finales (voir la PR #89)
+
+## Avancement de la mission 5
+
+- [x] §1 Préparation : cahier des charges et documents relus, application ouverte dans un navigateur, captures avant
+  toute modification (`ca868cc`)
+- [x] §2 Sites de référence : observés quand ils étaient accessibles, les autres signalés comme non observés
+- [x] §3 Audit par écran (UI_UX_AUDIT.md)
+- [x] §4–§5 Identité conservée, système de composants, dialogues natifs remplacés
+- [x] §6 Accueil (chiffres réels seulement)
+- [x] §7 Connexion et inscription (Google seulement s'il est configuré, protections inchangées)
+- [x] §8 Espace membre selon le statut
+- [x] §9 Mentorat (règle de la demande active expliquée ; AUTH-05, MEN-15, MEN-17 testés)
+- [x] §10 Orientation (CNT-02 testé, sans prétention scientifique)
+- [x] §11 Forum et messagerie sur mobile (mesurés, laissés en l'état)
+- [x] §12 Paiements (jamais un paiement non confirmé présenté comme réussi ; aucune transaction réelle)
+- [x] §13 Back-office (tableaux, filtres ; PD-13 renforcée)
+- [x] §14 Largeurs de 320 à 1 440 px
+- [~] §15 Accessibilité : axe, Lighthouse, clavier ; lecteurs d'écran réels non testés, aucune conformité complète
+  déclarée
+- [~] §16 Performance mesurée avant / après dans les mêmes conditions ; < 2 s en 3G atteint sur 2 pages sur 6
+- [x] §17 Traductions (1 285 clés conservées, 499 ajoutées)
+- [x] §18 Tests d'interface Playwright et CI
+- [x] §19 Décisions PD-09 à PD-25 (PD-20 analysée, à trancher)
+- [x] §20 Captures avant / après, rapport HTML local
+- [x] §21 Documentation
+- [x] §23 Vérifications finales (voir la PR #89)

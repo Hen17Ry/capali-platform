@@ -10,7 +10,7 @@ l'essentiel du back-office. Ce qui reste en français est listé au §4, avec la
 |---|---|
 | Module | `@nuxtjs/i18n`, stratégie `prefix_except_default` : français sans préfixe (`/events`), anglais sous `/en` (`/en/events`) |
 | Fichiers | Un fichier JSON par domaine et par langue : `i18n/locales/{fr,en}/<domaine>.json` ; domaines listés dans `i18n/namespaces.ts` (home, common, auth, account, notifications, mentoring, forum, content, admin, legal, orientation, errors) |
-| Volume | 1 285 clés par langue (dont mentoring 211, admin 208, content 175, account 168, auth 132, home 119, common 112) ; 219 messages du serveur traduits |
+| Volume | Mission 5 : 1 784 clés par langue (admin 641, mentoring 214, content 175, account 170, home 159, common 127, auth 132) ; les 1 285 clés de la mission 4 sont toutes conservées (499 ajoutées, 0 retirée) ; 222 messages du serveur traduits |
 | Liens | `NuxtLinkLocale` / `useLocalePath` partout : la langue est conservée d'une page à l'autre |
 | Langue persistante | Cookie `i18n_redirected` (sélecteur de langue) ; pour un membre connecté, enregistrée aussi dans `users.locale` (`PATCH /api/user/profile`) |
 | `<html lang>` | Mis à jour par `useLocaleHead` ; les pages juridiques en français gardent `lang="fr"` sur leur contenu, même en anglais |
@@ -45,7 +45,9 @@ Accueil et sections, navigation, pied de page, connexion, inscription (mot de pa
 réinitialisation, confirmation d'adresse, espace membre (accueil, profil, paramètres du compte, notifications,
 demandes, mentorat, messagerie), annuaire et fiches mentors, forum, ressources, événements, inscription aux
 événements, dons et page de résultat, galeries, désinscription, compte supprimé, page d'erreur, invitation PWA ;
-back-office : navigation, tableau de bord, candidatures mentors, modération, fiche membre, journal d'audit.
+back-office : navigation, tableau de bord, candidatures mentors, modération, fiche membre, journal d'audit ; depuis la
+mission 5, tout le back-office : membres, événements (liste, formulaire, inscrits), ressources (liste, formulaire,
+éditeur), galeries, dons, paiements, emails, newsletter, messagerie de l'équipe, confirmations et messages brefs.
 
 ## 4. Restent en français (écarts documentés)
 
@@ -54,7 +56,7 @@ back-office : navigation, tableau de bord, candidatures mentors, modération, fi
 | Textes juridiques (mentions légales, confidentialité, CGU) | Textes de l'association ; une traduction juridique doit être validée par elle. Les visiteurs anglophones sont prévenus et le contenu est marqué `lang="fr"` | Traduction validée par l'association (V2) |
 | Emails transactionnels et newsletters (`server/emails/templates.ts`) | 25 modèles ; la langue du destinataire (`users.locale`) est connue mais pas encore utilisée par les modèles | V2 : passer la langue au contexte des modèles (`ctx(locale)`) et traduire ; ordre conseillé : confirmation d'adresse, réinitialisation, avis de compte existant, alertes de sécurité |
 | Questions et profils du test d'orientation | Contenu rédigé par l'association, à traduire avec elle ; les anglophones en sont prévenus | V2 |
-| Éditeurs de contenu du back-office (ressources, événements, galeries, newsletter, emails, dons, paiements, liste des membres, messagerie admin) | Utilisés par l'équipe francophone ; fonctionnels, avec des dialogues natifs (`alert`) | Mission 5 (refonte) ou V2 |
+| Contenus saisis par l'équipe (ressources, événements, newsletter) | Rédigés en français par l'association ; l'interface qui les édite est traduite (mission 5) | Contenus bilingues en V2 si l'association le souhaite |
 | Messages d'erreur construits dynamiquement par le serveur (gabarits avec valeur, sauf validation) | Peu nombreux (ex. limites chiffrées particulières) | Les ajouter à la table quand ils apparaissent |
 
 ## 5. Vérifier à la main
@@ -62,3 +64,15 @@ back-office : navigation, tableau de bord, candidatures mentors, modération, fi
 `/en` puis : inscription, connexion, espace membre, notifications, forum, ressources (filtres), événements (statut
 d'inscription), dons (fenêtre), page 404 (`/en/inexistant`). Changer de langue depuis l'espace membre, se déconnecter,
 se reconnecter : la langue choisie est retrouvée.
+
+## 6. Mission 5
+
+- Pluriels au format « zéro | un | plusieurs » pour les compteurs ajoutés : membres, paiements, destinataires,
+  vérifications, inscrits.
+- Dates et montants par `useLocaleFormat` : format `fr-FR` ou `en-GB` selon la langue. Montants des paiements en
+  centimes pour l'euro, en francs pour le franc CFA.
+- Libellés du journal d'audit : les codes d'action contiennent un point (`admin.user_deleted`). Lus avec `tm()` et
+  `rt()`, car `t()` les prenait pour un chemin et aucun libellé ne s'affichait.
+- Débordements : les écrans traduits sont mesurés en anglais à 320, 375 et 1 280 px (RESPONSIVE_REPORT.md).
+- Aucun texte juridique n'a été traduit automatiquement.
+

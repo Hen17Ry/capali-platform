@@ -1,68 +1,80 @@
-# Interface — principes et état (décembre 2026)
+# Interface — principes et état (décembre 2026, mission 5)
 
-Identité conservée : vert `#1B6B3A`, or de la marque, Inter et Playfair Display (auto-hébergées), composants existants.
-Ce document résume les principes retenus, ce qui a changé dans `chore/production-readiness` et comment le vérifier.
+Identité conservée :
+- logo ;
+- vert `#1B6B3A` et or de la marque ;
+- Inter et Playfair Display, auto-hébergées.
+
+Pas de bibliothèque d'interface : le système de composants est décrit dans [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+Ce document résume les principes retenus, ce qui a changé et où trouver les mesures.
 
 ## Principes
 
-Tirés de sites de référence (ADPList pour le mentorat, Campus France pour le public, la page de dons de Wikimedia,
-Linear pour les écrans de travail ; MentorCruise refuse l'accès automatisé et n'a pas été étudié) et du cahier des
-charges (§9).
+Le cahier des charges (§9) fixe le cadre. Les sites de référence ont été consultés et comparés, sans en reprendre
+l'interface, les textes ni l'identité : [qa/UI_UX_AUDIT.md](qa/UI_UX_AUDIT.md) §2 liste ce qui a été observé, ce qui ne
+l'a pas été et pourquoi.
 
-1. **Une carte, un lien.** Toute la carte mentor est cliquable et ne porte qu'une action.
-2. **L'état en texte, jamais par la seule couleur** : « Accepte de nouveaux mentorés », « Complet ».
-3. **Le coût et les règles à côté du bouton** : « Gratuit », « réponse sous 5 jours ouvrés », « deux mentors maximum ».
-4. **Les démarches en étapes numérotées** (déroulé d'une demande de mentorat).
-5. **Des liens qui nomment leur destination** : le menu mène à de vraies pages, pas à des ancres de l'accueil.
-6. **Un état vide propose la suite** (effacer les filtres, aller au forum, poser la première question).
-7. **Peu de poids** : pages d'abord textuelles, images compressées, rien d'animé en continu, contenu visible sans
-   JavaScript.
-8. **Accessibilité de base partout** : lien d'évitement, un seul `<main>`, titres sans saut de niveau, champs étiquetés,
-   focus visible, cibles de 44 px, `prefers-reduced-motion` respecté.
+1. **Partir de la situation de la personne** : je prépare mon départ, je viens d'arriver, je peux aider. L'accueil et
+   l'espace membre proposent la suite selon le profil.
+2. **Une carte, un lien.** Toute la carte d'un mentor est cliquable et ne porte qu'une action.
+3. **L'état en texte, jamais par la seule couleur** : « Accepte de nouveaux mentorés », « Complet », « En attente ».
+4. **Le coût et les règles à côté du bouton** : gratuit, réponse sous 5 jours ouvrés, une seule demande active à la
+   fois, et pourquoi.
+5. **Aucun chiffre ni témoignage inventé** : statistiques réelles, masquées sous un seuil.
+6. **Les actions graves se confirment** dans une fenêtre accessible qui dit ce qui va se passer : suppression,
+   envoi de newsletter, refus. Jamais `alert`, `confirm` ni `prompt` (un test l'interdit).
+7. **Un paiement non confirmé n'est jamais présenté comme réussi** ; seuls les moyens de paiement configurés sont
+   proposés.
+8. **Peu de poids, pas d'animation décorative** : contenu visible dès le HTML, aucune animation au défilement,
+   `prefers-reduced-motion` respecté.
+9. **Accessibilité partout** :
+   - lien d'évitement, un seul `<main>`, titres sans saut de niveau ;
+   - champs étiquetés, erreurs annoncées et récapitulées ;
+   - focus visible et géré dans les menus et fenêtres ;
+   - cibles de 44 px.
 
-## Ce qui a changé
+## Ce qui a changé (mission 5)
 
 | Écran | Changement |
 |---|---|
-| Toutes les pages publiques | Menu, pied de page (liens légaux) et lien « Aller au contenu » via le layout par défaut ; la barre n'est transparente que sur l'accueil. |
-| Accueil | Sections visibles dès le HTML (l'animation d'apparition n'est activée qu'après le montage) ; animations en `transform` seulement ; « Gratuit · Inscription en 2 minutes » sous les boutons. |
-| Mentors | Filtres sujet / ville / format, nombre de résultats, disponibilité, langues, sujets lisibles, état vide, encadré « Devenir mentor ». |
-| Fiche mentor | Disponibilité (bouton remplacé par « Complet »), bloc « En pratique », « Comment ça marche » en trois étapes. |
-| Forum | Catégories défilantes sur mobile, états vide et erreur, compteurs accessibles, retour au forum après connexion. |
-| Ressources | Couverture compacte sur mobile pour les ressources sans image. |
-| Espace membre | Liens « Trouver un mentor », ressources, forum, événements. |
-| Back-office | Profils en français, en-tête lisible à 375 px. |
-| Transverse | Skeletons de chargement, SEO (titre, description, URL canonique, Open Graph, sitemap, robots), polices locales, images allégées (2,6 Mo → 0,7 Mo), PWA limitée à l'essentiel. |
+| Accueil | Parcours selon la situation, mentorat, ressources récentes, association, chiffres réels ; anciennes sections décoratives et animations retirées |
+| Menus (public, membre, équipe) | Ouverture au clavier, focus sur le premier lien, Échap rend le focus ; dans le back-office, « Tableau de bord » n'est actif que sur sa page |
+| Inscription et connexion | Google seulement s'il est configuré, rendu par le serveur ; profil choisi depuis l'accueil (`?profil=`) ; réponse uniforme expliquée |
+| Annuaire des mentors | Filtres repliés sur mobile, nombre de filtres actifs |
+| Espace membre | Ressources de l'étape, 1 à 3 mentors recommandés, règle de la demande active expliquée |
+| Back-office | Entièrement traduit ; formulaires et tableaux communs ; tableaux en fiches sous 768 px ; recherche, filtres, pagination ; confirmations accessibles ; suppression d'un membre renforcée (PD-13) ; newsletter confirmée et tracée ; journal d'audit lisible |
+| Éditeur des ressources | Éditeur riche rétabli, texte alternatif demandé pour chaque image |
+| Transverse | Jetons de couleur contrastés, messages brefs (`useToast`), fenêtres (`useConfirm`, `BaseModal`), récapitulatif d'erreurs, pagination, dates et montants selon la langue |
 
-Libellés partagés : `app/utils/mentorTopics.ts` (sujets et formats des mentors), `app/utils/userStatus.ts` (profils).
+Écrans audités et laissés en l'état : [qa/UI_UX_AUDIT.md](qa/UI_UX_AUDIT.md).
 
-## Mesures (build de production, Lighthouse 13, profil mobile)
+## Mesures
 
-| Page | Performance | Accessibilité | Bonnes pratiques | SEO |
-|---|---|---|---|---|
-| Accueil | 72 | 96 | 96 | 100 |
-| Mentors | 77 | 100 | 96 | 100 |
-| Ressources | 84 | 98 | 96 | 100 |
-| Forum | 80 | 100 | 96 | 100 |
-| Connexion | 97 | 98 | 96 | 69 (noindex voulu) |
-| Inscription | 93 | 98 | 96 | 69 (noindex voulu) |
-
-JavaScript au premier chargement : ≈ 125 Ko (brotli). Le HTML n'est pas compressé par Node : le reverse proxy
-(Caddy, `docker-compose.prod.yml`) s'en charge (accueil : 85 Ko → 16 Ko). Le point d'accessibilité restant sur
-l'accueil est un faux positif (or du logo mesuré sur blanc alors qu'il est posé sur la photo assombrie).
+| Sujet | Rapport | En bref |
+|---|---|---|
+| Accessibilité | [qa/ACCESSIBILITY_REPORT.md](qa/ACCESSIBILITY_REPORT.md) | axe : 36 → 151 captures sur 162 sans violation, puis corrections ; reste un faux positif (logo). Pas de test avec lecteur d'écran réel : aucune conformité complète déclarée |
+| Largeurs d'écran | [qa/RESPONSIVE_REPORT.md](qa/RESPONSIVE_REPORT.md) | Contenu coupé : 32 mesures sur 491 avant, 3 à la dernière mesure complète (58 écrans, 320 à 1 440 px), corrigées et vérifiées à 320, 375 et 390 px |
+| Performance | [qa/FRONTEND_PERFORMANCE.md](qa/FRONTEND_PERFORMANCE.md) | JS initial 155 à 168 Ko gzip (objectif < 200 Ko atteint). Moins de 2 s en 3G sur 2 pages sur 6 avec compression ; accueil à 2,8 s |
+| Avant / après | [qa/VISUAL_COMPARISON.md](qa/VISUAL_COMPARISON.md) | Mêmes données, mêmes états, sept largeurs ; rapport HTML local |
 
 ## Reste à faire
 
-- **Chiffres de l'accueil** (« 500+ membres actifs », « 50+ mentors validés »…) écrits en dur : à confirmer par
-  l'association ou à remplacer par les compteurs réels (BUG-24 de `AUDIT.md`).
-- **Anglais** : le module i18n est en place, mais seuls le menu, le pied de page et l'accueil sont traduits.
-- **Recadrage de l'avatar** à l'envoi (cahier §4.1).
+- Lecteurs d'écran réels (NVDA, VoiceOver) et tests avec des personnes concernées.
+- Chargement de l'accueil en 3G :
+  - hydratation différée des sections basses ;
+  - traductions chargées par rubrique ;
+  - mesure sur appareil réel.
+- Afficher « Vous êtes inscrit(e) » sur un événement auquel le membre est déjà inscrit.
+- Test d'interface de l'éditeur riche.
+- Test d'orientation :
+  - style propre (styles en ligne, émojis), non refait car l'écran fonctionne ;
+  - contenu à valider par l'association.
 
 ## Vérifier localement
 
 ```bash
-docker compose -f docker-compose.test.yml up -d --wait
-NUXT_DATABASE_URL=… NUXT_MONGODB_URI=… npx drizzle-kit migrate
-NUXT_DATABASE_URL=… NUXT_MONGODB_URI=… npm run db:seed:demo   # mentors, ressources, événements, forum fictifs
-npm run build && node .output/server/index.mjs                 # avec les variables NUXT_* de .env.example
+npm run build
+npm run e2e:serve                                   # pile isolée, données fictives, http://127.0.0.1:3400
+CAPALI_E2E_REUSE=1 npm run test:e2e                 # 28 tests d'interface
+CAPALI_CAPTURE_DIR=qa-evidence/current npm run qa:visual   # captures, débordements, axe
 ```

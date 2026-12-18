@@ -1,14 +1,19 @@
 # Tests et couverture
 
-État au 18 décembre 2026 (mission 4 ; mission 3 et contre-audit le 17).
+État au 19 décembre 2026 (mission 5 : interface ; mission 4 le 18 ; mission 3 et contre-audit le 17).
 
 ## 1. Chiffres
 
-| Suite | Avant le contre-audit | Après le contre-audit | Après la mission 3 | Après la mission 4 | Commande |
-|---|---|---|---|---|---|
-| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, 239 tests | 26 fichiers, **288 tests** | `npm test` |
-| Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, 136 tests | 18 fichiers, 215 tests | 21 fichiers, **276 tests** | `npm run test:api` |
-| Routes d'API appelées par un test d'API | 69 / 83 | 83 / 83 | toutes les routes ajoutées par la mission 3 (webhook Kkiapay, reprise d'inscription, paiements et emails de l'administration) sont appelées | toutes les routes ajoutées par la mission 4 (Google, mot de passe, notifications, modération, audit, statistiques publiques, moyens de paiement) | — |
+| Suite | Avant le contre-audit | Après le contre-audit | Après la mission 3 | Après la mission 4 | Après la mission 5 | Commande |
+|---|---|---|---|---|---|---|
+| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, 239 tests | 26 fichiers, 288 tests | 27 fichiers, **429 tests** (dont 138 contrôles « aucun dialogue natif », un par fichier de `app/`) | `npm test` |
+| Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, 136 tests | 18 fichiers, 215 tests | 21 fichiers, 276 tests | 21 fichiers, **281 tests** | `npm run test:api` |
+| Tests d'interface (`tests/e2e`, Playwright, Chromium, build de production, bases `capali_e2e`, données fictives) | — | — | — | — | 5 fichiers, **28 tests** | `npm run test:e2e` |
+| Routes d'API appelées par un test d'API | 69 / 83 | 83 / 83 | toutes les routes ajoutées par la mission 3 (webhook Kkiapay, reprise d'inscription, paiements et emails de l'administration) sont appelées | toutes les routes ajoutées par la mission 4 (Google, mot de passe, notifications, modération, audit, statistiques publiques, moyens de paiement) | route ajoutée par la mission 5 (`DELETE /api/admin/users/:id`, PD-13) appelée, avec ses refus | — |
+
+Total : 564 tests à la fin de la mission 4, **738** à la fin de la mission 5 (429 + 281 + 28). La hausse des tests
+unitaires vient surtout du contrôle des dialogues natifs, un test par fichier : elle mesure une règle, pas une
+couverture fonctionnelle.
 
 Durée de la suite d'API complète : 272 s (machine de développement, mission 4).
 
@@ -82,13 +87,13 @@ tests d'API (couverture par route ci-dessus). Mesurer la couverture du serveur p
 | Intermittence | Test bcrypt (coût 12) au-delà de 5 s sous charge → délai explicite de 30 s. Tests WebSocket : délais de 1,5 à 5 s, attente d'un événement réel (pas de `sleep` fixe) |
 | Reproductibilité | `docker compose -f docker-compose.test.yml up -d --wait`, puis `npm run build && npm run test:api` ; la CI exécute la même chose |
 | Concurrence | Webhook, navigateur, rapprochement et vérification manuelle lancés en même temps ; deux instances du serveur pour la limite de connexion et la file d'envoi |
-| Limites connues | CSP vérifiée hors suite (le serveur de test tourne sans `NODE_ENV=production`) ; comportement réel de Stripe, Kkiapay et Resend non testé (comptes non disponibles) ; pas de test de bout en bout dans un navigateur |
+| Limites connues | CSP vérifiée hors suite (le serveur de test tourne sans `NODE_ENV=production`) ; comportement réel de Stripe, Kkiapay et Resend non testé (comptes non disponibles) ; tests d'interface dans Chromium seulement, sur la largeur de bureau (plus deux parcours mobiles) |
 
 ## 4. Parcours sans test automatisé
 
 | Parcours | Raison | Vérification faite |
 |---|---|---|
-| Interface (pages Vue) | Pas de tests de navigateur dans le projet | Pages rendues par le build de production (`/`, 404, en-têtes) |
+| Interface : parcours non couverts par `tests/e2e` (éditeur riche, galeries, dons payants, paiement d'un événement, export RGPD, suppression de son compte par le membre) | Les 28 tests couvrent les parcours de la mission 5 ; les paiements réels sont hors de portée | Captures et mesures (`npm run qa:visual`), vérifications manuelles (VISUAL_COMPARISON.md) |
 | Planification des tâches (`server/plugins/cron.ts`) | Désactivée en test ; les tâches elles-mêmes sont testées (rappels, file, rapprochement) | Pile de production locale : rapprochement exécuté par la tâche planifiée (tentative expirée au bout de 2 min) |
 | Envoi réel des emails | Pas de compte Resend en test | Simulateur de l'API Resend (`email-outbox`), gabarits en unitaire |
 | Sauvegardes et restauration | Hors suite | Mission 3 : les trois sauvegardes (`--now`) écrites sur la pile de production locale ; restauration complète rejouée lors de la phase 5 (`PRODUCTION_READINESS.md`), pas depuis |

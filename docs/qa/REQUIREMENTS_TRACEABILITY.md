@@ -1,4 +1,4 @@
-# Matrice de traçabilité : cahier des charges → code → tests (mission 4)
+# Matrice de traçabilité : cahier des charges → code → tests (missions 4 et 5)
 
 Source : `Cahier_Des_Charges_CAP_ALI.pdf` (v1.0, avril 2026) ; exigences des §3 (scénarios), §4.1 à §4.5, §5, §7, §8 et §9,
 complétées par les décisions et demandes de la consigne de la mission 4 (lignes « Décision » et « Consigne »).
@@ -8,25 +8,37 @@ complétées par les décisions et demandes de la consigne de la mission 4 (lign
 mais vérifié seulement à la main est « Implémenté mais non testé ».
 
 Statut initial : état à l'issue de la mission 3 (tableau de conformité de [docs/AUDIT.md](../AUDIT.md) §2, réévalué avec la
-même règle). Statut final : état du commit de fin de mission 4, vérifié dans le code et les tests.
+même règle). Statut final : état de fin de mission 5 (interface), vérifié dans le code et les tests. La mission 5 a
+ajouté 28 tests d'interface Playwright (`tests/e2e`), qui comptent comme tests automatiques au sens de la règle
+ci-dessus ; les lignes qu'ils ont fait évoluer le signalent dans « Actions restantes ».
 
 ## 1. Taux de conformité
 
 110 exigences ; les 4 exigences « Hors périmètre V1 » (priorité Could Have V2 dans le cahier des charges) sont exclues des taux.
 
-| Indicateur | Initial (fin mission 3) | Final (fin mission 4) |
-|---|---|---|
-| Conforme | 55 | 82 |
-| Implémenté mais non testé | 1 | 7 |
-| Partiellement conforme | 25 | 3 |
-| Écart justifié | 6 | 6 |
-| Dépendance externe | 3 | 7 |
-| Non implémenté | 16 | 1 |
-| Hors périmètre V1 | 4 | 4 |
-| Exigences dans le périmètre V1 | 106 | 106 |
-| **Taux de conformité** (Conforme / périmètre) | **52 %** (55/106) | **77 %** (82/106) |
-| Taux de couverture (Conforme + Écart justifié + Implémenté non testé) | 58 % (62/106) | 90 % (95/106) |
-| Conformité des seules exigences **Must Have V1** | 59 % (44/74) | 77 % (57/74) |
+| Indicateur | Initial (fin mission 3) | Fin mission 4 | Final (fin mission 5) |
+|---|---|---|---|
+| Conforme | 55 | 82 | 86 |
+| Implémenté mais non testé | 1 | 7 | 2 |
+| Partiellement conforme | 25 | 3 | 4 |
+| Écart justifié | 6 | 6 | 6 |
+| Dépendance externe | 3 | 7 | 7 |
+| Non implémenté | 16 | 1 | 1 |
+| Hors périmètre V1 | 4 | 4 | 4 |
+| Exigences dans le périmètre V1 | 106 | 106 | 106 |
+| **Taux de conformité** (Conforme / périmètre) | **52 %** (55/106) | **77 %** (82/106) | **81 %** (86/106) |
+| Taux de couverture (Conforme + Écart justifié + Implémenté non testé) | 58 % (62/106) | 90 % (95/106) | 89 % (94/106) |
+| Conformité des seules exigences **Must Have V1** | 59 % (44/74) | 77 % (57/74) | 78 % (58/74) |
+
+Mission 5 :
+- **devenues Conformes**, grâce aux tests d'interface : AUTH-05, MEN-15, MEN-17 (le test a révélé 4 recommandations
+  au lieu de « 2 à 3 », corrigé), RES-07 et CNT-02 ;
+- **RES-05 ramenée à « Implémenté mais non testé »** : l'éditeur riche avait été remplacé par une zone de texte sans que
+  les tests d'API ne le voient. Il est rétabli, mais aucun test d'interface ne le couvre encore ;
+- **NFR-01 passée à « Partiellement conforme »** : mesurée (FRONTEND_PERFORMANCE.md) ; le bundle respecte l'objectif,
+  pas le chargement en moins de 2 s en 3G sur toutes les pages ;
+- le taux de couverture baisse d'un point, parce que NFR-01 quitte « Implémenté mais non testé » pour « Partiellement
+  conforme ».
 
 Ce qui empêche encore d'atteindre 100 % : des dépendances externes (client OAuth Google, domaine Resend, test réel
 Kkiapay et Stripe, hébergement, supervision), des écarts d'architecture assumés (ADR), l'option de résumé
@@ -43,7 +55,7 @@ parcours vérifiés à la main seulement (§3 à §5 ci-dessous).
 | AUTH-02 | §4.1 Inscription | Inscription / connexion OAuth Google | Must V1 | Non implémenté | **Dépendance externe** | server/utils/googleAuth.ts, server/api/auth/google/* | POST /api/auth/google/start, GET …/callback, GET …/pending, POST …/complete, POST …/unlink, GET /api/auth/providers | Bouton Google (connexion, inscription), /auth/google-signup, profil › comptes associés | google-auth.test.ts (22), google-auth unit | Code complet et testé contre un faux fournisseur ; **créer le client OAuth Google** (docs/qa/GOOGLE_OAUTH.md) et tester un vrai compte en préproduction |
 | AUTH-03 | §4.1 Inscription | Statut obligatoire (pré-départ, nouvel arrivant, installé, mentor) | Must V1 | Conforme | **Conforme** | server/utils/registration.ts | POST /api/auth/register, POST /api/auth/google/complete | Formulaire d'inscription | auth.test.ts, google-auth.test.ts | — |
 | AUTH-04 | §4.1 Inscription | Email de confirmation obligatoire ; sans confirmation, accès limité | Must V1 | Conforme | **Conforme** | server/utils/emailVerification.ts, requireVerifiedEmail | POST /api/auth/verify-email, POST /api/auth/resend-verification | /auth/verify-email, bandeau de l'espace membre | auth.test.ts, regression.test.ts, uploads.test.ts | — |
-| AUTH-05 | §4.1 Inscription | Statut mentor → formulaire mentor étendu | Must V1 | Conforme | **Implémenté mais non testé** | app/components/account/RegistrationForm.vue | POST /api/auth/register | Assistant d'inscription mentor | (création du profil mentor couverte par mentorship.test.ts) | Parcours d'interface à vérifier à la main (USER_JOURNEYS.md) |
+| AUTH-05 | §4.1 Inscription | Statut mentor → formulaire mentor étendu | Must V1 | Conforme | **Conforme** | app/components/account/RegistrationForm.vue | POST /api/auth/register | Assistant d'inscription mentor | e2e auth.spec.ts (candidature créée puis visible par l'équipe), mentorship.test.ts | — (mission 5) |
 | AUTH-06 | §4.1 Inscription | Adresse déjà inscrite : réponse identique, avis au titulaire, mot de passe inchangé (PD-02) | Décision | Partiellement conforme | **Conforme** | server/api/auth/register.post.ts, server/utils/registration.ts | POST /api/auth/register | Message identique | auth.test.ts | — |
 | AUTH-07 | §4.1 Connexion | Connexion email + mot de passe, messages explicites | Must V1 | Conforme | **Conforme** | server/api/auth/login.post.ts | POST /api/auth/login | /auth/login | auth.test.ts, auth-throttle.test.ts | — |
 | AUTH-08 | §4.1 Connexion | « Rester connecté » 30 jours | Must V1 | Conforme | **Conforme** | server/utils/session.ts | POST /api/auth/login | Case « Rester connecté » | auth.test.ts, session-cookies.test.ts | — |
@@ -76,9 +88,9 @@ parcours vérifiés à la main seulement (§3 à §5 ci-dessous).
 | MEN-12 | §4.2 Mentor | Acceptation : chacun reçoit email + WhatsApp de l'autre | Must V1 | Partiellement conforme | **Conforme** | server/api/mentorships/[id]/status.patch.ts, ContactCard | PATCH /api/mentorships/:id/status | Carte de contact (demandes, mentorat) | mentorship.test.ts | — |
 | MEN-13 | §4.2 Suivi | « Mon mentorat » avec date de début et statut | Must V1 | Conforme | **Conforme** | mentorship_requests.accepted_at | GET /api/mentorships/my-requests, GET /api/mentorships/received | /dashboard/requests, /dashboard/mentorship | mentorship.test.ts | — |
 | MEN-14 | §4.2 Suivi | Clôture à tout moment par chacun, motif facultatif | Must V1 | Conforme | **Conforme** | server/api/messages/[id]/close.post.ts | POST /api/messages/:id/close | Bouton « Clôturer » | mentorship.test.ts | — |
-| MEN-15 | §4.2 Suivi | Historique des relations clôturées | Must V1 | Conforme | **Implémenté mais non testé** | app/pages/dashboard/mentorship/index.vue | GET /api/mentorships/received | Onglet historique | (statuts couverts par mentorship.test.ts) | — |
+| MEN-15 | §4.2 Suivi | Historique des relations clôturées | Must V1 | Conforme | **Conforme** | app/pages/dashboard/mentorship/index.vue, app/pages/dashboard/requests.vue | GET /api/mentorships/received | Onglet historique, conversation en lecture seule | e2e mentoring.spec.ts (motif, lecture seule, historique du mentor), mentorship.test.ts | — (mission 5) |
 | MEN-16 | Scénario 3.3 | Au-delà du maximum, le mentor n'est plus proposé (PD-11) | Scénario | Partiellement conforme | **Conforme** | server/api/mentors/index.get.ts | GET /api/mentors | Annuaire | mentorship.test.ts | — |
-| MEN-17 | Scénario 3.1 | 2 à 3 mentors compatibles proposés | Scénario | Conforme | **Implémenté mais non testé** | app/components/dashboard/RecommendedMentors.vue | GET /api/mentors | Accueil membre | — | — |
+| MEN-17 | Scénario 3.1 | 2 à 3 mentors compatibles proposés | Scénario | Conforme | **Conforme** | app/components/dashboard/RecommendedMentors.vue, server/api/mentors/recommended.get.ts | GET /api/mentors/recommended | Accueil membre | e2e member.spec.ts (1 à 3, jamais un mentor complet), regression.test.ts (3 au plus) | Mission 5 : 4 suggestions ramenées à 3 au plus |
 
 ### Ressources (§4.3)
 
@@ -88,9 +100,9 @@ parcours vérifiés à la main seulement (§3 à §5 ci-dessous).
 | RES-02 | §4.3 | Recherche sur titre et contenu | Must V1 | Partiellement conforme | **Conforme** | server/api/resources/index.get.ts | GET /api/resources?q= | Barre de recherche | resources.test.ts | Recherche `ILIKE` (pas d'index plein texte) : suffisant au volume actuel |
 | RES-03 | §4.3 | Filtres combinables thème + type + niveau (+ pays) | Must V1 | Conforme | **Conforme** | server/api/resources/index.get.ts | GET /api/resources | Filtres (aussi sur mobile) | resources.test.ts | Bouton « Filtres » mobile réparé |
 | RES-04 | §4.3 | Pagination 20 par page, tri par date décroissante | Must V1 | Conforme | **Conforme** | server/api/resources/index.get.ts | GET /api/resources?page= | Pagination | resources.test.ts | — |
-| RES-05 | §4.3 Admin | Éditeur riche, envoi d'images | Must V1 | Conforme | **Conforme** | app/components/admin/RichEditor.vue, server/utils/sanitize.ts | POST /api/admin/resources, POST /api/upload/image | /admin/resources/new | admin.test.ts, sanitize.test.ts, uploads.test.ts | Interface en français, dialogues natifs (I18N_REPORT §4) |
+| RES-05 | §4.3 Admin | Éditeur riche, envoi d'images | Must V1 | Conforme | **Implémenté mais non testé** | app/components/admin/RichEditor.vue, server/utils/sanitize.ts | POST /api/admin/resources, POST /api/upload/image | /admin/resources/new | admin.test.ts, sanitize.test.ts, uploads.test.ts, richText.test.ts (côté serveur et conversion) | Mission 5 : éditeur rétabli (il avait été remplacé par une zone de texte, UI_UX_AUDIT C1), traduit, texte alternatif demandé ; ajouter un test d'interface de l'éditeur |
 | RES-06 | §4.3 Admin | Aperçu, brouillon, modification, suppression | Must V1 | Conforme | **Conforme** | server/api/admin/resources/* | PUT/DELETE /api/admin/resources/:id | Éditeur | admin.test.ts | — |
-| RES-07 | Scénarios 3.1, 3.2 | Ressources adaptées à l'étape du membre | Scénario | Non implémenté | **Implémenté mais non testé** | app/pages/dashboard/index.vue | GET /api/resources?level= | Accueil membre | (filtre testé : resources.test.ts) | — |
+| RES-07 | Scénarios 3.1, 3.2 | Ressources adaptées à l'étape du membre | Scénario | Non implémenté | **Conforme** | app/pages/dashboard/index.vue | GET /api/resources?level= | Accueil membre | e2e member.spec.ts (pré-départ puis premier mois, rien d'une autre étape), resources.test.ts | — (mission 5) |
 
 ### Forum (§4.4)
 
@@ -200,10 +212,10 @@ parcours vérifiés à la main seulement (§3 à §5 ci-dessous).
 
 | ID | Section | Exigence | Priorité | Initial | Final | Fichiers | Routes API | Interface | Tests | Actions restantes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| NFR-01 | §9.1 | Bundle JS initial < 200 Ko, chargement < 2 s en 3G | Must V1 | Conforme | **Implémenté mais non testé** | nuxt.config.ts | — | — | Mesure de la mission 1 (≈ 125 Ko) | Remesurer après la mission 4 (pages traduites) |
+| NFR-01 | §9.1 | Bundle JS initial < 200 Ko, chargement < 2 s en 3G | Must V1 | Conforme | **Partiellement conforme** | nuxt.config.ts | — | — | Mesures de la mission 5 (FRONTEND_PERFORMANCE.md) : JS initial 155 à 168 Ko gzip (atteint) ; LCP 3G simulé 1,9 à 2,8 s avec compression (atteint sur 2 pages sur 6) | Mesurer sur appareil réel depuis le réseau visé ; alléger l'accueil |
 | NFR-02 | §9.1 | API < 300 ms p95, recherche < 500 ms | Must V1 | Implémenté mais non testé | **Implémenté mais non testé** | — | — | — | — | Test de charge à faire en préproduction |
 | NFR-03 | §9.2 | Disponibilité 99,5 %, 3 serveurs, Uptime Kuma | Must V1 | Dépendance externe | **Dépendance externe** | — | — | — | — | Exploitation |
-| NFR-04 | §9.3 | WCAG 2.1 AA, clavier, ARIA | Must V1 | Partiellement conforme | **Partiellement conforme** | app/** | — | — | Lighthouse 96–100 (mission 1) | Audit complet avec lecteur d'écran à prévoir (mission 5) |
+| NFR-04 | §9.3 | WCAG 2.1 AA, clavier, ARIA | Must V1 | Partiellement conforme | **Partiellement conforme** | app/** | — | — | axe-core sur 162 captures (151 sans violation, puis corrections ; reste un faux positif sur le logo), clavier vérifié (menus, fenêtres), tests e2e du menu mobile et des fenêtres de confirmation (ACCESSIBILITY_REPORT.md) | Lecteurs d'écran réels (NVDA, VoiceOver) et personnes concernées : non faits |
 | NFR-05 | §9.4 | Mobile 375 px, écrans squelettes, cache hors ligne | Must V1 | Conforme | **Conforme** | app/**, @vite-pwa/nuxt | — | — | — | — |
 | NFR-06 | §9.4 | Structure i18n en V1 | Must V1 | Partiellement conforme | **Conforme** | i18n/** | — | Sélecteur de langue | i18n.test.ts | Anglais livré pour l'interface ; écarts : I18N_REPORT §4 |
 
@@ -212,20 +224,18 @@ parcours vérifiés à la main seulement (§3 à §5 ci-dessous).
 | ID | Section | Exigence | Priorité | Initial | Final | Fichiers | Routes API | Interface | Tests | Actions restantes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | CNT-01 | Consigne §13 | Aucun chiffre, avis, partenaire ou résultat inventé | Consigne | Non implémenté | **Conforme** | server/api/public/stats.get.ts, app/utils/partners.ts | GET /api/public/stats | Accueil | admin.test.ts | — |
-| CNT-02 | Consigne §7 | Test d'orientation sans faux résultat scientifique, sans inscription imposée | Consigne | Non implémenté | **Implémenté mais non testé** | app/pages/orientation.vue | — | /orientation | — | Contenu du test à valider par l'association |
+| CNT-02 | Consigne §7 | Test d'orientation sans faux résultat scientifique, sans inscription imposée | Consigne | Non implémenté | **Conforme** | app/pages/orientation.vue | — | /orientation | e2e member.spec.ts (sans compte, mention « pas un verdict », aucun pourcentage, aucune écriture vers le serveur) | Le test vérifie la présentation, pas la valeur des questions : contenu à valider par l'association |
 | CNT-03 | Consigne §16 | Mentions légales sans information supposée | Consigne | Partiellement conforme | **Partiellement conforme** | app/pages/mentions-legales.vue, useLegalInfo | — | Mentions légales | — | **Directeur de la publication et hébergeur à fournir** (NUXT_PUBLIC_LEGAL_*) |
 
 ## 3. Implémenté mais non testé : vérification manuelle
 
 Parcours décrits dans [USER_JOURNEYS.md](USER_JOURNEYS.md), à rejouer en préproduction :
 
-- **AUTH-05** Statut mentor → formulaire mentor étendu : Parcours d'interface à vérifier à la main (USER_JOURNEYS.md).
-- **MEN-15** Historique des relations clôturées : vérification visuelle du parcours.
-- **MEN-17** 2 à 3 mentors compatibles proposés : vérification visuelle du parcours.
-- **RES-07** Ressources adaptées à l'étape du membre : vérification visuelle du parcours.
-- **NFR-01** Bundle JS initial < 200 Ko, chargement < 2 s en 3G : Remesurer après la mission 4 (pages traduites).
+- **RES-05** Éditeur riche, envoi d'images : rétabli en mission 5 ; à couvrir par un test d'interface (mise en forme,
+  image avec texte alternatif, enregistrement, affichage public).
 - **NFR-02** API < 300 ms p95, recherche < 500 ms : Test de charge à faire en préproduction.
-- **CNT-02** Test d'orientation sans faux résultat scientifique, sans inscription imposée : Contenu du test à valider par l'association.
+
+AUTH-05, MEN-15, MEN-17, RES-07 et CNT-02 sont désormais couverts par les tests d'interface (mission 5).
 
 ## 4. Dépendances externes
 
@@ -240,7 +250,11 @@ Parcours décrits dans [USER_JOURNEYS.md](USER_JOURNEYS.md), à rejouer en prép
 ## 5. Partiellement conforme
 
 - **ARC-09** Environnements dev / staging / production : Préproduction à créer (même procédure que la production).
-- **NFR-04** WCAG 2.1 AA, clavier, ARIA : Audit complet avec lecteur d'écran à prévoir (mission 5).
+- **NFR-01** Chargement < 2 s en 3G : atteint sur 2 pages sur 6 en conditions simulées avec compression ; bundle JS
+  atteint (FRONTEND_PERFORMANCE.md).
+- **NFR-04** WCAG 2.1 AA, clavier, ARIA : mesures automatiques et vérifications au clavier faites
+  (ACCESSIBILITY_REPORT.md) ; lecteurs d'écran réels et tests avec des personnes concernées restent à faire. Aucune
+  conformité complète n'est déclarée.
 - **CNT-03** Mentions légales sans information supposée : **Directeur de la publication et hébergeur à fournir** (NUXT_PUBLIC_LEGAL_*).
 
 ## 6. Non implémenté

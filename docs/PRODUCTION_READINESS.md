@@ -7,7 +7,8 @@ Constat initial détaillé : [`AUDIT.md`](./AUDIT.md). Chaque phase se termine p
 Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
 > Le contre-audit de décembre 2026 a revérifié ces cases une par une ; la mission 3 a traité les risques résiduels ;
-> la mission 4 a finalisé les fonctions du cahier des charges (matrice : [`qa/REQUIREMENTS_TRACEABILITY.md`](./qa/REQUIREMENTS_TRACEABILITY.md)).
+> la mission 4 a finalisé les fonctions du cahier des charges (matrice : [`qa/REQUIREMENTS_TRACEABILITY.md`](./qa/REQUIREMENTS_TRACEABILITY.md)) ;
+> la mission 5 a repris l'interface, le système de composants et l'accessibilité ([`UI.md`](./UI.md)).
 > Voir [`qa/README.md`](./qa/README.md) et [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md) pour ce qui reste à
 > faire avant la mise en production.
 
@@ -73,6 +74,10 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 - [x] Mobile 375 px, WCAG 2.1 AA (Lighthouse accessibilité 96–100), skeletons, performance 3G (≈ 125 Ko de JS, polices locales, images allégées), SEO (meta, sitemap, robots, OG : Lighthouse 100)
 - [x] i18n (mission 4) : interface publique, espace membre et l'essentiel du back-office en FR/EN, messages du serveur traduits, tests de parité ; restent en français : emails, textes juridiques, test d'orientation, éditeurs de contenu ([`qa/I18N_REPORT.md`](./qa/I18N_REPORT.md))
 - [x] Avant / après : captures mobile et bureau sur le build de production (données de démonstration)
+- [x] Mission 5 — audit UX par écran et sites de référence ([`qa/UI_UX_AUDIT.md`](./qa/UI_UX_AUDIT.md)), système de composants sans bibliothèque ([`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md)), dialogues natifs remplacés (test qui les interdit), accueil selon la situation, back-office traduit et sécurisé (PD-13, PD-25)
+- [x] Mission 5 — largeurs de 320 à 1 440 px ([`qa/RESPONSIVE_REPORT.md`](./qa/RESPONSIVE_REPORT.md)), axe-core et clavier ([`qa/ACCESSIBILITY_REPORT.md`](./qa/ACCESSIBILITY_REPORT.md)), performance avant / après en 3G ([`qa/FRONTEND_PERFORMANCE.md`](./qa/FRONTEND_PERFORMANCE.md)), comparaison visuelle ([`qa/VISUAL_COMPARISON.md`](./qa/VISUAL_COMPARISON.md))
+- [x] Mission 5 — 28 tests d'interface Playwright (`tests/e2e`), lancés par la CI avec captures en cas d'échec
+- [~] Lecteurs d'écran réels et chargement < 2 s en 3G sur toutes les pages : non atteints ou non vérifiés (M5-3, M5-4 de [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md))
 
 ## Phase 5 — Production
 
@@ -85,6 +90,16 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
 ## Journal
 
+- 2026-12-19 — Mission 5 (interface, design system, accessibilité). Jetons et composants communs (boutons, champs,
+  fenêtres `<dialog>`, confirmations, messages brefs, récapitulatif d'erreurs, pagination) ; dialogues natifs retirés ;
+  accueil selon la situation, chiffres réels ; menus au clavier (une `transition: all` rendait les liens du menu
+  mobile inatteignables) ; back-office traduit, tableaux en fiches sous 768 px, éditeur riche rétabli ; suppression
+  d'un membre par l'équipe avec motif, mot de passe, limite et journal, jamais un administrateur (PD-13) ; newsletter
+  confirmée et tracée. Mesures avant / après sur les mêmes données : contenu coupé 32 → 3 mesures sur 491 (corrigées
+  ensuite) ; axe 36 → 151 captures sur 162 sans violation (corrections ensuite, reste un faux positif) ; LCP de
+  l'accueil en 3G simulé 4,3 → 2,9 s. Trouvés en route : 4 mentors recommandés au lieu de 3 au plus, décalage de la
+  carte de connexion (bouton Google), objets `Intl` recréés à chaque date. 28 tests d'interface, 429 tests
+  unitaires, 281 tests d'API.
 - 2026-12-18 — Mission 4 (finalisation fonctionnelle). Connexion Google OpenID Connect ; inscription sans
   énumération (option B) ; changement de mot de passe ; avatar recadré et réservé aux adresses confirmées ; une seule
   demande de mentorat active, coordonnées à l'acceptation, pause et capacité par le mentor ; forum : épingler, fermer,

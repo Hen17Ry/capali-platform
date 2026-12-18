@@ -1,6 +1,6 @@
 # Points bloquants avant la mise en production
 
-État au 18 décembre 2026, après la mission 4 (finalisation fonctionnelle ; mission 3 et contre-audit le 17). Priorités :
+État au 19 décembre 2026, après la mission 5 (interface, accessibilité ; mission 4 le 18 ; mission 3 et contre-audit le 17). Priorités :
 **P0** à résoudre avant toute mise en production · **P1** à résoudre avant l'ouverture au public, ou à couvrir par une
 mesure acceptée · **P2** à traiter rapidement après le lancement, ou décision à prendre · **P3** à planifier.
 
@@ -68,10 +68,23 @@ Statuts : **Corrigé** (vérifié par test) · **Ouvert** · **Décision** (choi
 | M4-3 | Connexion Google | `NUXT_GOOGLE_CLIENT_ID/SECRET` | **Non vérifiable** : code testé contre un faux fournisseur ; désactivée sans identifiants | Créer le client OAuth, tester un vrai compte en préproduction ([GOOGLE_OAUTH.md](GOOGLE_OAUTH.md)) |
 | M4-4 | Mobile Money | Kkiapay | **Non validé pour le lancement (décision du propriétaire)** tant qu'un paiement réel en bac à sable n'a pas été fait | Vérification n° 2 ci-dessous |
 | M4-5 | Résumé hebdomadaire des notifications (§4, Should Have V1.5) | — | **Non implémenté** | Préférence, tâche hebdomadaire, modèle d'email (P3) |
-| M4-6 | Emails, textes juridiques, test d'orientation, éditeurs du back-office en français seulement | `server/emails/templates.ts`… | **Écart justifié** (§9.4 : anglais en V2 ; PD-19) | V2 ([I18N_REPORT.md](I18N_REPORT.md) §4) |
-| M4-7 | Performance et accessibilité à remesurer | — | **Ouvert, P3** | Lighthouse et test de charge en préproduction ; audit au lecteur d'écran (mission 5) |
+| M4-6 | Emails, textes juridiques, test d'orientation en français seulement (back-office traduit en mission 5) | `server/emails/templates.ts`… | **Écart justifié** (§9.4 : anglais en V2 ; PD-19) | V2 ([I18N_REPORT.md](I18N_REPORT.md) §4) |
+| M4-7 | Performance et accessibilité à remesurer | — | **Mesuré en mission 5** (M5-3, M5-4) ; test de charge de l'API toujours à faire | Test de charge en préproduction |
 | M4-8 | Page de connexion en erreur 500 sur le build de production (aurait bloqué toute connexion : P0) | `i18n/locales/*/auth.json` | **Corrigé** `144835e` ; tous les messages compilés dans les tests | — |
 | M4-9 | `docker compose build` impossible après la première sauvegarde (mise à jour bloquée) | `.dockerignore` | **Corrigé** `91afc9a` ; test de configuration | — |
+
+## Ajouts de la mission 5
+
+| # | Sujet | Où | Statut | Action |
+|---|---|---|---|---|
+| M5-1 | Suppression d'un membre par l'équipe sans vérification d'identité ni limite ; un administrateur supprimable (PD-13) | `server/api/admin/users/[id].delete.ts`, `server/utils/reauth.ts` | **Corrigé** `a626246` : motif, mot de passe ou connexion récente, mot saisi, 10 par heure, jamais un administrateur, refus et suppressions journalisés ; test d'API et test d'interface | — |
+| M5-2 | Newsletter envoyée sans confirmation ni trace | `app/pages/admin/newsletter/index.vue`, `server/api/admin/newsletter/send.post.ts` | **Corrigé** `99241d7`, `a626246` (PD-25) | — |
+| M5-3 | Chargement en moins de 2 s en 3G (NFR-01) | — | **Ouvert, P2** : atteint sur 2 pages sur 6 en conditions simulées avec compression ; accueil à 2,8 s ([FRONTEND_PERFORMANCE.md](FRONTEND_PERFORMANCE.md)) | Mesurer sur un appareil d'entrée de gamme réel ; alléger l'accueil (hydratation différée, traductions par rubrique) |
+| M5-4 | Accessibilité : lecteurs d'écran réels non testés | — | **Ouvert, P2** : axe sans violation sur les écrans mesurés (hors faux positif du logo), clavier vérifié ; aucune conformité complète déclarée ([ACCESSIBILITY_REPORT.md](ACCESSIBILITY_REPORT.md) §4) | NVDA et VoiceOver sur inscription, demande de mentorat, messagerie, don |
+| M5-5 | Recommandations de mentors : 4 au lieu de « 2 à 3 » (MEN-17) | `server/api/mentors/recommended.get.ts` | **Corrigé** `3f30677` (trouvé par un test d'interface) | — |
+| M5-6 | Événement : un membre déjà inscrit voit encore « S'inscrire » (la double inscription est refusée) | `app/pages/events/[id].vue` | **Ouvert, P3** (UI_UX_AUDIT S9) | Exposer l'inscription du membre connecté et afficher « Vous êtes inscrit(e) » |
+| M5-7 | Éditeur riche des ressources (RES-05) sans test d'interface | `app/components/admin/RichEditor.vue` | **Ouvert, P3** : l'éditeur avait disparu sans qu'aucun test ne le voie ; rétabli | Ajouter un test d'interface de l'éditeur |
+| M5-8 | Durée de conservation du journal d'audit (365 jours) sans source dans le cahier des charges (§8.4 : 90 jours pour les journaux d'accès) | `server/plugins/cron.ts` | **Décision** (PD-20, [PRODUCT_DECISIONS.md](PRODUCT_DECISIONS.md)) | Choisir l'option 1, 2 ou 3 ; option 3 recommandée |
 
 ## Vérifications qui vous reviennent (aucun accès depuis le dépôt)
 
