@@ -6,6 +6,7 @@ import { requireUser } from '~~/server/utils/auth'
 import { emailService } from '~~/server/utils/email'
 import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
 import { activeMenteeCount, lockKey } from '~~/server/utils/mentorship'
+import { createNotification } from '~~/server/utils/notifications'
 
 const bodySchema = z.object({
   status: z.enum(['accepted', 'refused']),
@@ -44,14 +45,31 @@ export default defineEventHandler(async (event) => {
       }
     }
 
+    const now = new Date()
     await tx.update(mentorshipRequests)
-      .set({ status, mentorNote: mentorNote || null, updatedAt: new Date() })
+      .set({ status, mentorNote: mentorNote || null, updatedAt: now, ...(status === 'accepted' ? { acceptedAt: now } : {}) })
       .where(eq(mentorshipRequests.id, id))
     return existing
   })
 
-  const [mentee] = await db.select({ email: users.email }).from(users).where(eq(users.id, request.menteeId)).limit(1)
-  if (mentee) void emailService.sendMentorshipResponse(mentee.email, user.name, status === 'accepted', mentorNote)
+  const [mentee] = await db.select({ name: users.name, email: users.email, whatsapp: users.whatsapp })
+    .from(users).where(eq(users.id, request.menteeId)).limit(1)
+  if (mentee) {
+    if (status === 'accepted') {
+      // Cahier des charges §4.2 : à l'acceptation, chacun reçoit les coordonnées de l'autre (email + WhatsApp si renseigné).
+      const [mentor] = await db.select({ email: users.email, whatsapp: users.whatsapp }).from(users).where(eq(users.id, user.id)).limit(1)
+      void emailService.sendMentorshipResponse(mentee.email, user.name, true, null, { email: mentor?.email ?? user.email, whatsapp: mentor?.whatsapp ?? null })
+      void emailService.sendMentorshipContact(mentor?.email ?? user.email, mentee.name, { email: mentee.email, whatsapp: mentee.whatsapp })
+    }
+    else {
+      // Le message de refus n'est visible que par le mentoré (email et espace « Mes demandes »).
+      void emailService.sendMentorshipResponse(mentee.email, user.name, false, mentorNote)
+    }
+    void createNotification(request.menteeId, status === 'accepted' ? 'mentorship_accepted' : 'mentorship_refused', {
+      link: '/dashboard/requests',
+      params: { name: user.name },
+    })
+  }
 
   return { success: true }
 })

@@ -9,11 +9,13 @@ import { httpError, uuidSchema, validateBody } from '~~/server/utils/http'
 import {
   activeMenteeCount,
   availableMentorConditions,
+  ACTIVE_REQUEST_STATUSES,
   lockKey,
-  MAX_ACTIVE_MENTORS_PER_MENTEE,
+  MAX_ACTIVE_REQUESTS_PER_MENTEE,
   MENTORSHIP_MESSAGE_MIN_LENGTH,
   MENTORSHIP_REQUEST_BUSINESS_DAYS,
 } from '~~/server/utils/mentorship'
+import { createNotification } from '~~/server/utils/notifications'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
 
 const requestSchema = z.object({
@@ -44,13 +46,13 @@ export default defineEventHandler(async (event) => {
     const active = await tx
       .select({ mentorId: mentorshipRequests.mentorId })
       .from(mentorshipRequests)
-      .where(and(eq(mentorshipRequests.menteeId, user.id), inArray(mentorshipRequests.status, ['pending', 'accepted'])))
+      .where(and(eq(mentorshipRequests.menteeId, user.id), inArray(mentorshipRequests.status, [...ACTIVE_REQUEST_STATUSES])))
 
     if (active.some(row => row.mentorId === mentorId)) {
       throw httpError(409, 'Vous avez déjà une demande en cours ou acceptée avec ce mentor.', 'CONFLICT')
     }
-    if (active.length >= MAX_ACTIVE_MENTORS_PER_MENTEE) {
-      throw httpError(409, `Vous ne pouvez pas avoir plus de ${MAX_ACTIVE_MENTORS_PER_MENTEE} mentors (ou demandes en attente) simultanément.`, 'CONFLICT')
+    if (active.length >= MAX_ACTIVE_REQUESTS_PER_MENTEE) {
+      throw httpError(409, 'Vous avez déjà une demande en attente ou un mentorat en cours. Vous pourrez envoyer une nouvelle demande après un refus, une annulation ou la clôture de votre mentorat.', 'CONFLICT')
     }
     if (await activeMenteeCount(mentorId, tx) >= mentorRow.maxMentees) {
       throw httpError(409, 'Ce mentor accompagne déjà le nombre maximum de personnes. Choisissez un autre mentor.', 'CONFLICT')
@@ -65,6 +67,8 @@ export default defineEventHandler(async (event) => {
     return mentorRow
   })
 
+  // Cahier des charges §4.2 : notification immédiate pour chaque nouvelle demande (email + cloche).
   void emailService.sendNewMentorshipRequest(mentor.email, user.name, message)
+  void createNotification(mentor.id, 'mentorship_request', { link: '/dashboard/mentorship', params: { name: user.name } })
   return { success: true }
 })

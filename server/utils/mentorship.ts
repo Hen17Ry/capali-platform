@@ -5,6 +5,7 @@ import type { AuthUser } from './auth'
 import { enqueueEmail, kickEmailOutbox } from './emailOutbox'
 import { httpError } from './http'
 import { logger } from './logger'
+import { createNotification } from './notifications'
 
 
 /** Le membre participe-t-il (mentor ou mentoré) à au moins une mise en relation acceptée ? */
@@ -21,7 +22,14 @@ export async function hasAcceptedMentorship(userId: string): Promise<boolean> {
 /** Cahier des charges §4.2 : le mentor a 5 jours ouvrés pour répondre, sinon la demande est annulée. */
 export const MENTORSHIP_REQUEST_BUSINESS_DAYS = 5
 export const MENTORSHIP_MESSAGE_MIN_LENGTH = 100
-export const MAX_ACTIVE_MENTORS_PER_MENTEE = 2
+/**
+ * Cahier des charges §4.2 : « Une seule demande active autorisée à la fois. Nouvelle demande possible après un refus ou
+ * une annulation. » Une demande est active tant qu'elle est en attente ou acceptée (mise en relation en cours) ; elle
+ * cesse de l'être quand elle est refusée, annulée (par le mentoré ou à l'expiration) ou que la relation est clôturée.
+ * Voir docs/qa/PRODUCT_DECISIONS.md (PD-04).
+ */
+export const MAX_ACTIVE_REQUESTS_PER_MENTEE = 1
+export const ACTIVE_REQUEST_STATUSES = ['pending', 'accepted'] as const
 
 /** Mentors visibles et sollicitables : validés par l'équipe, non en pause, compte actif. */
 export function availableMentorConditions(): SQL[] {
@@ -47,6 +55,13 @@ export function activeMenteeCount(mentorId: string, executor: Executor = db) {
 
 /** Sous-requête : nombre de mentorés suivis par le mentor de la ligne courante. */
 export const activeMenteesSql = sql<number>`(select count(*)::int from ${mentorshipRequests} where ${mentorshipRequests.mentorId} = ${users.id} and ${mentorshipRequests.status} = 'accepted')`
+
+/**
+ * Scénario 3.3 du cahier des charges : « Au-delà du max, son profil est mis en pause. » Un mentor qui suit déjà son
+ * nombre maximal de mentorés n'apparaît plus dans la liste ni dans les suggestions, sans modifier son propre réglage
+ * de pause : il réapparaît dès qu'une relation est clôturée.
+ */
+export const hasCapacitySql = sql<boolean>`${activeMenteesSql} < ${mentorProfiles.maxMentees}`
 
 /** Verrou transactionnel PostgreSQL : sérialise les demandes concurrentes sur une même clé. */
 export async function lockKey(tx: Executor, key: string): Promise<void> {
@@ -90,6 +105,9 @@ export async function expireStaleMentorshipRequests(now = new Date()): Promise<n
     })
   }
   kickEmailOutbox()
+  for (const { menteeId, mentorId } of expired) {
+    void createNotification(menteeId, 'mentorship_expired', { link: '/dashboard/requests', params: { name: byId.get(mentorId)?.name ?? '' } })
+  }
   logger.info('mentorship.requests_expired', { count: expired.length })
   return expired.length
 }

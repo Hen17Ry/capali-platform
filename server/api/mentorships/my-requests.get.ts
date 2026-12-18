@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
       mentorNote: mentorshipRequests.mentorNote,
       expiresAt: mentorshipRequests.expiresAt,
       createdAt: mentorshipRequests.createdAt,
+      acceptedAt: mentorshipRequests.acceptedAt,
       updatedAt: mentorshipRequests.updatedAt,
       closedAt: mentorshipRequests.closedAt,
       closedBy: mentorshipRequests.closedBy,
@@ -25,6 +26,8 @@ export default defineEventHandler(async (event) => {
         avatarUrl: users.avatarUrl,
         currentProfession: mentorProfiles.currentProfession,
         cityInFrance: mentorProfiles.cityInFrance,
+        email: users.email,
+        whatsapp: users.whatsapp,
       },
     })
     .from(mentorshipRequests)
@@ -35,8 +38,11 @@ export default defineEventHandler(async (event) => {
     .limit(100)
 
   return {
-    data: rows.map(({ closedBy, ...row }) => ({
+    // Coordonnées du mentor communiquées uniquement pendant une mise en relation acceptée (cahier des charges §4.2).
+    data: rows.map(({ closedBy, mentor: { email, whatsapp, ...mentor }, ...row }) => ({
       ...row,
+      mentor,
+      contact: row.status === 'accepted' ? { email, whatsapp } : null,
       closedByMe: closedBy === user.id,
     })),
   }

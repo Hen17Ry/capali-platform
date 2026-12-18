@@ -6,6 +6,7 @@ import { requireUser } from '~~/server/utils/auth'
 import { emailService } from '~~/server/utils/email'
 import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
 import { getMentorshipForParticipant } from '~~/server/utils/mentorship'
+import { createNotification } from '~~/server/utils/notifications'
 import { notifyUser } from '~~/server/utils/realtime'
 
 const bodySchema = z.object({ reason: z.string().trim().max(1000).optional() }).default({})
@@ -34,6 +35,10 @@ export default defineEventHandler(async (event) => {
     if (!person.deletedAt) void emailService.sendMentorshipClosed(person.email, closedByName, reason)
     void notifyUser(person.id, { type: 'conversation_closed', data: { mentorshipId: id } })
   }
+  void createNotification(people.filter(person => !person.deletedAt).map(person => person.id), 'mentorship_closed', {
+    link: '/dashboard/requests',
+    params: { name: closedByName },
+  })
 
   return { success: true, message: 'Relation terminée et conversation fermée.' }
 })

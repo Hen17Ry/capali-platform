@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
       status: mentorshipRequests.status,
       message: mentorshipRequests.message,
       createdAt: mentorshipRequests.createdAt,
+      acceptedAt: mentorshipRequests.acceptedAt,
       expiresAt: mentorshipRequests.expiresAt,
       closedAt: mentorshipRequests.closedAt,
       closeReason: mentorshipRequests.closeReason,
@@ -22,6 +23,12 @@ export default defineEventHandler(async (event) => {
         name: users.name,
         avatarUrl: users.avatarUrl,
         cityCurrentFr: users.cityCurrentFr,
+        countryOrigin: users.countryOrigin,
+        domain: users.domain,
+        status: users.status,
+        bio: users.bio,
+        email: users.email,
+        whatsapp: users.whatsapp,
       },
       studentProfile: {
         educationLevel: studentProfiles.educationLevel,
@@ -39,5 +46,13 @@ export default defineEventHandler(async (event) => {
     .orderBy(desc(mentorshipRequests.createdAt))
     .limit(200)
 
-  return { data: requests }
+  // Le motif de refus reste visible du seul mentoré ; les coordonnées du mentoré ne sont communiquées
+  // qu'une fois la demande acceptée (cahier des charges §4.2).
+  return {
+    data: requests.map(({ mentee: { email, whatsapp, ...mentee }, ...request }) => ({
+      ...request,
+      mentee,
+      contact: request.status === 'accepted' ? { email, whatsapp } : null,
+    })),
+  }
 })
