@@ -6,7 +6,7 @@
 
 | Suite | Avant le contre-audit | Après le contre-audit | Après la mission 3 | Commande |
 |---|---|---|---|---|
-| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, **238 tests** | `npm test` |
+| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, **239 tests** | `npm test` |
 | Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, 136 tests | 18 fichiers, **215 tests** | `npm run test:api` |
 | Routes d'API appelées par un test d'API | 69 / 83 | 83 / 83 | toutes les routes ajoutées par la mission 3 (webhook Kkiapay, reprise d'inscription, paiements et emails de l'administration) sont appelées | — |
 

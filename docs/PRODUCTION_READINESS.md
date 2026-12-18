@@ -91,7 +91,7 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
   journaux sans secret, Caddy 89 jours ; inscription invité protégée par lien de reprise ; règles d'envoi d'images
   et outil `ops/storage-gc.mjs` ; file d'envoi des emails (page Emails) ; `css-what` 8.1, garde contre les pages trop
   imbriquées ; actions GitHub v7 ; SeaweedFS 4.58 et Alpine 3.25. Migrations 0020 et 0021. ADR-0006 complété
-  (`SameSite=Lax`), ADR-0007. Vérifications : lint ✅, typecheck ✅, build ✅, 238 tests unitaires, 215 tests
+  (`SameSite=Lax`), ADR-0007. Vérifications : lint ✅, typecheck ✅, build ✅, 239 tests unitaires, 215 tests
   d'API, image sans vulnérabilité, pile de production locale (santé, persistance, sauvegardes, tâche planifiée).
 - 2026-12-17 — Phase 5 terminée. Pile de production essayée de bout en bout sur une copie propre du dépôt
   (domaine `localhost`, certificat local de Caddy) : migrations au démarrage (rejouables, sous verrou), création du

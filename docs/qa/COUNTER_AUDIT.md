@@ -263,7 +263,8 @@ La mission 3 a traité les points ouverts de ce contre-audit sans changer l'arch
 | Contrôle | Résultat |
 |---|---|
 | `npm run lint`, `npm run typecheck`, `npm run build` | OK (le typecheck des tests a révélé une erreur de type dans `session-cookies.test.ts`, corrigée `0a7c894`) |
-| Tests unitaires | 238 / 238 |
+| CI de la PR #89 | Un premier passage a révélé une course dans la file d'envoi (échéance à la microseconde côté PostgreSQL contre une réservation à la milliseconde côté application : envoi immédiat parfois reporté à la tâche suivante) ; corrigée `adf1891` avec un test unitaire qui échouait avant |
+| Tests unitaires | 239 / 239 |
 | Tests d'API (build de production, services réels, simulateurs de paiement et d'email) | 215 / 215, dont 27 de rapprochement des paiements |
 | `npm audit` | 1 haute (`tar`, build seulement), 17 modérées, 1 basse ; aucune critique |
 | Trivy, image `capali-app` | Aucune vulnérabilité ; 1 faux positif de secret (`sk_test_placeholder`, valeur refusée en production) |
