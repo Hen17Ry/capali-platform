@@ -161,6 +161,9 @@
       "link_copied": "Lien copié dans le presse-papiers.",
       "copy_failed": "Impossible de copier le lien. Sélectionnez l'adresse de la page pour la copier."
     },
-    "optional": "(facultatif)"
+    "optional": "(facultatif)",
+    "errors": {
+      "summary_title": "Le formulaire contient des erreurs"
+    }
   }
 }

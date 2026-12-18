@@ -11,19 +11,21 @@
     "donate": "Faire un don",
     "login": "Se connecter",
     "register": "S'inscrire",
-    "language": "Langue"
+    "language": "Langue",
+    "my_space": "Mon espace",
+    "main_label": "Navigation principale"
   },
   "hero": {
     "tagline": "Tracer le chemin de l'avenir",
     "title_line1": "Tu n'es plus",
     "title_highlight": "seul(e)",
     "title_line2": "dans ton parcours.",
-    "subtitle": "CAP ALI accompagne les jeunes Béninois et Africains francophones avant, pendant et après leur arrivée en France. Mentorat, ressources, communauté tout ce qu'il te faut pour réussir.",
+    "subtitle": "CAP ALI accompagne les jeunes Béninois et Africains francophones avant, pendant et après leur arrivée en France : mentorat bénévole, guides pratiques, événements et entraide entre membres.",
     "cta_join": "Rejoindre la communauté",
-    "cta_note": "Gratuit · Inscription en 2 minutes",
+    "cta_note": "Inscription gratuite",
     "cta_discover": "Découvrir nos actions",
-    "cta_orientation": "Test d'orientation",
-    "stat_members": "Membres actifs",
+    "cta_orientation": "Faire le test d’orientation",
+    "stat_members": "Membres inscrits",
     "stat_mentors": "Mentors validés",
     "stat_resources": "Ressources disponibles",
     "stat_countries": "Pays représentés",
@@ -52,22 +54,24 @@
   },
   "mentorship": {
     "overtitle": "Programme de mentorat",
-    "title": "Un mentor qui te comprend, dans ta ville, dans ton domaine",
-    "description": "Notre programme de mentorat met en relation les nouveaux arrivants avec des membres installés en France depuis plus de 6 mois. Chaque mentor est validé par notre équipe et s'engage à accompagner 1 à 3 jeunes par mois.",
-    "step1_title": "Inscris-toi",
-    "step1_desc": "Crée ton profil en quelques minutes et indique ton domaine, ta ville et tes besoins.",
-    "step2_title": "Trouve ton mentor",
-    "step2_desc": "Parcours les profils de mentors validés, filtre par ville et domaine, et envoie ta demande.",
-    "step3_title": "Échange et grandis",
-    "step3_desc": "Ton mentor t'accompagne dans tes démarches, répond à tes questions et te guide.",
+    "title": "Un mentor qui connaît votre ville et votre domaine",
+    "description": "Le mentorat met en relation les nouveaux arrivants avec des membres installés en France depuis plus de 6 mois. Chaque mentor est validé par l’équipe et accompagne 1 à 3 personnes à la fois, bénévolement.",
+    "step1_title": "Créez votre profil",
+    "step1_desc": "Indiquez votre situation, votre ville et ce dont vous avez besoin. Cela prend quelques minutes.",
+    "step2_title": "Choisissez un mentor",
+    "step2_desc": "Parcourez les profils validés, filtrez par sujet et par ville, puis envoyez votre demande avec un court message.",
+    "step3_title": "Avancez ensemble",
+    "step3_desc": "Une fois la demande acceptée, vous échangez par la messagerie : démarches, études, logement, premier emploi.",
     "cta": "Trouver un mentor",
-    "become_mentor": "Devenir mentor"
+    "become_mentor": "Devenir mentor",
+    "badge": "Mentors validés par l’équipe",
+    "image_alt": "Dans un café, une mentore montre un document sur son ordinateur portable à un jeune homme"
   },
   "resources": {
     "overtitle": "Ressources",
-    "title": "Des guides pratiques pour chaque étape de ton parcours",
+    "title": "Des guides pratiques pour chaque étape de votre parcours",
     "description": "Articles, vidéos et webinaires sur le logement, la banque, les études, l'emploi, la santé et les démarches administratives créés par notre communauté, pour notre communauté.",
-    "empty": "Les ressources arrivent bientôt. Nous préparons du contenu de qualité pour t'accompagner.",
+    "empty": "Les premiers guides sont en préparation. Ils seront publiés ici dès leur relecture par l’équipe.",
     "cta": "Explorer les ressources",
     "theme_housing": "Logement",
     "theme_bank": "Banque & Finances",
@@ -76,7 +80,10 @@
     "theme_daily": "Vie quotidienne",
     "theme_health": "Santé",
     "theme_orientation": "Orientation pré-départ",
-    "theme_rights": "Droits & Administratif"
+    "theme_rights": "Droits & Administratif",
+    "latest": "Dernières ressources",
+    "all": "Voir toutes les ressources",
+    "themes_label": "Parcourir par thème"
   },
   "events": {
     "overtitle": "Événements",
@@ -122,8 +129,8 @@
     "list_label": "Partenaires"
   },
   "cta_section": {
-    "title": "Prêt(e) à rejoindre l'aventure ?",
-    "subtitle": "Que tu sois étudiant en pré-départ, nouveau arrivant ou installé depuis des années, ta place est ici. Rejoins CAP ALI et fais partie d'une communauté qui change la donne.",
+    "title": "Prêt(e) à rejoindre CAP ALI ?",
+    "subtitle": "Que vous prépariez votre départ, veniez d’arriver ou soyez installé(e) depuis des années, l’inscription est gratuite et vous donne accès au mentorat, au forum et aux événements.",
     "cta_join": "Créer mon compte gratuitement",
     "cta_donate": "Soutenir notre mission"
   },
@@ -140,10 +147,59 @@
     "contact_us": "Nous contacter",
     "press": "Presse",
     "copyright": "© {year} CAP ALI Tous droits réservés",
-    "made_with": "Fait avec ❤️ pour la diaspora africaine"
+    "made_with": "Fait avec ❤️ pour la diaspora africaine",
+    "social": "{network} de CAP ALI (nouvel onglet)"
   },
   "donate": {
     "title": "Soutenez CAP ALI",
     "description": "Votre don finance le mentorat, les événements et les ressources pour les jeunes Africains en France."
+  },
+  "pathways": {
+    "title": "Par où commencer ?",
+    "intro": "Choisissez votre situation : voici les services utiles dès maintenant, tous gratuits.",
+    "predeparture": {
+      "title": "Je prépare mon départ",
+      "desc": "Choisir sa formation, constituer son dossier, préparer budget et logement avant d’arriver."
+    },
+    "newcomer": {
+      "title": "Je viens d’arriver",
+      "desc": "Titre de séjour, compte bancaire, sécurité sociale : les démarches des premières semaines, et quelqu’un à qui demander."
+    },
+    "installed": {
+      "title": "Je suis installé(e)",
+      "desc": "Stage, alternance, premier emploi, vie quotidienne : continuer d’avancer, et aider à son tour."
+    },
+    "support": {
+      "title": "Je veux aider",
+      "desc": "Vous êtes installé(e) en France ou vous souhaitez soutenir l’association : plusieurs façons d’agir."
+    },
+    "links": {
+      "orientation": "Faire le test d’orientation (5 minutes, sans inscription)",
+      "predeparture_guides": "Guides pour préparer le départ",
+      "events": "Ateliers et rencontres à venir",
+      "first_month_guides": "Démarches du premier mois",
+      "find_mentor": "Trouver un mentor bénévole",
+      "forum": "Poser une question sur le forum",
+      "jobs": "Emploi, stages et alternance",
+      "forum_share": "Partager votre expérience sur le forum",
+      "become_mentor": "Devenir mentor",
+      "donate": "Faire un don à l’association",
+      "partner": "Proposer un partenariat"
+    }
+  },
+  "association": {
+    "overtitle": "L'association"
+  },
+  "community": {
+    "title": "La communauté en ce moment",
+    "intro": "Des rencontres en France, au Bénin et en ligne, et un forum où les membres s’entraident au quotidien.",
+    "events_title": "Prochains événements",
+    "forum_title": "Dernières discussions",
+    "free": "Gratuit",
+    "replies": "Aucune réponse | {n} réponse | {n} réponses",
+    "events_empty": "Aucun événement n’est programmé pour le moment. Les prochains seront annoncés ici et dans votre espace membre.",
+    "forum_empty": "Aucune discussion pour le moment : posez la première question.",
+    "all_events": "Voir tous les événements",
+    "all_threads": "Voir toutes les discussions"
   }
 }

@@ -161,6 +161,9 @@
       "link_copied": "Link copied to the clipboard.",
       "copy_failed": "Could not copy the link. Select the page address to copy it."
     },
-    "optional": "(optional)"
+    "optional": "(optional)",
+    "errors": {
+      "summary_title": "There is a problem with the form"
+    }
   }
 }

@@ -35,17 +35,17 @@
 
           <div class="mentorship__cta">
             <NuxtLinkLocale to="/mentors" class="btn btn--primary btn--lg">{{ $t('mentorship.cta') }}</NuxtLinkLocale>
-            <NuxtLinkLocale to="/auth/register" class="btn btn--outline btn--lg">{{ $t('mentorship.become_mentor') }}</NuxtLinkLocale>
+            <NuxtLinkLocale to="/auth/register?profil=mentor" class="btn btn--secondary btn--lg">{{ $t('mentorship.become_mentor') }}</NuxtLinkLocale>
           </div>
         </div>
 
         <!-- Right: image card -->
         <div class="mentorship__visual reveal--right reveal">
           <div class="mentorship__image-wrapper">
-            <NuxtImg format="webp" src="/mentorship-scene.jpg" alt="Séance de mentorat" loading="lazy" sizes="100vw md:600px" />
+            <NuxtImg format="webp" src="/mentorship-scene.jpg" :alt="$t('mentorship.image_alt')" loading="lazy" sizes="100vw md:600px" />
             <div class="mentorship__badge">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-              <span>Mentors vérifiés</span>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span>{{ $t('mentorship.badge') }}</span>
             </div>
           </div>
         </div>

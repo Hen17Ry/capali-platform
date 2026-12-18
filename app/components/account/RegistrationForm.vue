@@ -187,13 +187,17 @@ const showPassword = ref(false)
 const localError = ref('')
 const languagesInput = ref(locale.value === 'en' ? 'French, English' : 'Français')
 
+// Profil présélectionné par le lien d'origine (« Devenir mentor » → ?profil=mentor) ; modifiable à l'étape 1.
+const queryProfile = useRoute().query.profil
+const initialStatus = (roles as readonly string[]).includes(String(queryProfile)) ? (String(queryProfile) as (typeof roles)[number]) : 'predeparture'
+
 const form = reactive({
   name: props.initialName,
   email: '',
   password: '',
   confirmPassword: '',
   acceptTerms: false,
-  status: 'predeparture' as (typeof roles)[number],
+  status: initialStatus,
   countryOrigin: '',
   cityCurrentFr: '',
   domain: '',
@@ -271,8 +275,9 @@ function submit() {
 .reg__fields { display: flex; flex-direction: column; gap: var(--space-5); border: 0; padding: 0; margin: 0; min-width: 0; }
 .reg__group { display: flex; flex-direction: column; gap: var(--space-2); border: 0; padding: 0; margin: 0; min-width: 0; }
 .reg__label { font-size: var(--text-sm); font-weight: 500; color: var(--neutral-700); padding: 0; }
-.reg__input { width: 100%; padding: var(--space-3) var(--space-4); font-size: var(--text-sm); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); background: var(--neutral-0); color: var(--neutral-800); font-family: var(--font-sans); }
-.reg__input:focus { outline: none; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27,107,58,0.15); }
+.reg__input { width: 100%; padding: var(--space-3) var(--space-4); font-size: var(--text-sm); border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--neutral-0); color: var(--neutral-800); font-family: var(--font-sans); }
+.reg__input:focus { outline: var(--focus-ring);
+  outline-offset: 1px; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27,107,58,0.15); }
 textarea.reg__input { resize: vertical; }
 .reg__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .reg__roles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-2); }

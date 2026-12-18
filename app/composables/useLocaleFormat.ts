@@ -48,7 +48,8 @@ export function useLocaleFormat() {
       for (const [unit, size] of units) {
         if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit)
       }
-      return rtf.format(0, 'minute')
+      // Moins d'une minute : « maintenant » / « now » (et non « cette minute-ci »).
+      return rtf.format(0, 'second')
     },
     number: (value: number) => new Intl.NumberFormat(tag.value).format(value),
     /** Montant en unités (12.5 → 12,50 €) dans la devise indiquée (EUR, XOF…). */

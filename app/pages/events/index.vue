@@ -14,9 +14,8 @@
           <h2 id="upcoming-title" class="section-title">{{ $t('content.events.upcoming') }}</h2>
           <ul class="events-grid">
             <li v-for="event in upcomingEvents" :key="event.id" class="event-card">
-              <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
-                <div class="event-card__overlay" />
-                <span v-if="!event.coverImage" class="event-card__cover-placeholder" aria-hidden="true">{{ typeEmoji(event.type) }}</span>
+              <div class="event-card__cover" :class="{ 'event-card__cover--plain': !event.coverImage }" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
+                <div v-if="event.coverImage" class="event-card__overlay" />
                 <div class="event-card__date-badge" aria-hidden="true">
                   <span class="date-badge__month">{{ format.monthShort(event.eventDate) }}</span>
                   <span class="date-badge__day">{{ format.day(event.eventDate) }}</span>
@@ -47,9 +46,8 @@
           <h2 id="past-title" class="section-title">{{ $t('content.events.past') }}</h2>
           <ul class="events-grid past-events-grid">
             <li v-for="event in pastEvents" :key="event.id" class="event-card event-card--past">
-              <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
-                <div class="event-card__overlay" />
-                <span v-if="!event.coverImage" class="event-card__cover-placeholder" aria-hidden="true">{{ typeEmoji(event.type) }}</span>
+              <div class="event-card__cover" :class="{ 'event-card__cover--plain': !event.coverImage }" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
+                <div v-if="event.coverImage" class="event-card__overlay" />
                 <div class="event-card__date-badge" aria-hidden="true">
                   <span class="date-badge__month">{{ format.monthShort(event.eventDate) }}</span>
                   <span class="date-badge__day">{{ format.day(event.eventDate) }}</span>
@@ -110,9 +108,6 @@ const eventsList = computed(() => response.value?.data ?? [])
 const upcomingEvents = computed(() => eventsList.value.filter(e => e.registration.status !== 'past').sort((a, b) => a.eventDate.localeCompare(b.eventDate)))
 const pastEvents = computed(() => eventsList.value.filter(e => e.registration.status === 'past'))
 
-function typeEmoji(type: string) {
-  return ({ france: '🇫🇷', benin: '🇧🇯', online: '🌐' } as Record<string, string>)[type] ?? '📅'
-}
 </script>
 
 <style scoped>
@@ -142,7 +137,8 @@ function typeEmoji(type: string) {
 
 .events-loading { text-align: center; color: var(--neutral-500); padding: var(--space-12); font-size: var(--text-lg); }
 
-.events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 32px; }
+/* min(100%, 340px) : une colonne pleine largeur sous 340 px (la carte débordait à 320 px). */
+.events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 32px; }
 
 .event-card__title-link { color: inherit; text-decoration: none; }
 .event-card__title-link:hover { text-decoration: underline; }
@@ -158,8 +154,7 @@ function typeEmoji(type: string) {
   position: relative;
 }
 .event-card:hover { 
-  transform: translateY(-8px); 
-  box-shadow: 0 20px 40px rgba(0,0,0,0.08); 
+  box-shadow: 0 12px 28px rgba(0,0,0,0.08); 
   border-color: var(--green-200); 
 }
 
@@ -178,7 +173,8 @@ function typeEmoji(type: string) {
   top: 0; left: 0; right: 0; bottom: 0;
   background: linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.4) 100%);
 }
-.event-card__cover-placeholder { font-size: 64px; opacity: 0.3; z-index: 1; }
+.event-card__cover--plain { height: 112px; background: var(--green-50); border-bottom: 1px solid var(--green-100); }
+.event-card__cover--plain .event-card__type-badge { background: var(--green-700); }
 
 .event-card__date-badge { 
   position: absolute; 
@@ -225,8 +221,7 @@ function typeEmoji(type: string) {
 .event-card__details { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--neutral-100); }
 .event-card__detail-item { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--neutral-700); }
 .event-card__detail-item svg { color: var(--green-600); opacity: 0.8; }
-.alert-text { color: #d97706; }
-.alert-text svg { color: #d97706; }
+.alert-text { color: var(--color-warning); }
 
 .event-card__footer { padding: 0 24px 24px; }
 .btn-register {
@@ -246,8 +241,6 @@ function typeEmoji(type: string) {
 }
 .btn-register:hover {
   background: var(--green-800);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(27, 67, 50, 0.2);
 }
 .btn-register.btn-disabled {
   background: var(--neutral-100);
@@ -258,14 +251,12 @@ function typeEmoji(type: string) {
 
 .events-empty { text-align: center; padding: 80px 24px; color: var(--neutral-500); background: var(--neutral-50); border-radius: 32px; border: 2px dashed var(--neutral-200); }
 .empty-icon-wrap { width: 80px; height: 80px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.04); color: var(--green-600); }
-.events-empty h3 { font-family: var(--font-serif); font-size: 24px; font-weight: 700; color: var(--neutral-900); margin-bottom: 8px; }
+.events-empty h2 { font-family: var(--font-serif); font-size: 24px; font-weight: 700; color: var(--neutral-900); margin-bottom: 8px; }
 .events-empty p { font-size: 16px; max-width: 400px; margin: 0 auto; }
 
 .section-title { font-family: var(--font-serif); font-size: 28px; font-weight: 800; color: var(--neutral-900); margin-bottom: 24px; border-bottom: 2px solid var(--neutral-100); padding-bottom: 8px; }
-.past-events-grid .event-card--past { opacity: 0.9; }
-.past-events-grid .event-card--past:hover { opacity: 1; border-color: var(--neutral-300); }
-.past-events-grid .event-card__cover { filter: grayscale(50%); transition: filter 0.3s; }
-.past-events-grid .event-card--past:hover .event-card__cover { filter: grayscale(0%); }
+.past-events-grid .event-card--past:hover { border-color: var(--neutral-300); }
+.past-events-grid .event-card__cover { filter: grayscale(50%); }
 .btn-outline-primary {
   width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px;
   background: transparent; color: var(--green-700); border: 1px solid var(--green-700);

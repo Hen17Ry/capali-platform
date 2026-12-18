@@ -197,7 +197,7 @@ async function handleLogout() {
   font-size: var(--text-sm);
   font-weight: 500;
   text-decoration: none;
-  transition: all 0.2s;
+  transition: color 0.2s, background-color 0.2s; /* pas « all » : la visibilité héritée du menu mobile ne doit pas être animée */
   background: transparent;
   border: none;
   width: 100%;

@@ -12,7 +12,8 @@
 
 <script setup lang="ts">
 const route = useRoute()
-const isHome = computed(() => route.path === '/')
+// Accueil dans les deux langues (/ et /en).
+const isHome = computed(() => route.path === '/' || route.path === '/en' || route.path === '/en/')
 </script>
 
 <style scoped>
