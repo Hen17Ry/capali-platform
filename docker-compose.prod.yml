@@ -153,7 +153,7 @@ services:
   # (le service n'est joignable que depuis le réseau interne).
   # Un service S3 externe (Scaleway, OVH, Backblaze…) peut le remplacer : voir docs/DEPLOYMENT.md.
   s3:
-    image: chrislusf/seaweedfs:4.55
+    image: chrislusf/seaweedfs:4.58
     restart: unless-stopped
     environment:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY manquant dans .env}
@@ -219,7 +219,7 @@ services:
     logging: *logging
 
   backup-files:
-    image: alpine:3.22
+    image: alpine:3.25
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/usr/local/bin/backup.sh", "files"]
     environment:

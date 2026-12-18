@@ -44,7 +44,7 @@ services:
   # Stockage compatible S3 (SeaweedFS, comme en test et en production : l'image MinIO n'est plus distribuée).
   # Identifiants = NUXT_S3_ACCESS_KEY / NUXT_S3_SECRET_KEY de .env ; lecture anonyme comme en production.
   s3:
-    image: chrislusf/seaweedfs:4.55
+    image: chrislusf/seaweedfs:4.58
     container_name: capali_s3
     restart: unless-stopped
     environment:
