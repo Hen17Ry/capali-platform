@@ -106,6 +106,7 @@ interface AdminMember {
 }
 
 const { t } = useI18n()
+const confirm = useConfirm()
 const route = useRoute()
 const localePath = useLocalePath()
 const format = useLocaleFormat()
@@ -145,7 +146,14 @@ async function act(request: () => Promise<unknown>, success: string) {
 }
 
 async function setSuspended(suspend: boolean) {
-  if (!window.confirm(t(suspend ? 'admin.users.suspend_confirm' : 'admin.users.unsuspend_confirm'))) return
+  const kind = suspend ? 'suspend' : 'unsuspend'
+  const confirmed = await confirm({
+    title: t(`admin.users.dialog.${kind}.title`),
+    message: t(`admin.users.${kind}_confirm`),
+    confirmLabel: t(`admin.users.dialog.${kind}.confirm`),
+    tone: suspend ? 'danger' : 'primary',
+  })
+  if (!confirmed) return
   const ok = await act(
     () => $fetch(`/api/admin/users/${route.params.id}`, { method: 'PATCH', body: { action: suspend ? 'suspend' : 'unsuspend' } }),
     t(suspend ? 'admin.users.suspended' : 'admin.users.unsuspended'),

@@ -211,7 +211,7 @@ watch(() => route.path, () => {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--neutral-500);
+  color: var(--neutral-400); /* 7,1:1 sur le fond sombre de la barre latérale */
   padding: var(--space-4) var(--space-3) var(--space-2);
 }
 

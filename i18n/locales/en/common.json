@@ -143,6 +143,24 @@
       "title": "Your account has been deleted",
       "text": "Your personal data has been erased and your past forum contributions are now anonymous. A confirmation email has been sent to you.",
       "thanks": "Thank you for being part of the CAP ALI community. You will always be welcome."
-    }
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "type_to_confirm": "To confirm, type “{text}”",
+      "type_mismatch": "The text you typed does not match.",
+      "required": "This field is required.",
+      "irreversible": "This action cannot be undone."
+    },
+    "toast": {
+      "region": "Messages",
+      "close": "Dismiss message",
+      "success": "Done",
+      "error": "Error",
+      "info": "Information",
+      "link_copied": "Link copied to the clipboard.",
+      "copy_failed": "Could not copy the link. Select the page address to copy it."
+    },
+    "optional": "(optional)"
   }
 }

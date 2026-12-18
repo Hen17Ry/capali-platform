@@ -87,6 +87,20 @@
         "request_info": "Demande de précisions envoyée.",
         "pause": "Mentor mis en pause.",
         "unpause": "Mentor réactivé."
+      },
+      "dialog": {
+        "validate": {
+          "title": "Valider la candidature",
+          "confirm": "Valider"
+        },
+        "pause": {
+          "title": "Mettre le mentor en pause",
+          "confirm": "Mettre en pause"
+        },
+        "unpause": {
+          "title": "Réactiver le mentor",
+          "confirm": "Réactiver"
+        }
       }
     },
     "moderation": {
@@ -118,7 +132,25 @@
       "warn_title": "Avertir l'auteur",
       "warn_intro": "Le contenu sera masqué et l'auteur recevra ce message par email (un message par défaut est utilisé si vous laissez le champ vide).",
       "warn_message": "Message",
-      "warn_send": "Masquer et envoyer l'avertissement"
+      "warn_send": "Masquer et envoyer l'avertissement",
+      "dialog": {
+        "dismiss": {
+          "title": "Rétablir le contenu",
+          "confirm": "Rétablir"
+        },
+        "hide": {
+          "title": "Laisser le contenu masqué",
+          "confirm": "Laisser masqué"
+        },
+        "delete_post": {
+          "title": "Supprimer le contenu",
+          "confirm": "Supprimer définitivement"
+        },
+        "suspend_user": {
+          "title": "Supprimer et suspendre l'auteur",
+          "confirm": "Supprimer et suspendre"
+        }
+      }
     },
     "users": {
       "back": "Retour aux utilisateurs",
@@ -157,7 +189,17 @@
       "delete_intro": "Le compte de {name} sera supprimé et ses données personnelles anonymisées, comme pour une suppression demandée par le membre. Cette action est irréversible.",
       "delete_word": "SUPPRIMER",
       "delete_type": "Saisissez {word} pour confirmer",
-      "delete_confirm": "Supprimer définitivement"
+      "delete_confirm": "Supprimer définitivement",
+      "dialog": {
+        "suspend": {
+          "title": "Suspendre le compte",
+          "confirm": "Suspendre"
+        },
+        "unsuspend": {
+          "title": "Réactiver le compte",
+          "confirm": "Réactiver"
+        }
+      }
     },
     "audit": {
       "title": "Journal d'audit",
@@ -235,6 +277,34 @@
       "new_event": "Nouvel événement",
       "review_mentors": "Examiner les candidatures",
       "error": "Les statistiques ne peuvent pas être chargées."
+    },
+    "editor": {
+      "bold": "Gras",
+      "italic": "Italique",
+      "underline": "Souligné",
+      "strike": "Barré",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "h4": "Titre 4",
+      "bullet_list": "Liste à puces",
+      "ordered_list": "Liste numérotée",
+      "quote": "Citation",
+      "align_left": "Aligner à gauche",
+      "align_center": "Centrer",
+      "align_right": "Aligner à droite",
+      "link": "Ajouter un lien",
+      "image": "Insérer une image",
+      "color": "Couleur du texte",
+      "highlight": "Surligner",
+      "rule": "Ligne horizontale",
+      "undo": "Annuler",
+      "redo": "Refaire",
+      "link_title": "Ajouter un lien",
+      "link_label": "Adresse du lien",
+      "link_hint": "Commence par https:// (ou mailto: pour une adresse email).",
+      "link_apply": "Appliquer",
+      "link_invalid": "Adresse refusée : elle doit commencer par https://, http:// ou mailto:.",
+      "upload_failed": "Échec de l'envoi de l'image."
     }
   }
 }

@@ -137,7 +137,11 @@
       "unlink_confirm": "Dissocier votre compte Google ? Vous ne pourrez plus vous connecter avec Google.",
       "unlinked": "Compte Google dissocié.",
       "unlink_needs_password": "Définissez d'abord un mot de passe : sans lui, vous ne pourriez plus vous connecter.",
-      "unavailable": "La connexion avec Google n'est pas encore disponible sur CAP ALI."
+      "unavailable": "La connexion avec Google n'est pas encore disponible sur CAP ALI.",
+      "unlink_dialog": {
+        "title": "Dissocier le compte Google",
+        "confirm": "Dissocier"
+      }
     },
     "data": {
       "title": "Mes données personnelles",

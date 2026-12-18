@@ -153,6 +153,7 @@ interface ThreadView {
 }
 
 const { t } = useI18n()
+const confirm = useConfirm()
 const localePath = useLocalePath()
 const route = useRoute()
 const format = useLocaleFormat()
@@ -256,7 +257,7 @@ async function saveThreadEdit() {
 }
 
 async function deleteThread() {
-  if (!window.confirm(t('forum.thread.delete_thread_confirm'))) return
+  if (!(await confirm({ title: t('forum.thread.dialog.delete_thread.title'), message: t('forum.thread.delete_thread_confirm'), confirmLabel: t('forum.thread.dialog.delete_thread.confirm'), tone: 'danger' }))) return
   try {
     await $fetch(`/api/forum/threads/${threadId}`, { method: 'DELETE' })
     await navigateTo(localePath('/forum'))
@@ -269,7 +270,7 @@ async function deleteThread() {
 // Modération (administrateurs ; le serveur vérifie le rôle et journalise l'action).
 const moderating = ref(false)
 async function moderate(action: 'pin' | 'unpin' | 'close' | 'reopen') {
-  if (action === 'close' && !window.confirm(t('forum.thread.close_confirm'))) return
+  if (action === 'close' && !(await confirm({ title: t('forum.thread.dialog.close.title'), message: t('forum.thread.close_confirm'), confirmLabel: t('forum.thread.dialog.close.confirm') }))) return
   moderating.value = true
   feedback.value = ''
   actionError.value = ''
@@ -366,8 +367,9 @@ async function submitReport() {
 
 .reply-form-container { background: white; padding: var(--space-6); border-radius: var(--radius-lg); border: 1px solid var(--neutral-200); }
 .reply-form-container h4 { margin-bottom: var(--space-4); }
-.form-textarea { width: 100%; padding: var(--space-3); border: 1px solid var(--neutral-300); border-radius: var(--radius-md); font-family: inherit; margin-bottom: var(--space-4); resize: vertical; }
-.form-textarea:focus { outline: none; border-color: var(--green-500); }
+.form-textarea { width: 100%; padding: var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-md); font-family: inherit; margin-bottom: var(--space-4); resize: vertical; }
+.form-textarea:focus { outline: var(--focus-ring);
+  outline-offset: 1px; border-color: var(--green-500); }
 .form-actions { text-align: right; }
 .auth-alert { padding: var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--red-50); color: var(--red-600); margin-bottom: var(--space-4); }
 .auth-notice, .closed-notice { text-align: center; padding: var(--space-6); background: var(--neutral-100); border-radius: var(--radius-md); color: var(--neutral-600); }

@@ -76,6 +76,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', titleKey: 'common.layout.requests' })
 const { t } = useI18n()
+const confirm = useConfirm()
 const format = useLocaleFormat()
 useSeoMeta({ title: () => t('mentoring.requests.title') })
 
@@ -109,7 +110,7 @@ function statusLabel(request: MyRequest) {
 }
 
 async function cancelRequest(id: string) {
-  if (!window.confirm(t('mentoring.requests.cancel_confirm'))) return
+  if (!(await confirm({ title: t('mentoring.requests.cancel_dialog.title'), message: t('mentoring.requests.cancel_confirm'), confirmLabel: t('mentoring.requests.cancel_dialog.confirm'), cancelLabel: t('mentoring.requests.cancel_dialog.keep'), tone: 'danger' }))) return
   cancelling.value = id
   cancelError.value = null
   try {

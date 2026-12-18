@@ -104,9 +104,15 @@ const currentUrl = computed(() => {
 const encodedUrl = computed(() => encodeURIComponent(currentUrl.value))
 const encodedTitle = computed(() => encodeURIComponent(resource.value?.title || 'Ressource CAP ALI'))
 
-function copyLink() {
-  navigator.clipboard.writeText(currentUrl.value)
-  alert('Lien copié dans le presse-papiers !')
+const toast = useToast()
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(currentUrl.value)
+    toast.success(t('common.toast.link_copied'))
+  }
+  catch {
+    toast.error(t('common.toast.copy_failed'))
+  }
 }
 
 // SEO Meta

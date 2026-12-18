@@ -82,6 +82,20 @@
         "unpin": "Discussion unpinned.",
         "close": "Discussion closed.",
         "reopen": "Discussion reopened."
+      },
+      "dialog": {
+        "delete_thread": {
+          "title": "Delete the discussion",
+          "confirm": "Delete discussion"
+        },
+        "close": {
+          "title": "Close the discussion",
+          "confirm": "Close discussion"
+        },
+        "delete_post": {
+          "title": "Delete the message",
+          "confirm": "Delete"
+        }
       }
     },
     "report": {

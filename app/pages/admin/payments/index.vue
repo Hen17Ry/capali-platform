@@ -283,7 +283,7 @@ function formatDate(value: string) {
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-end; margin-bottom: var(--space-4); }
 .toolbar__field { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); color: var(--neutral-700); }
 .toolbar__field--grow { flex: 1; min-width: 220px; }
-.toolbar select, .toolbar input { padding: 8px 10px; border: 1px solid var(--neutral-300); border-radius: var(--radius-md); background: var(--neutral-0); }
+.toolbar select, .toolbar input { padding: 8px 10px; border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--neutral-0); }
 .notice { padding: var(--space-3) var(--space-4); background: var(--neutral-50); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); margin-bottom: var(--space-4); }
 .stats-row { display: flex; gap: var(--space-6); margin-bottom: var(--space-4); font-size: var(--text-sm); color: var(--neutral-600); }
 .stats-row__alert { color: var(--red-800); font-weight: 600; }

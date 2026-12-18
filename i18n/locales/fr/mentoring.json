@@ -129,7 +129,12 @@
       "cancel": "Annuler la demande",
       "cancelling": "Annulation…",
       "cancel_confirm": "Annuler cette demande ? Le mentor ne pourra plus y répondre.",
-      "cancel_failed": "La demande n'a pas pu être annulée."
+      "cancel_failed": "La demande n'a pas pu être annulée.",
+      "cancel_dialog": {
+        "title": "Annuler la demande",
+        "confirm": "Annuler la demande",
+        "keep": "Garder la demande"
+      }
     },
     "contact": {
       "email": "Email",

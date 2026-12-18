@@ -135,6 +135,7 @@ interface AdminMentor {
 }
 
 const { t } = useI18n()
+const confirm = useConfirm()
 const route = useRoute()
 const format = useLocaleFormat()
 const { topicLabel } = useLabels()
@@ -181,8 +182,13 @@ async function run(mentor: AdminMentor, action: MentorAction, note?: string) {
   }
 }
 
-function simpleAction(mentor: AdminMentor, action: 'validate' | 'pause' | 'unpause') {
-  if (!window.confirm(t(`admin.mentors.${action}_confirm`, { name: mentor.userName }))) return
+async function simpleAction(mentor: AdminMentor, action: 'validate' | 'pause' | 'unpause') {
+  const ok = await confirm({
+    title: t(`admin.mentors.dialog.${action}.title`),
+    message: t(`admin.mentors.${action}_confirm`, { name: mentor.userName }),
+    confirmLabel: t(`admin.mentors.dialog.${action}.confirm`),
+  })
+  if (!ok) return
   void run(mentor, action)
 }
 

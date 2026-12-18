@@ -246,7 +246,7 @@ const filteredMentors = computed(() => {
   min-height: 44px;
   width: 100%;
   padding: 0 var(--space-4);
-  border: 1px solid var(--neutral-200);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-lg);
   background-color: white;
   font: inherit;
@@ -283,7 +283,7 @@ const filteredMentors = computed(() => {
   width: 100%; 
   max-width: 600px; 
   box-shadow: 0 4px 20px rgba(0,0,0,0.06); 
-  border: 1px solid var(--neutral-100);
+  border: 1px solid var(--color-border-input);
   transition: all 0.3s;
 }
 .search-box:focus-within {

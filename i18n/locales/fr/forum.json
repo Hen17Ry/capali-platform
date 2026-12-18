@@ -82,6 +82,20 @@
         "unpin": "Discussion désépinglée.",
         "close": "Discussion fermée.",
         "reopen": "Discussion rouverte."
+      },
+      "dialog": {
+        "delete_thread": {
+          "title": "Supprimer la discussion",
+          "confirm": "Supprimer la discussion"
+        },
+        "close": {
+          "title": "Fermer la discussion",
+          "confirm": "Fermer la discussion"
+        },
+        "delete_post": {
+          "title": "Supprimer le message",
+          "confirm": "Supprimer"
+        }
       }
     },
     "report": {

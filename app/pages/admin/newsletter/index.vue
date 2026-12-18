@@ -342,7 +342,8 @@ onBeforeUnmount(() => {
 }
 
 .f-input:focus {
-  outline: none;
+  outline: var(--focus-ring);
+  outline-offset: 1px;
   border-color: var(--gold, #C9A84C);
   box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.15);
 }

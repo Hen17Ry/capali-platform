@@ -34,6 +34,7 @@ import type { ForumPostView } from '~/types/forum'
 const props = defineProps<{ post: ForumPostView, closed?: boolean, nested?: boolean, orphan?: boolean }>()
 const emit = defineEmits<{ reply: [post: ForumPostView], report: [id: string], changed: [], error: [message: string] }>()
 const { t } = useI18n()
+const confirm = useConfirm()
 const format = useLocaleFormat()
 const { isAuthenticated, user } = useAuth()
 
@@ -65,7 +66,7 @@ async function save() {
 }
 
 async function remove() {
-  if (!window.confirm(t('forum.thread.delete_post_confirm'))) return
+  if (!(await confirm({ title: t('forum.thread.dialog.delete_post.title'), message: t('forum.thread.delete_post_confirm'), confirmLabel: t('forum.thread.dialog.delete_post.confirm'), tone: 'danger' }))) return
   busy.value = true
   try {
     await $fetch(`/api/forum/posts/${props.post._id}`, { method: 'DELETE' })

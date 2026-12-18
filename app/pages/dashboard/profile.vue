@@ -649,10 +649,11 @@ fieldset.form-group { border: 0; padding: 0; margin-left: 0; margin-right: 0; }
 .form-label { font-size: var(--text-sm); font-weight: 600; color: var(--neutral-700); }
 .form-input, .form-textarea {
   width: 100%; padding: var(--space-3); font-size: var(--text-sm);
-  border: 1px solid var(--neutral-200); border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-input); border-radius: var(--radius-md);
   font-family: var(--font-sans); transition: border-color 0.2s;
 }
-.form-input:focus, .form-textarea:focus { outline: none; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27,107,58,0.1); }
+.form-input:focus, .form-textarea:focus { outline: var(--focus-ring);
+  outline-offset: 1px; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27,107,58,0.1); }
 .form-textarea { resize: vertical; }
 .form-input:disabled { background: var(--neutral-50); color: var(--neutral-500); }
 

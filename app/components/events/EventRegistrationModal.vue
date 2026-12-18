@@ -206,10 +206,11 @@ async function openKkiapay(res: RegisterResponse) {
 .form-label { display: block; font-size: var(--text-sm); font-weight: 600; color: var(--neutral-700); margin-bottom: var(--space-2); }
 .form-input { 
   width: 100%; padding: var(--space-3); 
-  border: 1px solid var(--neutral-200); border-radius: var(--radius-md); 
+  border: 1px solid var(--color-border-input); border-radius: var(--radius-md); 
   transition: all 0.2s; 
 }
-.form-input:focus { outline: none; border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(27,107,58,0.1); }
+.form-input:focus { outline: var(--focus-ring);
+  outline-offset: 1px; border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(27,107,58,0.1); }
 
 .payment-options { display: flex; flex-direction: column; gap: var(--space-3); }
 .payment-option {

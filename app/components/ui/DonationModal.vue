@@ -296,7 +296,7 @@ fieldset.form-group { border: none; padding: 0; margin-left: 0; margin-right: 0;
 .form-group input {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid var(--neutral-300);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-lg);
   font-size: var(--text-base);
   transition: all 0.2s;

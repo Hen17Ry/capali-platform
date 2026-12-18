@@ -8,10 +8,10 @@
       :class="{ 'lang__button--active': locale === item.code, 'lang__button--light': light }"
       :lang="item.code"
       :aria-pressed="locale === item.code"
-      :aria-label="$t('common.language.switch_to', { language: item.name })"
       @click="choose(item.code)"
     >
-      {{ item.code.toUpperCase() }}
+      <!-- Nom accessible = texte visible + nom de la langue (WCAG 2.5.3 : « FR » doit figurer dans le nom). -->
+      {{ item.code.toUpperCase() }}<span class="sr-only"> – {{ item.name }}</span>
     </button>
   </div>
 </template>
@@ -19,7 +19,7 @@
 <script setup lang="ts">
 /**
  * Sélecteur de langue : bascule l'interface (URL /en/… pour l'anglais), mémorise le choix dans un cookie et, pour
- * un membre connecté, dans son profil (langue des emails).
+ * un membre connecté, dans son profil.
  */
 defineProps<{ light?: boolean }>()
 const emit = defineEmits<{ changed: [code: string] }>()

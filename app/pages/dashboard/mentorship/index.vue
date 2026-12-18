@@ -469,7 +469,7 @@ async function refuseRequest() {
 .form-textarea {
   width: 100%;
   padding: var(--space-3);
-  border: 1px solid var(--neutral-200);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-md);
   font-family: var(--font-sans);
   font-size: var(--text-sm);

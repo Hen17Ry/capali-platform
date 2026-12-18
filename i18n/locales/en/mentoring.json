@@ -129,7 +129,12 @@
       "cancel": "Cancel request",
       "cancelling": "Cancelling…",
       "cancel_confirm": "Cancel this request? The mentor will no longer be able to answer it.",
-      "cancel_failed": "The request could not be cancelled."
+      "cancel_failed": "The request could not be cancelled.",
+      "cancel_dialog": {
+        "title": "Cancel the request",
+        "confirm": "Cancel request",
+        "keep": "Keep the request"
+      }
     },
     "contact": {
       "email": "Email",

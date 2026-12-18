@@ -22,6 +22,7 @@
 const props = defineProps<{ google: { email: string | null, linkedAt: string } | null, available: boolean, hasPassword: boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t, te } = useI18n()
+const confirm = useConfirm()
 const format = useLocaleFormat()
 const route = useRoute()
 const busy = ref(false)
@@ -39,7 +40,7 @@ async function unlink() {
     localNotice.value = { text: t('account.external.unlink_needs_password'), error: true }
     return
   }
-  if (!window.confirm(t('account.external.unlink_confirm'))) return
+  if (!(await confirm({ title: t('account.external.unlink_dialog.title'), message: t('account.external.unlink_confirm'), confirmLabel: t('account.external.unlink_dialog.confirm'), tone: 'danger' }))) return
   busy.value = true
   try {
     await $fetch('/api/auth/google/unlink', { method: 'POST' })

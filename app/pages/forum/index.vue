@@ -393,8 +393,9 @@ async function createThread() {
 .form { display: flex; flex-direction: column; gap: var(--space-4); }
 .form-group { display: flex; flex-direction: column; gap: var(--space-1); }
 .form-group label { font-size: var(--text-sm); font-weight: 500; color: var(--neutral-700); }
-.form-input, .form-select, .form-textarea { padding: var(--space-3); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); background: var(--neutral-0); font-family: inherit; }
-.form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--green-500); }
+.form-input, .form-select, .form-textarea { padding: var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--neutral-0); font-family: inherit; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline: var(--focus-ring);
+  outline-offset: 1px; border-color: var(--green-500); }
 .form-textarea { resize: vertical; }
 .auth-alert { padding: var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--red-50); color: var(--red-600); border: 1px solid rgba(220,38,38,0.2); }
 

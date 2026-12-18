@@ -137,7 +137,11 @@
       "unlink_confirm": "Unlink your Google account? You will no longer be able to sign in with Google.",
       "unlinked": "Google account unlinked.",
       "unlink_needs_password": "Set a password first: without it you could no longer sign in.",
-      "unavailable": "Google sign-in is not available on CAP ALI yet."
+      "unavailable": "Google sign-in is not available on CAP ALI yet.",
+      "unlink_dialog": {
+        "title": "Unlink the Google account",
+        "confirm": "Unlink"
+      }
     },
     "data": {
       "title": "My personal data",

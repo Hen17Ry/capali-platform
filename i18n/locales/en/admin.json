@@ -87,6 +87,20 @@
         "request_info": "Request for details sent.",
         "pause": "Mentor paused.",
         "unpause": "Mentor reactivated."
+      },
+      "dialog": {
+        "validate": {
+          "title": "Approve the application",
+          "confirm": "Approve"
+        },
+        "pause": {
+          "title": "Pause the mentor",
+          "confirm": "Pause"
+        },
+        "unpause": {
+          "title": "Reactivate the mentor",
+          "confirm": "Reactivate"
+        }
       }
     },
     "moderation": {
@@ -118,7 +132,25 @@
       "warn_title": "Warn the author",
       "warn_intro": "The content will be hidden and the author will receive this message by email (a default message is used if left empty).",
       "warn_message": "Message",
-      "warn_send": "Hide and send the warning"
+      "warn_send": "Hide and send the warning",
+      "dialog": {
+        "dismiss": {
+          "title": "Restore the content",
+          "confirm": "Restore"
+        },
+        "hide": {
+          "title": "Keep the content hidden",
+          "confirm": "Keep hidden"
+        },
+        "delete_post": {
+          "title": "Delete the content",
+          "confirm": "Delete permanently"
+        },
+        "suspend_user": {
+          "title": "Delete and suspend the author",
+          "confirm": "Delete and suspend"
+        }
+      }
     },
     "users": {
       "back": "Back to users",
@@ -157,7 +189,17 @@
       "delete_intro": "{name}'s account will be deleted and their personal data anonymised, as for a deletion requested by the member. This cannot be undone.",
       "delete_word": "DELETE",
       "delete_type": "Type {word} to confirm",
-      "delete_confirm": "Delete permanently"
+      "delete_confirm": "Delete permanently",
+      "dialog": {
+        "suspend": {
+          "title": "Suspend the account",
+          "confirm": "Suspend"
+        },
+        "unsuspend": {
+          "title": "Reactivate the account",
+          "confirm": "Reactivate"
+        }
+      }
     },
     "audit": {
       "title": "Audit log",
@@ -235,6 +277,34 @@
       "new_event": "New event",
       "review_mentors": "Review applications",
       "error": "Statistics cannot be loaded."
+    },
+    "editor": {
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "strike": "Strikethrough",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "h4": "Heading 4",
+      "bullet_list": "Bulleted list",
+      "ordered_list": "Numbered list",
+      "quote": "Quote",
+      "align_left": "Align left",
+      "align_center": "Centre",
+      "align_right": "Align right",
+      "link": "Add a link",
+      "image": "Insert an image",
+      "color": "Text colour",
+      "highlight": "Highlight",
+      "rule": "Horizontal line",
+      "undo": "Undo",
+      "redo": "Redo",
+      "link_title": "Add a link",
+      "link_label": "Link address",
+      "link_hint": "Starts with https:// (or mailto: for an email address).",
+      "link_apply": "Apply",
+      "link_invalid": "Address rejected: it must start with https://, http:// or mailto:.",
+      "upload_failed": "The image could not be uploaded."
     }
   }
 }

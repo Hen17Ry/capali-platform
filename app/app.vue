@@ -7,6 +7,8 @@
     </NuxtLayout>
     <UiDonationModal />
     <UiPwaInstallPrompt />
+    <UiConfirmHost />
+    <UiToastHost />
   </div>
 </template>
 

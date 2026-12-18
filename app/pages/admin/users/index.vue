@@ -122,7 +122,7 @@ function getAvatarColor(name: string) {
 .admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
 
 .admin-toolbar { display: flex; gap: var(--space-3); margin-bottom: var(--space-6); }
-.admin-search { display: flex; align-items: center; gap: var(--space-2); background: var(--neutral-0); border: 1px solid var(--neutral-200); border-radius: var(--radius-lg); padding: var(--space-2) var(--space-4); flex: 1; max-width: 400px; color: var(--neutral-500); }
+.admin-search { display: flex; align-items: center; gap: var(--space-2); background: var(--neutral-0); border: 1px solid var(--color-border-input); border-radius: var(--radius-lg); padding: var(--space-2) var(--space-4); flex: 1; max-width: 400px; color: var(--neutral-500); }
 .admin-search:focus-within { border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(27,107,58,0.1); }
 .admin-search__input { border: none; outline: none; background: none; font-size: var(--text-sm); color: var(--neutral-800); width: 100%; }
 

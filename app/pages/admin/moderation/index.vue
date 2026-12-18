@@ -85,6 +85,7 @@ interface Report {
 }
 
 const { t } = useI18n()
+const confirm = useConfirm()
 const format = useLocaleFormat()
 useSeoMeta({ title: () => t('admin.moderation.title') })
 
@@ -116,8 +117,14 @@ async function run(report: Report, action: ModerationAction, message?: string) {
   }
 }
 
-function moderate(report: Report, action: Exclude<ModerationAction, 'warn_user'>) {
-  if (!window.confirm(t(`admin.moderation.confirm.${action}`))) return
+async function moderate(report: Report, action: Exclude<ModerationAction, 'warn_user'>) {
+  const ok = await confirm({
+    title: t(`admin.moderation.dialog.${action}.title`),
+    message: t(`admin.moderation.confirm.${action}`),
+    confirmLabel: t(`admin.moderation.dialog.${action}.confirm`),
+    tone: action === 'dismiss' ? 'primary' : 'danger',
+  })
+  if (!ok) return
   void run(report, action)
 }
 
