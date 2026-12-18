@@ -65,6 +65,22 @@
         </NuxtLinkLocale>
       </div>
 
+      <section v-if="stageLevel" class="mt-12" aria-labelledby="stage-resources-title">
+        <div class="section-header">
+          <h2 id="stage-resources-title" class="section-title">{{ $t('account.home.stage_resources') }}</h2>
+          <NuxtLinkLocale :to="`/resources?level=${stageLevel}`" class="btn btn--outline btn--sm">{{ $t('account.home.stage_see_all') }}</NuxtLinkLocale>
+        </div>
+        <ul v-if="stageResources.length" class="stage-resources">
+          <li v-for="resource in stageResources" :key="resource.id">
+            <NuxtLinkLocale :to="`/resources/${resource.id}`" class="stage-resource">
+              <span class="stage-resource__theme">{{ themeLabel(resource.theme) }}</span>
+              <span class="stage-resource__title">{{ resource.title }}</span>
+            </NuxtLinkLocale>
+          </li>
+        </ul>
+        <p v-else class="stage-resources__empty">{{ $t('account.home.stage_empty') }}</p>
+      </section>
+
       <div class="mt-12">
         <div class="section-header">
           <h2 class="section-title">{{ $t('account.home.recommended') }}</h2>
@@ -105,6 +121,17 @@ const { data: myRequests } = await useFetch<{ data: Array<{ status: string, ment
 const activeRequest = computed(() => myRequests.value?.data.find(request => request.status === 'pending' || request.status === 'accepted'))
 const justVerified = computed(() => route.query.verification === 'success')
 
+// Accueil adapté à l'étape du parcours (scénarios 3.1 et 3.2) : ressources du niveau correspondant au statut.
+const { themeLabel } = useLabels()
+const STAGE_LEVELS: Record<string, string> = { predeparture: 'predeparture', newcomer: 'first_month', installed: 'installed' }
+const stageLevel = computed(() => STAGE_LEVELS[profile.value?.status ?? ''] ?? '')
+const { data: stageResponse } = await useFetch<{ data: Array<{ id: string, title: string, theme: string }> }>('/api/resources', {
+  key: 'stage-resources',
+  query: computed(() => ({ level: stageLevel.value, perPage: 3 })),
+  immediate: Boolean(stageLevel.value),
+})
+const stageResources = computed(() => stageResponse.value?.data ?? [])
+
 const quickLinks = [
   { key: 'forum', to: '/forum', class: 'forum-card', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' },
   { key: 'events', to: '/events', class: 'events-card', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
@@ -127,6 +154,13 @@ if (import.meta.client && profile.value) {
 </script>
 
 <style scoped>
+.stage-resources { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.stage-resource { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; padding: var(--space-4); background: var(--neutral-0); border: 1px solid var(--neutral-100); border-radius: var(--radius-lg); color: inherit; }
+.stage-resource:hover { border-color: var(--green-300); }
+.stage-resource__theme { font-size: var(--text-xs); font-weight: 600; color: var(--green-700); }
+.stage-resource__title { font-weight: 600; color: var(--neutral-900); }
+.stage-resources__empty { font-size: var(--text-sm); color: var(--neutral-600); }
+@media (max-width: 768px) { .stage-resources { grid-template-columns: 1fr; } }
 .banner { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); font-size: var(--text-sm); line-height: 1.5; border: 1px solid transparent; }
 .banner--warning { background: var(--gold-50); border-color: var(--gold-200, #f5e3b3); color: var(--neutral-800); }
 .banner--info { background: var(--neutral-50); border-color: var(--neutral-200); color: var(--neutral-800); }

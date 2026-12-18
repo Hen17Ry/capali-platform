@@ -203,6 +203,38 @@
         "forum.thread_close": "Discussion fermée",
         "forum.thread_reopen": "Discussion rouverte"
       }
+    },
+    "dashboard": {
+      "title": "Tableau de bord",
+      "subtitle": "Vue d'ensemble de la plateforme, calculée à partir des données enregistrées.",
+      "users": "Membres inscrits",
+      "new_this_month": "+{n} ce mois-ci",
+      "pending_mentors": "Candidatures mentor à examiner",
+      "active_mentorships": "Mentorats en cours",
+      "pending_requests": "{n} demande(s) en attente",
+      "mentorships_this_month": "{n} mise(s) en relation ce mois-ci",
+      "flagged": "Contenus signalés",
+      "see": "Voir",
+      "moderate": "Modérer",
+      "resources": "Ressources publiées",
+      "upcoming": "Événements à venir",
+      "closed": "Mentorats clôturés",
+      "payments_review": "Paiements à vérifier",
+      "signups_title": "Inscriptions sur 12 mois",
+      "signups_summary": "{total} inscriptions sur les 12 derniers mois",
+      "signups_month": "{month} : {n}",
+      "top_resources": "Ressources les plus consultées",
+      "views": "{n} vue | {n} vue | {n} vues",
+      "no_views": "Aucune consultation enregistrée pour le moment.",
+      "next_events": "Prochains événements",
+      "attendees": "{n} inscrit(s)",
+      "attendees_max": "{n} / {max} inscrit(s)",
+      "no_events": "Aucun événement à venir.",
+      "quick_actions": "Actions rapides",
+      "new_resource": "Nouvelle ressource",
+      "new_event": "Nouvel événement",
+      "review_mentors": "Examiner les candidatures",
+      "error": "Les statistiques ne peuvent pas être chargées."
     }
   }
 }

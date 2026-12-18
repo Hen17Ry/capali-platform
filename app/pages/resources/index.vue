@@ -116,9 +116,10 @@ const filterGroups = computed(() => [
   { key: 'country' as const, title: t('content.resources.filter_country'), values: RESOURCE_COUNTRIES, label: resourceCountryLabel },
 ])
 
-// Filtre initial depuis l'adresse (?theme=logement, lien depuis l'accueil ou le forum).
+// Filtres initiaux depuis l'adresse (?theme=logement, ?level=first_month : liens depuis l'accueil ou l'espace membre).
 const initialTheme = typeof route.query.theme === 'string' && (RESOURCE_THEMES as readonly string[]).includes(route.query.theme) ? route.query.theme : ''
-const filters = reactive<Record<FilterKey, string>>({ theme: initialTheme, type: '', level: '', country: '' })
+const initialLevel = typeof route.query.level === 'string' && (RESOURCE_LEVELS as readonly string[]).includes(route.query.level) ? route.query.level : ''
+const filters = reactive<Record<FilterKey, string>>({ theme: initialTheme, type: '', level: initialLevel, country: '' })
 const searchInput = ref('')
 const search = ref('')
 const currentPage = ref(1)

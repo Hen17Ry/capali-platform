@@ -193,7 +193,10 @@
       "recommended": "Mentors recommended for you",
       "see_all_mentors": "See all mentors",
       "active_request": "Your current request",
-      "active_request_text": "{name} · {status}"
+      "active_request_text": "{name} · {status}",
+      "stage_resources": "Resources for your stage",
+      "stage_see_all": "All resources for this stage",
+      "stage_empty": "No resources have been published for your stage yet. Browse all resources in the meantime."
     }
   }
 }

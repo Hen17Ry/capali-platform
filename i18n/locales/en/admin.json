@@ -203,6 +203,38 @@
         "forum.thread_close": "Discussion closed",
         "forum.thread_reopen": "Discussion reopened"
       }
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "subtitle": "Platform overview, computed from stored data.",
+      "users": "Registered members",
+      "new_this_month": "+{n} this month",
+      "pending_mentors": "Mentor applications to review",
+      "active_mentorships": "Ongoing mentorships",
+      "pending_requests": "{n} pending request(s)",
+      "mentorships_this_month": "{n} new match(es) this month",
+      "flagged": "Reported content",
+      "see": "View",
+      "moderate": "Moderate",
+      "resources": "Published resources",
+      "upcoming": "Upcoming events",
+      "closed": "Closed mentorships",
+      "payments_review": "Payments to review",
+      "signups_title": "Sign-ups over 12 months",
+      "signups_summary": "{total} sign-ups over the last 12 months",
+      "signups_month": "{month}: {n}",
+      "top_resources": "Most viewed resources",
+      "views": "{n} view | {n} view | {n} views",
+      "no_views": "No views recorded yet.",
+      "next_events": "Next events",
+      "attendees": "{n} registered",
+      "attendees_max": "{n} / {max} registered",
+      "no_events": "No upcoming events.",
+      "quick_actions": "Quick actions",
+      "new_resource": "New resource",
+      "new_event": "New event",
+      "review_mentors": "Review applications",
+      "error": "Statistics cannot be loaded."
     }
   }
 }

@@ -193,7 +193,10 @@
       "recommended": "Mentors recommandés pour vous",
       "see_all_mentors": "Voir tous les mentors",
       "active_request": "Votre demande en cours",
-      "active_request_text": "{name} · {status}"
+      "active_request_text": "{name} · {status}",
+      "stage_resources": "Ressources pour votre étape",
+      "stage_see_all": "Toutes les ressources de cette étape",
+      "stage_empty": "Aucune ressource n'est encore publiée pour votre étape. Parcourez toutes les ressources en attendant."
     }
   }
 }
