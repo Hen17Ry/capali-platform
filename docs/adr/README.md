@@ -12,6 +12,7 @@ Ce dossier contient les **Architecture Decision Records** du projet CAP ALI. Un 
 | 0004 | JWT + OAuth Google pour l'authentification   | Remplacé par 0006 | 2026-05-05 |
 | 0005 | API REST plutôt que GraphQL                  | Accepté  | 2026-05-05 |
 | 0006 | Sessions serveur Redis pour l'authentification | Accepté | 2026-12-17 |
+| 0007 | Rapprochement des paiements et file d'envoi des emails dans PostgreSQL | Accepté | 2026-12-18 |
 
 ## Modèle pour un nouvel ADR
 

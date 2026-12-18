@@ -152,7 +152,7 @@ Gravité : impact × facilité d'exploitation. Tous sont prouvés par un test qu
 - **Correction** (`28a63c5`) : le prix est enregistré sur l'inscription (`event_attendees.amount_due_eur`, migration
   `0019` générée par drizzle-kit) et sert à la vérification ; les anciennes inscriptions gardent le prix courant.
 
-### CA-11 · Paiement Mobile Money sans rapprochement côté serveur — P1, **ouvert**
+### CA-11 · Paiement Mobile Money sans rapprochement côté serveur — P1, corrigé en mission 3 (`eef6f78`)
 
 - **Constat** (lu dans le code, non exploité) : la validation Kkiapay dépend du navigateur, qui appelle
   `/verify-kkiapay` après le widget. Si la page est fermée ou le réseau coupé après le paiement, la transaction est
@@ -162,6 +162,9 @@ Gravité : impact × facilité d'exploitation. Tous sont prouvés par un test qu
 - **Recommandation** : webhook Kkiapay signé, ou tâche de rapprochement des inscriptions `pending` ; vérifier le
   champ `data` de la transaction. À défaut pour le lancement : procédure manuelle dans le runbook (comparer le tableau
   de bord Kkiapay et les inscriptions en attente). **Décision demandée.**
+- **Suite (mission 3)** : webhook Kkiapay authentifié, référence unique par tentative transmise comme `partnerId`
+  (remplace le champ `data`), vérification par le serveur, rapprochement planifié, journal financier ; voir
+  [PAYMENT_RECONCILIATION.md](PAYMENT_RECONCILIATION.md).
 
 ### CA-12 · Vulnérabilités du npm embarqué dans l'image — Moyenne, corrigé
 
@@ -233,3 +236,36 @@ Corrigé quand le problème était avéré (constats CA). Relevé sans correctio
 - Caddy en conditions réelles (certificat, en-têtes `X-Forwarded-For` derrière un éventuel CDN) : configuration lue.
 - Restauration complète d'une sauvegarde (procédure relue dans `DEPLOYMENT.md`, non rejouée dans cette mission).
 - État des environnements existants (`capali.org`) : aucun accès, aucun essai.
+
+## 10. Suites données (mission 3, 18 décembre 2026)
+
+La mission 3 a traité les points ouverts de ce contre-audit sans changer l'architecture. Statuts à jour :
+[RELEASE_BLOCKERS.md](RELEASE_BLOCKERS.md).
+
+| Point | Suite | Commit |
+|---|---|---|
+| Mot de passe administrateur publié (P0-OPS) | Retiré des documents ; refusé par tous les outils ; outil `admin-security` (audit, contrôle, rotation, révocation) ; aucun compte par défaut ni de démonstration en production. Anciens environnements : à vérifier par vous ([ADMIN_SECURITY.md](ADMIN_SECURITY.md)) | `11ee870`, `930636c` |
+| CA-11 Kkiapay (P1-2), remboursements Stripe (P3-9) | Rapprochement côté serveur, webhook, suivi admin ; remboursements constatés, jamais émis | `eef6f78` |
+| Journaux (P3-4, P3-5) | Secrets et jetons masqués, jetons des liens dans le fragment, Caddy 89 jours, `x-powered-by` retiré | `ef64ffc` |
+| Force brute répartie (P2-7) | Limites par compte partagées entre instances, IPv6 /64 | `d977771` |
+| Inscriptions invité (P3-8) | Reprise par lien à usage unique envoyé au titulaire | `d69cf7f` |
+| `css-what` (P3-3), `semver` 6 | 8.1.0 et 6.3.2 ; `tar` 8 incompatible (décision) | `725694d` |
+| Analyse HTML (trouvé en route) | Déni de service par page très imbriquée : refus au-delà de 512 niveaux | `f9056f0` |
+| Actions GitHub (P3-13) | `checkout@v7`, `setup-node@v7` | `8f38ab7` |
+| Fichiers (P3-10) | Règles d'envoi, avatars, outil de nettoyage prudent | `703b3ff` |
+| Emails (P3-11) | File durable avec nouveaux essais et idempotence | `9a0f562` |
+| `SameSite` (P2-10) | Écart documenté dans l'ADR-0006, protections testées | `d5b1653` |
+| Images tierces | SeaweedFS 4.58, Alpine 3.25 | `7c600a8` |
+| Mots de passe (P3-6) | 12 caractères, 72 octets, mots de passe compromis refusés | `930636c` |
+
+### Validation finale de la mission 3
+
+| Contrôle | Résultat |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | OK (le typecheck des tests a révélé une erreur de type dans `session-cookies.test.ts`, corrigée `0a7c894`) |
+| Tests unitaires | 238 / 238 |
+| Tests d'API (build de production, services réels, simulateurs de paiement et d'email) | 215 / 215, dont 27 de rapprochement des paiements |
+| `npm audit` | 1 haute (`tar`, build seulement), 17 modérées, 1 basse ; aucune critique |
+| Trivy, image `capali-app` | Aucune vulnérabilité ; 1 faux positif de secret (`sk_test_placeholder`, valeur refusée en production) |
+| Gitleaks (125 commits, dossier) | Faux positifs uniquement ; mot de passe publié : aucun ajout dans la mission |
+| Pile de production locale (projet isolé, secrets aléatoires, image `capali-app:mission3`) | 9 services sains ; 22 migrations (0000 à 0021) ; santé `ok` via Caddy ; HTTP → HTTPS (308) ; pas d'en-tête `Server` ni `x-powered-by` ; `/api/%61dmin/stats` → 401 ; webhook Kkiapay sans secret → 503 ; premier administrateur (mot de passe aléatoire), `admin-security audit` ; connexion, envoi d'un avatar ; `storage-gc scan` ; trois sauvegardes `--now` ; après arrêt et redémarrage : session, avatar et fichier conservés ; journaux Caddy sans `token`, `code` ni cookie ; tâche de rapprochement exécutée (tentative abandonnée expirée) |

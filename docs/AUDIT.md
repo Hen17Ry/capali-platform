@@ -11,6 +11,12 @@
 > **Contre-audit (décembre 2026)** : chaque correction a été retestée de façon indépendante. SEC-02 était inefficace
 > (back-office accessible sans compte par un chemin encodé), SEC-07, SEC-14 et SEC-16 partielles ; toutes sont
 > désormais corrigées. Résultats, nouveaux constats et points bloquants : [`qa/`](./qa/README.md).
+>
+> **Mission 3 (18 décembre 2026)** : risques résiduels traités : rapprochement des paiements Kkiapay côté serveur
+> (webhook, tâche planifiée) et remboursements Stripe ([`qa/PAYMENT_RECONCILIATION.md`](./qa/PAYMENT_RECONCILIATION.md)),
+> retrait du mot de passe administrateur publié ([`qa/ADMIN_SECURITY.md`](./qa/ADMIN_SECURITY.md)), limite de
+> connexion par compte, mots de passe compromis refusés, journaux sans secret et rétention de 90 jours, inscriptions
+> invité, fichiers, file d'envoi des emails, dépendances et images. État à jour : [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md).
 
 ## 0. Résumé exécutif
 

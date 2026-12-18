@@ -1,14 +1,32 @@
 # Tests et couverture
 
-État au contre-audit (décembre 2026).
+État au 18 décembre 2026 (mission 3 ; contre-audit le 17).
 
 ## 1. Chiffres
 
-| Suite | Avant le contre-audit | Après | Commande |
-|---|---|---|---|
-| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, **201 tests** | `npm test` |
-| Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, **136 tests** | `npm run test:api` |
-| Routes d'API appelées par un test d'API | 69 / 83 (mesuré pendant le contre-audit, avant `regression.test.ts`) | **83 / 83**, chacune avec au moins un test fonctionnel | — |
+| Suite | Avant le contre-audit | Après le contre-audit | Après la mission 3 | Commande |
+|---|---|---|---|---|
+| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, **238 tests** | `npm test` |
+| Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, 136 tests | 18 fichiers, **215 tests** | `npm run test:api` |
+| Routes d'API appelées par un test d'API | 69 / 83 | 83 / 83 | toutes les routes ajoutées par la mission 3 (webhook Kkiapay, reprise d'inscription, paiements et emails de l'administration) sont appelées | — |
+
+Durée de la suite d'API complète : 236 s (machine de développement).
+
+Tests ajoutés par la mission 3 (chacun échouait, ou n'existait pas, avant la correction correspondante) :
+
+| Fichier | Contenu |
+|---|---|
+| `tests/api/payment-reconciliation.test.ts` (27) | Les 15 scénarios Kkiapay de la mission (navigateur fermé, webhook en double ou invalide, montant faux, transaction d'un tiers ou réutilisée, Kkiapay indisponible, redémarrage, concurrence…), limite documentée, remboursements Stripe (total, partiel, échec, désordre, doublons), administration |
+| `tests/api/admin-security.test.ts` (11) | Contrôle et rotation du mot de passe administrateur, révocation des sessions et WebSocket, comptes de démonstration, règles de mot de passe, mots de passe compromis, comptes existants inchangés |
+| `tests/api/auth-throttle.test.ts` (8) | Force brute répartie sur 11 IP et 2 instances, appareil connu, regroupement IPv6 /64, absence d'énumération |
+| `tests/api/event-registration.test.ts` (10) | Inscription invité non écrasable, lien de reprise à usage unique, concurrence |
+| `tests/api/storage.test.ts` (9) | Envois d'images (messagerie, quota, avatars), outil de nettoyage (simulation, corbeille, arrêt si une base manque) |
+| `tests/api/email-outbox.test.ts` (7) | Erreurs temporaires et définitives de Resend (simulateur), plafond, reprise sans double envoi, rappels 48 h, confirmation de paiement |
+| `tests/api/log-confidentiality.test.ts` (3) | Aucun jeton, mot de passe, cookie ni adresse complète dans les journaux ; jeton dans le fragment ; pas de `x-powered-by` |
+| `tests/api/session-cookies.test.ts` (4) | Protections sur lesquelles repose `SameSite=Lax` (ADR-0006) : rotation, fixation, écritures intersites, révocation |
+| `tests/unit/password-policy.test.ts`, `logger.test.ts`, `page-metadata.test.ts`, `email-outbox.test.ts` | Règles de mot de passe, masquage des journaux, refus des pages trop imbriquées en temps linéaire, délais de la file d'envoi |
+
+Tests ajoutés par le contre-audit :
 
 Tests ajoutés par le contre-audit :
 
@@ -39,19 +57,20 @@ tests d'API (couverture par route ci-dessus). Mesurer la couverture du serveur p
 
 | Critère | Constat |
 |---|---|
-| Réalisme | Les tests d'API visent le **build de production** et de vrais services (pas de base simulée). Seuls Stripe et Kkiapay sont remplacés par un faux service local, ce qui est voulu (aucune transaction réelle) |
+| Réalisme | Les tests d'API visent le **build de production** et de vrais services (pas de base simulée). Seuls Stripe, Kkiapay, Resend et Have I Been Pwned sont remplacés par un faux service local, ce qui est voulu (aucune transaction ni aucun email réels) ; ces simulateurs reproduisent les comportements documentés (statuts Kkiapay, idempotence et codes d'erreur de Resend) |
 | Indépendance | Chaque test crée ses propres comptes (adresses uniques) et sa propre adresse IP (`X-Forwarded-For` aléatoire avec `NUXT_TRUST_PROXY_HOPS=1`) : pas d'ordre imposé, pas de collision de limites de débit |
 | Cas négatifs | Ajoutés pour toutes les failles corrigées : refus, absence d'effet de bord (titre inchangé, statut `pending` conservé, fichier toujours présent…) |
 | Tests qui ne prouvaient rien | Aucun trouvé. Un test du contre-audit qui reproduisait le décodage du chemin « à la main » a été remplacé par un essai sur une vraie application h3 avant d'être commité |
 | Intermittence | Test bcrypt (coût 12) au-delà de 5 s sous charge → délai explicite de 30 s. Tests WebSocket : délais de 1,5 à 5 s, attente d'un événement réel (pas de `sleep` fixe) |
 | Reproductibilité | `docker compose -f docker-compose.test.yml up -d --wait`, puis `npm run build && npm run test:api` ; la CI exécute la même chose |
-| Limites connues | CSP vérifiée hors suite (le serveur de test tourne sans `NODE_ENV=production`) ; comportement réel de Stripe et Kkiapay non testé ; pas de test de bout en bout dans un navigateur |
+| Concurrence | Webhook, navigateur, rapprochement et vérification manuelle lancés en même temps ; deux instances du serveur pour la limite de connexion et la file d'envoi |
+| Limites connues | CSP vérifiée hors suite (le serveur de test tourne sans `NODE_ENV=production`) ; comportement réel de Stripe, Kkiapay et Resend non testé (comptes non disponibles) ; pas de test de bout en bout dans un navigateur |
 
 ## 4. Parcours sans test automatisé
 
 | Parcours | Raison | Vérification faite |
 |---|---|---|
 | Interface (pages Vue) | Pas de tests de navigateur dans le projet | Pages rendues par le build de production (`/`, 404, en-têtes) |
-| Rappels 48 h (`server/plugins/cron.ts`) | Tâche planifiée, désactivée en test | Lecture du code (verrou, marqueur) |
-| Envoi réel des emails | Resend non configuré en test | Gabarits et lots testés en unitaire (`unit/email`) |
-| Sauvegardes et restauration | Hors suite | Procédure relue (`DEPLOYMENT.md`, `deploy/backup.sh`) |
+| Planification des tâches (`server/plugins/cron.ts`) | Désactivée en test ; les tâches elles-mêmes sont testées (rappels, file, rapprochement) | Pile de production locale : rapprochement exécuté par la tâche planifiée (tentative expirée au bout de 2 min) |
+| Envoi réel des emails | Pas de compte Resend en test | Simulateur de l'API Resend (`email-outbox`), gabarits en unitaire |
+| Sauvegardes et restauration | Hors suite | Mission 3 : les trois sauvegardes (`--now`) écrites sur la pile de production locale ; restauration complète rejouée lors de la phase 5 (`PRODUCTION_READINESS.md`), pas depuis |

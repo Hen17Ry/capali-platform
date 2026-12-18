@@ -39,9 +39,18 @@ minute 15). `NUXT_DISABLE_CRON=true` les coupe sur une instance.
 | Sauvegardes | `docker compose logs --since 26h backup-postgres backup-mongo backup-files` | pas de ligne « sauvegarde écrite » |
 | Disque | `df -h` (alerte de l'hébergeur si possible) | > 80 % |
 | Erreurs | `docker compose logs --since 1h app \| grep '"level":"error"'` | erreurs répétées |
+| Paiements | Administration → Paiements (compteurs « en attente » et « à examiner ») | tentative « à examiner », ou en attente depuis plus d'une heure |
+| Emails | Administration → Emails (en attente, en échec, plus ancien en attente) | échecs, ou file bloquée depuis plus de 15 min |
 
 Les journaux de l'application sont en JSON sur la sortie standard, avec rotation Docker (10 Mo × 5 par service).
-Ils ne contiennent ni mot de passe ni jeton ; les adresses IP n'y restent que le temps de la rotation.
+Ils ne contiennent ni mot de passe, ni jeton, ni cookie, ni secret, et les adresses email y sont masquées
+(`a***@domaine`). Les journaux d'accès de Caddy (adresses IP, URL sans `token` ni `code`, cookies masqués) sont dans
+le volume `caddy_logs` : un fichier par jour, supprimé après 89 jours.
+
+```bash
+docker compose exec caddy ls -l /var/log/caddy
+docker compose exec caddy tail -n 20 /var/log/caddy/access.log
+```
 
 ---
 
@@ -119,20 +128,38 @@ Le reste du site fonctionne pendant ce temps.
 
 ### Les emails ne partent pas
 
+**Administration → Emails** : rappels d'événement, billets, reçus de dons, expirations de mentorat et alertes
+passent par une file d'envoi. Un email n'y est « envoyé » qu'après l'accusé de réception de Resend ; une erreur
+temporaire (réseau, limite de débit, panne de Resend) est retentée seule (1, 2, 4… minutes, 8 essais), une erreur
+définitive (domaine non vérifié, clé refusée, adresse invalide) apparaît en échec avec sa cause.
+
 ```bash
-docker compose logs --since 1h app | grep -i email
+docker compose logs --since 1h app | grep -E 'email\.(outbox|send_failed)'
 ```
 
 Vérifiez dans Resend que le domaine est toujours « Verified » et que la clé n'a pas été révoquée. Une clé
-remplacée se met dans `.env`, puis `docker compose up -d`.
+remplacée se met dans `.env`, puis `docker compose up -d` ; ensuite « Renvoyer » sur chaque email en échec, ou
+« Traiter la file maintenant ». Une clé d'idempotence accompagne chaque essai : un email déjà accepté par Resend
+n'est pas envoyé deux fois. Les emails avec un lien personnel (confirmation d'adresse, mot de passe oublié) ne
+passent pas par la file : le membre en redemande un.
 
 ### Un paiement n'est pas confirmé
 
+Commencez par **Administration → Paiements** : chaque tentative (référence `PAY-…`) y figure avec son état et son
+historique (webhook reçu, vérifications, transitions). Le rapprochement automatique tourne toutes les 2 minutes ;
+« Vérifier » interroge le prestataire tout de suite (il ne permet pas de déclarer un paiement réussi).
+
+- **En attente** : le prestataire n'a pas encore conclu, ou il était injoignable ; la revérification est planifiée.
+- **À examiner** : montant ou devise inattendus, double paiement : décision humaine (remboursement depuis le
+  tableau de bord du prestataire).
+- **Expiré** sans transaction : paiement abandonné, ou cas Kkiapay non récupérable automatiquement
+  ([qa/PAYMENT_RECONCILIATION.md](./qa/PAYMENT_RECONCILIATION.md) §8) : retrouvez la transaction dans le tableau de
+  bord Kkiapay (date, champ partenaire `PAY-…`) et faites-la vérifier.
 - **Stripe** : tableau de bord → Developers → Webhooks → l'endpoint `/api/webhooks/stripe`. Un échec `400` indique
-  le plus souvent un `NUXT_STRIPE_WEBHOOK_SECRET` qui ne correspond pas à cet endpoint. Une fois corrigé, Stripe
-  renvoie les événements en échec (ou « Resend » manuellement).
-- **Kkiapay** : `docker compose logs app | grep -i kkiapay` ; la confirmation se fait en interrogeant l'API Kkiapay
-  depuis le serveur, il faut donc que les trois clés soient celles du bon environnement (production ou bac à sable).
+  le plus souvent un `NUXT_STRIPE_WEBHOOK_SECRET` qui ne correspond pas à cet endpoint.
+- **Kkiapay** : `docker compose logs app | grep -E 'kkiapay|payment\.'` ; un `401` sur `/api/webhooks/kkiapay`
+  signale un `NUXT_KKIAPAY_WEBHOOK_SECRET` différent de celui du tableau de bord Kkiapay. Les trois clés doivent
+  être celles du bon environnement (production ou bac à sable).
 
 ### Le certificat HTTPS ne se renouvelle pas
 
@@ -155,7 +182,12 @@ après avoir copié les sauvegardes hors du serveur.
 
 ### Un membre est bloqué par la limite de tentatives
 
-Les limites expirent seules (de quelques minutes à une heure). Elles sont comptées par adresse IP
+Connexion : au-delà de 10 échecs en une heure sur un même compte, depuis n'importe quelles adresses, le compte
+n'accepte plus de mot de passe que depuis un appareil où il s'est déjà connecté (cookie `capali_device`), pendant
+30 s puis un délai qui double (15 min au plus). Le message ne dit pas si le compte existe. Une réinitialisation du
+mot de passe lève ce blocage ; sinon il expire seul (clés `login:*`, sans adresse email en clair).
+
+Les autres limites expirent seules (de quelques minutes à une heure). Elles sont comptées par adresse IP
 (`ratelimit:<action>:ip:<ip>`, dont la connexion) et, pour certaines actions, par compte
 (`ratelimit:<action>:key:<email ou identifiant>` : mot de passe oublié, messages, export…). Pour lever immédiatement
 celles d'une adresse IP (motif `ratelimit:*:key:<email ou identifiant>` pour un compte) :
@@ -165,6 +197,23 @@ docker compose exec redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli --sca
 ```
 
 ---
+
+### Stockage : fichiers que plus rien n'utilise
+
+Les fichiers déposés puis jamais utilisés (avatar abandonné, image de message non envoyée…) restent dans le
+stockage. Nettoyage prudent, à faire par exemple une fois par trimestre :
+
+```bash
+docker compose exec app node ops/storage-gc.mjs scan --list           # simulation : rien n'est modifié
+docker compose exec app node ops/storage-gc.mjs quarantine --expect 12  # le nombre annoncé par la simulation
+docker compose exec app node ops/storage-gc.mjs restore --day 2027-01-15  # en cas d'erreur
+docker compose exec app node ops/storage-gc.mjs purge-trash --older-than-days 90 --expect 12
+```
+
+Un fichier est gardé s'il est cité n'importe où dans PostgreSQL ou MongoDB, s'il a moins de 30 jours, ou si une
+base est injoignable. « quarantine » déplace les fichiers dans `trash/<date>/` (restaurables) ; seul
+« purge-trash » supprime, et seulement des corbeilles d'au moins 30 jours. Faites une sauvegarde des fichiers
+juste avant.
 
 ## Changer un secret
 

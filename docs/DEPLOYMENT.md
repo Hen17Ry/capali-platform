@@ -233,12 +233,16 @@ dans `docker compose logs app | grep email`.
 2. **Developers → Webhooks → Add endpoint** :
    - URL : `https://capali.example.org/api/webhooks/stripe`
    - événements : `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-     `checkout.session.expired`, `checkout.session.async_payment_failed`
+     `checkout.session.expired`, `checkout.session.async_payment_failed`, et pour les remboursements
+     `charge.refunded`, `charge.refund.updated`, `refund.created`, `refund.updated`, `refund.failed`
 3. Copiez le **Signing secret** (`whsec_…`) dans `NUXT_STRIPE_WEBHOOK_SECRET` (obligatoire quand Stripe est activé :
    sans lui l'application refuse de démarrer).
 4. `docker compose up -d`, puis depuis Stripe **Send test webhook** : la réponse doit être `200`.
 
-Un don ou un billet n'est confirmé qu'à réception de ce webhook signé.
+Un don ou un billet n'est confirmé qu'après vérification de la session auprès de Stripe (webhook signé, ou
+rapprochement automatique toutes les 2 minutes si un webhook se perd). Les remboursements s'émettent depuis le
+tableau de bord Stripe : l'application les constate (don remboursé, billet annulé et place libérée si le
+remboursement est total). Détails : [qa/PAYMENT_RECONCILIATION.md](./qa/PAYMENT_RECONCILIATION.md).
 
 En production, l'application refuse de démarrer avec une clé de test (`sk_test_…`) ou le bac à sable Kkiapay :
 une carte de test validerait un vrai billet. Pour une préproduction qui doit utiliser les modes test, ajoutez
@@ -250,10 +254,16 @@ une carte de test validerait un vrai billet. Pour une préproduction qui doit ut
 2. Renseignez `NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY`, `NUXT_KKIAPAY_SECRET_KEY`, `NUXT_KKIAPAY_PRIVATE_KEY` (les trois ou
    aucune) et laissez `NUXT_PUBLIC_KKIAPAY_SANDBOX=false`.
 3. Si Kkiapay demande le domaine autorisé du widget, indiquez `capali.example.org`.
-4. `docker compose up -d`.
+4. **Webhook (obligatoire)** : tableau de bord Kkiapay → **Webhook** : URL
+   `https://capali.example.org/api/webhooks/kkiapay`, et un secret long et aléatoire
+   (`openssl rand -hex 32`), copié aussi dans `NUXT_KKIAPAY_WEBHOOK_SECRET`. Sans ce secret, l'application refuse de
+   démarrer quand les clés Kkiapay sont renseignées.
+5. `docker compose up -d`.
 
-Aucun webhook n'est nécessaire : après le paiement dans le widget, le serveur vérifie la transaction (statut et
-montant) directement auprès de l'API Kkiapay, et chaque transaction ne peut servir qu'une fois.
+Le webhook ne fait que signaler une transaction : le serveur la vérifie toujours (statut, montant, référence
+`PAY-…`) auprès de l'API Kkiapay, et chaque transaction ne sert qu'une fois. Ainsi un paiement est confirmé même si
+le membre ferme la page juste après avoir payé. Kkiapay ne permet pas de rechercher une transaction : le seul cas
+qui demande une intervention est décrit dans [qa/PAYMENT_RECONCILIATION.md](./qa/PAYMENT_RECONCILIATION.md) §8.
 
 ---
 
@@ -326,17 +336,26 @@ Sur un **nouveau serveur** : étapes 1 à 4 avec le `.env` sauvegardé, copie du
 cd /opt/capali
 docker compose run --rm backup-postgres --now     # point de retour
 docker compose run --rm backup-mongo --now
+docker compose run --rm backup-files --now
 
 git fetch --tags
 git checkout v1.1.0                                # ou : git pull (branche main)
 sed -i "s/^APP_VERSION=.*/APP_VERSION=$(git rev-parse --short HEAD)/" .env
 
 docker compose build
+docker compose pull caddy postgres redis mongodb s3   # correctifs des images officielles
 docker compose up -d                               # migrations appliquées automatiquement par « migrate »
 docker compose ps
 curl -s https://capali.example.org/api/health
 docker compose logs --since 5m app | grep -i error
 ```
+
+**Mise à jour vers la version issue de la PR #89 (mission 3)** : avant `docker compose up -d`, si Kkiapay est
+activé, ajoutez `NUXT_KKIAPAY_WEBHOOK_SECRET` et configurez le webhook (§9) : sans lui l'application refuse de
+démarrer. Ajoutez les évènements de remboursement à l'endpoint Stripe (§9). Les migrations 0020 (paiements) et 0021
+(file d'envoi des emails) s'appliquent seules ; le stockage passe de SeaweedFS 4.55 à 4.58 (même version majeure,
+d'où la sauvegarde des fichiers juste avant). Si la base vient d'une installation antérieure, contrôlez les comptes
+administrateurs (§7).
 
 L'interruption se limite au redémarrage du conteneur (quelques secondes). Les images des versions précédentes
 restent sur le serveur ; faites le ménage de temps en temps avec `docker image prune`, en gardant la précédente.
@@ -374,8 +393,19 @@ Surveillance : configurez un service de disponibilité externe (UptimeRobot, Bet
 `https://capali.example.org/api/health`. La sonde renvoie 503 si PostgreSQL ou Redis ne répondent plus, et
 `"status": "degraded"` si seul MongoDB (forum, messagerie) est indisponible.
 
-Les journaux Docker sont limités à 50 Mo par service (rotation automatique). Opérations détaillées et incidents :
-[runbook.md](./runbook.md).
+Les journaux Docker sont limités à 50 Mo par service (rotation automatique ; ils ne contiennent ni jeton, ni mot de
+passe, ni cookie, et les adresses email y sont masquées). Les journaux d'accès de Caddy sont écrits dans le volume
+`caddy_logs` : un fichier par jour, supprimé au bout de 89 jours (cahier des charges : 90 jours au plus), sans
+jeton dans les URL ni cookie.
+
+| Outil d'exploitation (dans le conteneur `app`) | Usage |
+|---|---|
+| `node ops/admin-security.mjs audit` | Comptes administrateurs, comptes de démonstration ([qa/ADMIN_SECURITY.md](./qa/ADMIN_SECURITY.md)) |
+| `node ops/storage-gc.mjs scan` | Fichiers déposés que plus rien ne référence (simulation ; mise à la corbeille réversible avec `quarantine --expect <n>`) |
+| Administration → Paiements | Suivi et vérification des paiements, rapprochement manuel |
+| Administration → Emails | File d'envoi : échecs, nouveaux essais, renvoi |
+
+Opérations détaillées et incidents : [runbook.md](./runbook.md).
 
 ---
 

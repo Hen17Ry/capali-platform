@@ -6,8 +6,9 @@ Constat initial détaillé : [`AUDIT.md`](./AUDIT.md). Chaque phase se termine p
 
 Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
-> Le contre-audit de décembre 2026 a revérifié ces cases une par une : voir [`qa/README.md`](./qa/README.md) et
-> [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md) pour ce qui reste à faire avant la mise en production.
+> Le contre-audit de décembre 2026 a revérifié ces cases une par une ; la mission 3 a traité les risques résiduels :
+> voir [`qa/README.md`](./qa/README.md) et [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md) pour ce qui reste à
+> faire avant la mise en production.
 
 ## Phase 0 — Base
 
@@ -83,6 +84,15 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
 ## Journal
 
+- 2026-12-18 — Mission 3 (risques résiduels). Rapprochement Kkiapay côté serveur (webhook authentifié, référence
+  `PAY-…` par tentative, vérification serveur, tâche toutes les 2 minutes, journal financier, page Paiements de
+  l'administration) et remboursements Stripe constatés ; mot de passe administrateur publié retiré et refusé, outil
+  `ops/admin-security.mjs` ; limite de connexion par compte ; mots de passe de 12 caractères, compromis refusés ;
+  journaux sans secret, Caddy 89 jours ; inscription invité protégée par lien de reprise ; règles d'envoi d'images
+  et outil `ops/storage-gc.mjs` ; file d'envoi des emails (page Emails) ; `css-what` 8.1, garde contre les pages trop
+  imbriquées ; actions GitHub v7 ; SeaweedFS 4.58 et Alpine 3.25. Migrations 0020 et 0021. ADR-0006 complété
+  (`SameSite=Lax`), ADR-0007. Vérifications : lint ✅, typecheck ✅, build ✅, 238 tests unitaires, 215 tests
+  d'API, image sans vulnérabilité, pile de production locale (santé, persistance, sauvegardes, tâche planifiée).
 - 2026-12-17 — Phase 5 terminée. Pile de production essayée de bout en bout sur une copie propre du dépôt
   (domaine `localhost`, certificat local de Caddy) : migrations au démarrage (rejouables, sous verrou), création du
   bucket, premier administrateur, connexion, dépôt et relecture d'un fichier, WebSocket via Caddy, compression zstd,
