@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm'
 import { db } from '../db'
 import { mentorProfiles, mentorshipRequests, users } from '../db/schema'
 import type { AuthUser } from './auth'
-import { emailService } from './email'
+import { enqueueEmail, kickEmailOutbox } from './emailOutbox'
 import { httpError } from './http'
 import { logger } from './logger'
 
@@ -70,7 +70,7 @@ export async function expireStaleMentorshipRequests(now = new Date()): Promise<n
   const expired = await db.update(mentorshipRequests)
     .set({ status: 'cancelled', mentorNote: 'Demande expirée sans réponse.', updatedAt: now })
     .where(and(eq(mentorshipRequests.status, 'pending'), lt(mentorshipRequests.expiresAt, now)))
-    .returning({ menteeId: mentorshipRequests.menteeId, mentorId: mentorshipRequests.mentorId })
+    .returning({ id: mentorshipRequests.id, menteeId: mentorshipRequests.menteeId, mentorId: mentorshipRequests.mentorId })
   if (expired.length === 0) return 0
 
   const people = await db.select({ id: users.id, name: users.name, email: users.email, deletedAt: users.deletedAt })
@@ -78,11 +78,18 @@ export async function expireStaleMentorshipRequests(now = new Date()): Promise<n
     .where(inArray(users.id, [...new Set(expired.flatMap(row => [row.menteeId, row.mentorId]))]))
   const byId = new Map(people.map(person => [person.id, person]))
 
-  await Promise.all(expired.map(({ menteeId, mentorId }) => {
+  // File d'envoi durable : la demande est déjà annulée, l'email ne doit pas se perdre si Resend est indisponible.
+  for (const { id, menteeId, mentorId } of expired) {
     const mentee = byId.get(menteeId)
-    if (!mentee || mentee.deletedAt) return null
-    return emailService.sendMentorshipExpired(mentee.email, byId.get(mentorId)?.name ?? 'le mentor')
-  }))
+    if (!mentee || mentee.deletedAt) continue
+    await enqueueEmail({
+      template: 'mentorshipExpired',
+      to: mentee.email,
+      params: { mentorName: byId.get(mentorId)?.name ?? 'le mentor' },
+      dedupeKey: `mentorship-expired:${id}`,
+    })
+  }
+  kickEmailOutbox()
   logger.info('mentorship.requests_expired', { count: expired.length })
   return expired.length
 }

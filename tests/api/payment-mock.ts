@@ -77,6 +77,9 @@ export async function startPaymentMock(): Promise<PaymentMock> {
   const pwned = new Set<string>()
   let pwnedDown = false
   let counter = 0
+  const resendSent: Array<{ id: string, to: string[], subject: string, idempotencyKey: string | null }> = []
+  const resendFailures: Array<{ status: number, name: string }> = []
+  const resendKeys = new Map<string, string>()
 
   const server: Server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://mock')
@@ -218,6 +221,32 @@ export async function startPaymentMock(): Promise<PaymentMock> {
       const { delayMs, ...visible } = transaction
       if (delayMs) await new Promise(resolve => setTimeout(resolve, delayMs))
       return json(res, 200, { transactionId, fees: 0, ...visible })
+    }
+
+    // ─── API Resend (https://resend.com/docs/api-reference/emails/send-email) ───
+    // Clé d'idempotence : même clé, même réponse, sans nouvel envoi. Pannes injectables par les tests.
+    if (url.pathname === '/__mock/resend' && req.method === 'GET') return json(res, 200, resendSent)
+    if (url.pathname === '/__mock/resend/failures' && req.method === 'POST') {
+      resendFailures.push(...(JSON.parse(body) as Array<{ status: number, name: string }>))
+      return json(res, 200, {})
+    }
+    if (url.pathname === '/__mock/resend/accepted' && req.method === 'POST') {
+      // Simule un envoi déjà accepté par Resend avant un arrêt du serveur (réponse jamais reçue).
+      const { idempotencyKey } = JSON.parse(body) as { idempotencyKey: string }
+      resendKeys.set(idempotencyKey, `re_mock_${++counter}`)
+      return json(res, 200, {})
+    }
+    if (url.pathname === '/emails' && req.method === 'POST') {
+      if (!String(req.headers.authorization ?? '').startsWith('Bearer ')) return json(res, 401, { statusCode: 401, name: 'missing_api_key', message: 'Missing API key' })
+      const failure = resendFailures.shift()
+      if (failure) return json(res, failure.status, { statusCode: failure.status, name: failure.name, message: 'Erreur simulée' })
+      const key = req.headers['idempotency-key'] as string | undefined
+      if (key && resendKeys.has(key)) return json(res, 200, { id: resendKeys.get(key) })
+      const id = `re_mock_${++counter}`
+      if (key) resendKeys.set(key, id)
+      const email = JSON.parse(body) as { to: string[], subject: string }
+      resendSent.push({ id, to: email.to, subject: email.subject, idempotencyKey: key ?? null })
+      return json(res, 200, { id })
     }
 
     json(res, 404, { error: `route simulée inconnue : ${req.method} ${url.pathname}` })

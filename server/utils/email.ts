@@ -12,7 +12,7 @@ import { oneClickUnsubscribeUrl, unsubscribeUrl, type UnsubscribeKind } from './
  * pour qu'un email raté ne fasse jamais échouer l'action de l'utilisateur.
  */
 
-type SenderCategory = 'noReply' | 'hello' | 'mentorship' | 'events' | 'donations' | 'admin'
+export type SenderCategory = 'noReply' | 'hello' | 'mentorship' | 'events' | 'donations' | 'admin'
 
 const SENDERS: Record<SenderCategory, { local: string, name: string }> = {
   noReply: { local: 'no-reply', name: 'CAP ALI' },
@@ -44,9 +44,37 @@ export interface OutgoingEmail {
   headers?: Record<string, string>
 }
 
+export interface SendOptions {
+  /** Clé d'idempotence Resend (en-tête Idempotency-Key, gardée 24 h) : un nouvel essai n'envoie pas deux fois. */
+  idempotencyKey?: string
+}
+
 export interface EmailTransport {
-  send(email: OutgoingEmail): Promise<void>
+  /** Peut renvoyer l'identifiant attribué par le prestataire (accusé de réception). */
+  send(email: OutgoingEmail, options?: SendOptions): Promise<unknown>
   sendBatch(emails: OutgoingEmail[]): Promise<void>
+}
+
+// Erreurs Resend à retenter plus tard (https://resend.com/docs/api-reference/errors) : débit ou quota dépassé,
+// requête concurrente avec la même clé d'idempotence, erreur ou indisponibilité du service.
+const TRANSIENT_RESEND_ERRORS = new Set([
+  'concurrent_idempotent_requests', 'resource_locked', 'rate_limit_exceeded', 'daily_quota_exceeded',
+  'monthly_quota_exceeded', 'application_error', 'internal_server_error', 'service_unavailable', 'dns_lookup_failed',
+])
+
+/** Échec d'envoi, avec ce qu'il faut pour décider d'un nouvel essai. Le message ne contient pas l'adresse. */
+export class EmailSendError extends Error {
+  constructor(message: string, readonly code: string, readonly statusCode: number | null, readonly transient: boolean) {
+    super(message)
+    this.name = 'EmailSendError'
+  }
+}
+
+function resendError(error: { name?: string, message?: string, statusCode?: number | null }): EmailSendError {
+  const code = error.name ?? 'unknown_error'
+  const status = error.statusCode ?? null
+  const transient = status === null || status === 429 || status >= 500 || TRANSIENT_RESEND_ERRORS.has(code)
+  return new EmailSendError(`Resend: ${code} ${error.message ?? ''}`.trim(), code, status, transient)
 }
 
 class ResendTransport implements EmailTransport {
@@ -55,9 +83,20 @@ class ResendTransport implements EmailTransport {
     this.client = new Resend(apiKey)
   }
 
-  async send(email: OutgoingEmail) {
-    const { error } = await this.client.emails.send({ ...email, to: [email.to] })
-    if (error) throw new Error(`Resend: ${error.name} ${error.message}`)
+  async send(email: OutgoingEmail, options: SendOptions = {}) {
+    let response
+    try {
+      response = await this.client.emails.send(
+        { ...email, to: [email.to] },
+        options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined,
+      )
+    }
+    catch (error) {
+      // Réseau coupé, délai dépassé : nouvel essai possible.
+      throw new EmailSendError(`Resend: ${(error as Error).message}`, 'network_error', null, true)
+    }
+    if (response.error) throw resendError(response.error)
+    return response.data?.id ?? null
   }
 
   async sendBatch(emails: OutgoingEmail[]) {
@@ -70,6 +109,7 @@ class ResendTransport implements EmailTransport {
 class LogTransport implements EmailTransport {
   async send(email: OutgoingEmail) {
     logger.info('email.not_sent_no_api_key', { to: email.to, subject: email.subject })
+    return null
   }
 
   async sendBatch(emails: OutgoingEmail[]) {
@@ -92,7 +132,22 @@ export function setEmailTransport(custom: EmailTransport | null): void {
   transport = custom
 }
 
-const ctx = () => ({ appUrl: getConfig().appUrl })
+export const ctx = () => ({ appUrl: getConfig().appUrl })
+
+/**
+ * Envoi pour la file d'attente (server/utils/emailOutbox.ts) : lève EmailSendError au lieu de renvoyer `false`,
+ * et passe la clé d'idempotence. Renvoie l'identifiant de l'email chez le prestataire.
+ */
+export async function sendTransactional(category: SenderCategory, to: string, email: RenderedEmail, idempotencyKey: string): Promise<string | null> {
+  try {
+    const id = await getTransport().send({ from: senderFor(category), to, ...email }, { idempotencyKey })
+    return typeof id === 'string' ? id : null
+  }
+  catch (error) {
+    if (error instanceof EmailSendError) throw error
+    throw new EmailSendError((error as Error).message, 'transport_error', null, true)
+  }
+}
 
 async function deliver(category: SenderCategory, to: string, email: RenderedEmail, headers?: Record<string, string>): Promise<boolean> {
   try {

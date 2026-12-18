@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '../db'
 import { donations, eventAttendees, events } from '../db/schema'
-import { emailService } from './email'
+import { enqueueAdminAlert, enqueueEmail, kickEmailOutbox } from './emailOutbox'
 import { formatEventDate, formatEventLocation } from './eventFormat'
 import { logger } from './logger'
 import type { CompletedTarget } from './paymentAttempts'
@@ -9,6 +9,7 @@ import type { CompletedTarget } from './paymentAttempts'
 /**
  * Emails envoyés une seule fois, quand un paiement passe à « réglé » (la transition elle-même est unique,
  * voir `markAttemptSucceeded`) : reçu au donateur ou billet au participant, et alerte à l'équipe.
+ * Ils passent par la file d'envoi durable : une panne de Resend retarde l'email sans le perdre.
  */
 export async function queuePaymentConfirmation(
   target: CompletedTarget,
@@ -18,15 +19,19 @@ export async function queuePaymentConfirmation(
     const [donation] = await db.select().from(donations).where(eq(donations.id, target.id)).limit(1)
     if (!donation) return
     const amount = `${donation.amount} €`
-    await emailService.sendDonationConfirmation(
-      donation.email,
-      amount,
-      new Date().toLocaleDateString('fr-FR')
-    )
-    await emailService.sendAdminAlert(
+    const key = `payment-confirmation:donation:${donation.id}:${providerReference}`
+    await enqueueEmail({
+      template: 'donationConfirmation',
+      to: donation.email,
+      params: { amount, date: new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }) },
+      dedupeKey: key,
+    })
+    await enqueueAdminAlert(
       'Nouveau don reçu',
-      `Un don de ${amount} (${donation.method}) a été effectué par ${donation.firstName} ${donation.lastName}.`
+      `Un don de ${amount} (${donation.method}) a été effectué par ${donation.firstName} ${donation.lastName}.`,
+      `${key}:admin`
     )
+    kickEmailOutbox()
     return
   }
 
@@ -42,17 +47,24 @@ export async function queuePaymentConfirmation(
   }
   const { attendee, event: evt } = row
   const price = attendee.amountDueEur ?? evt.priceEur ?? 0
-  await emailService.sendEventRegistrationConfirmation(
-    attendee.email,
-    evt.title,
-    formatEventDate(evt.eventDate),
-    formatEventLocation(evt),
-    true,
-    price,
-    providerReference
-  )
-  await emailService.sendAdminAlert(
+  const key = `payment-confirmation:ticket:${attendee.id}:${providerReference}`
+  await enqueueEmail({
+    template: 'eventRegistrationConfirmation',
+    to: attendee.email,
+    params: {
+      eventName: evt.title,
+      date: formatEventDate(evt.eventDate),
+      place: formatEventLocation(evt),
+      isPaid: true,
+      amountEur: price,
+      transactionId: providerReference,
+    },
+    dedupeKey: key,
+  })
+  await enqueueAdminAlert(
     'Nouvelle inscription payante',
-    `${attendee.name} a réglé ${price} € pour « ${evt.title} ».`
+    `${attendee.name} a réglé ${price} € pour « ${evt.title} ».`,
+    `${key}:admin`
   )
+  kickEmailOutbox()
 }
