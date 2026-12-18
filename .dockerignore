@@ -19,3 +19,6 @@ tests
 Cahier_Des_Charges_CAP_ALI.pdf
 docker-compose*.yml
 deploy/backups
+# Sauvegardes de production (./backups, docker-compose.prod.yml) : jamais dans le contexte de build
+# (dossiers de root illisibles → échec du build ; lisibles → copies des bases dans l'étape de build).
+backups
