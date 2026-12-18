@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, boolean, timestamp, pgEnum } from 'drizzle-orm/pg-core'
+import { pgTable, uuid, varchar, text, boolean, timestamp, pgEnum, integer } from 'drizzle-orm/pg-core'
 import { users } from './users'
 
 export const resourceTypeEnum = pgEnum('resource_type', ['article', 'video', 'webinar'])
@@ -28,6 +28,8 @@ export const resources = pgTable('resources', {
   sourceUrl: text('source_url'),
   sourcePlatform: varchar('source_platform', { length: 50 }),
   publishedAt: timestamp('published_at'),
+  /** Consultations (une par visiteur et par jour) : « ressources les plus consultées » du tableau de bord (§4.5). */
+  viewCount: integer('view_count').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })

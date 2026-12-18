@@ -1,6 +1,12 @@
 import { pgTable, uuid, varchar, integer, boolean, timestamp, text, pgEnum, jsonb } from 'drizzle-orm/pg-core'
 import { users } from './users'
 
+/**
+ * Examen d'une candidature mentor par l'équipe (cahier des charges §4.5) : en attente, validée, refusée, ou compléments
+ * demandés. `isValidated` reste l'indicateur de visibilité ; `reviewStatus` garde la décision et son historique récent.
+ */
+export const mentorReviewStatusEnum = pgEnum('mentor_review_status', ['pending', 'validated', 'refused', 'info_requested'])
+
 export const mentorProfiles = pgTable('mentor_profiles', {
   userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   cityInFrance: varchar('city_in_france', { length: 100 }),
@@ -28,6 +34,11 @@ export const mentorProfiles = pgTable('mentor_profiles', {
   isValidated: boolean('is_validated').notNull().default(false),
   isPaused: boolean('is_paused').notNull().default(false),
   validatedAt: timestamp('validated_at'),
+  reviewStatus: mentorReviewStatusEnum('review_status').notNull().default('pending'),
+  /** Motif du refus ou compléments demandés, visible par le candidat. */
+  reviewNote: text('review_note'),
+  reviewedAt: timestamp('reviewed_at'),
+  reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 })
 
@@ -44,6 +55,8 @@ export const mentorshipRequests = pgTable('mentorship_requests', {
   message: text('message').notNull(),
   mentorNote: text('mentor_note'),
   expiresAt: timestamp('expires_at').notNull(),
+  /** Date de la mise en relation (acceptation par le mentor) : début de la relation et statistiques mensuelles. */
+  acceptedAt: timestamp('accepted_at'),
   /** Clôture d'une relation acceptée, par le mentor, le mentoré ou un administrateur (cahier des charges §4.2). */
   closedAt: timestamp('closed_at'),
   closedBy: uuid('closed_by').references(() => users.id, { onDelete: 'set null' }),

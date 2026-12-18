@@ -1,6 +1,8 @@
 import cron from 'node-cron'
 import { processEmailOutbox, purgeEmailOutbox, queueEventReminders } from '../utils/emailOutbox'
+import { purgeAuditLogs } from '../utils/audit'
 import { logger } from '../utils/logger'
+import { purgeNotifications } from '../utils/notifications'
 import { expireStaleMentorshipRequests } from '../utils/mentorship'
 import { reconcilePayments } from '../utils/paymentReconciliation'
 import { withLock } from '../utils/redis'
@@ -26,4 +28,6 @@ export default defineNitroPlugin(() => {
   schedule('mentorship-expiry', '15 * * * *', () => expireStaleMentorshipRequests())
   // Paiements : revérification auprès des prestataires (docs/qa/PAYMENT_RECONCILIATION.md).
   schedule('payment-reconciliation', '*/2 * * * *', () => reconcilePayments(), 5 * 60)
+  // Durées de conservation : notifications 180 jours, journal d'audit 365 jours.
+  schedule('retention-purge', '45 3 * * *', () => Promise.all([purgeNotifications(), purgeAuditLogs()]))
 })
