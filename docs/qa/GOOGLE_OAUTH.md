@@ -59,9 +59,10 @@ découverte modifiée (`NUXT_GOOGLE_DISCOVERY_URL` sert uniquement aux tests).
 
 ## 4. Tests
 
-- `tests/api/google-auth.test.ts` (18 tests, faux fournisseur OpenID local dans `tests/api/payment-mock.ts`) :
+- `tests/api/google-auth.test.ts` (22 tests, faux fournisseur OpenID local dans `tests/api/payment-mock.ts`) :
   URL d'autorisation complète, CSRF, inscription, adresse non vérifiée, pas d'association automatique, consentement
-  refusé, erreur du fournisseur, comptes suspendu et supprimé, clé de signature inconnue, PKCE, `state` à usage
+  refusé, erreur du fournisseur, comptes suspendu et supprimé, clé de signature inconnue, audience d'un autre client,
+  émetteur inconnu, jeton expiré, `nonce` rejoué, PKCE, `state` à usage
   unique et lié au navigateur, redirection interne, association / double association / dissociation, compte déjà
   associé ailleurs, session fermée, dissociation sans mot de passe.
 - `tests/unit/google-auth.test.ts` : chemins de retour, configuration.

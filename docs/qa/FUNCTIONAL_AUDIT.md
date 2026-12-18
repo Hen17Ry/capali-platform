@@ -17,7 +17,7 @@ charges ; corriger ce qui peut l'être sans refonte (mission 5) ; documenter le 
 
 | # | Domaine | Constat initial | Correction | Commit | Tests |
 |---|---|---|---|---|---|
-| F-01 | Connexion Google | Exigence Must Have absente (paquets installés, jamais utilisés) | OpenID Connect complet (state, nonce, PKCE, vérification du jeton, `sub` stable, pas d'association par adresse) | `8ee1be7` | `google-auth.test.ts` (18) |
+| F-01 | Connexion Google | Exigence Must Have absente (paquets installés, jamais utilisés) | OpenID Connect complet (state, nonce, PKCE, vérification du jeton, `sub` stable, pas d'association par adresse) | `8ee1be7` | `google-auth.test.ts` (22) |
 | F-02 | Inscription | Une adresse existante était signalée (énumération) | Option B (PD-02) | `8ee1be7` | `auth.test.ts` |
 | F-03 | Compte | Pas de changement de mot de passe connecté | Mot de passe actuel exigé, autres sessions fermées, email de sécurité | `8ee1be7` | `account-security.test.ts` |
 | F-04 | Profil | Photo sans recadrage ; avatar sans adresse confirmée | Recadrage carré ; adresse confirmée exigée ; initiales par défaut | `8ee1be7`, `099766c` | `account-security.test.ts`, `uploads.test.ts` |

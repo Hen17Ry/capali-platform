@@ -32,7 +32,7 @@ contrôle de compte par l'adresse email.
 | `nuxt-auth-utils` (`defineOAuthGoogleEventHandler`) | Déjà installé, peu de code | Sa propre session scellée en cookie, en double avec les sessions Redis ; pas de `nonce` ; rattachement par email à la charge de l'application |
 | Auth.js (`@auth/core`) | Nombreux fournisseurs | Modèle de session et d'adaptateur différent ; dépendance lourde pour un seul fournisseur |
 | Bibliothèque `openid-client` | Implémentation certifiée | Utile surtout pour plusieurs fournisseurs ; `jose` suffit pour la vérification |
-| **OpenID Connect côté serveur + `jose` (retenu)** | Une seule session, contrôle complet (state lié au navigateur, pas d'association par email), testable contre un faux fournisseur | Code à maintenir (couvert par 18 tests d'API) |
+| **OpenID Connect côté serveur + `jose` (retenu)** | Une seule session, contrôle complet (state lié au navigateur, pas d'association par email), testable contre un faux fournisseur | Code à maintenir (couvert par 22 tests d'API) |
 
 ## Conséquences
 
