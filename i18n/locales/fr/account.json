@@ -63,7 +63,7 @@
     "mentor_settings": {
       "title": "Mon activité de mentor",
       "review": {
-        "pending": "Candidature en cours d'examen par l'équipe. Votre profil sera visible dans l'annuaire après validation.",
+        "pending": "Candidature en cours d'examen par l'équipe (délai annoncé : 72 heures ouvrables). Votre profil sera visible dans l'annuaire après validation.",
         "validated": "Profil validé : vous apparaissez dans l'annuaire quand vous avez de la place et n'êtes pas en pause.",
         "refused": "Candidature non retenue. Vous pouvez écrire à l'équipe pour en savoir plus.",
         "info_requested": "L'équipe a besoin de précisions : complétez votre profil puis enregistrez, votre candidature sera réexaminée.",

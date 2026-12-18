@@ -63,7 +63,7 @@
     "mentor_settings": {
       "title": "My mentoring",
       "review": {
-        "pending": "Your application is being reviewed by the team. Your profile will appear in the directory once approved.",
+        "pending": "Your application is being reviewed by the team (expected within 72 business hours). Your profile will appear in the directory once approved.",
         "validated": "Profile approved: you appear in the directory when you have room and are not paused.",
         "refused": "Application not accepted. You can write to the team to find out more.",
         "info_requested": "The team needs more details: complete your profile and save, and your application will be reviewed again.",
