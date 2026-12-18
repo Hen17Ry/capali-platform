@@ -2,14 +2,14 @@
   <div class="page-wrapper bg-neutral-0 min-h-screen">
     
     <div v-if="pending" class="h-screen flex items-center justify-center text-neutral-500">
-      <div class="text-center">
+      <div class="text-center" role="status">
         <svg class="animate-spin h-8 w-8 mx-auto mb-4 text-primary-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-        Chargement de la galerie...
+        {{ $t('content.gallery.loading') }}
       </div>
     </div>
     <div v-else-if="error || !gallery" class="h-screen flex flex-col items-center justify-center text-center">
-      <h1 class="text-3xl font-bold text-neutral-900 mb-4">Galerie introuvable</h1>
-      <NuxtLinkLocale to="/galleries" class="btn btn--primary">Retour aux galeries</NuxtLinkLocale>
+      <h1 class="text-3xl font-bold text-neutral-900 mb-4">{{ $t('content.gallery.not_found') }}</h1>
+      <NuxtLinkLocale to="/galleries" class="btn btn--primary">{{ $t('content.gallery.back') }}</NuxtLinkLocale>
     </div>
     
     <template v-else>
@@ -20,11 +20,11 @@
           <div class="max-w-4xl mx-auto text-center">
             <NuxtLinkLocale to="/galleries" class="back-btn mb-8">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-              Toutes les galeries
+              {{ $t('content.gallery.back') }}
             </NuxtLinkLocale>
             
             <h1 class="gallery-title">
-              {{ gallery.eventTitle || 'Galerie' }}
+              {{ gallery.eventTitle || $t('content.gallery.default_title') }}
             </h1>
             <p v-if="gallery.description" class="gallery-desc">
               {{ gallery.description }}
@@ -33,13 +33,11 @@
             <div class="gallery-meta">
               <div class="meta-item">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                {{ gallery.images?.length || 0 }} photos
+                {{ $t('content.galleries.photos', { n: gallery.images?.length || 0 }, gallery.images?.length || 0) }}
               </div>
               <div v-if="gallery.createdAt" class="meta-item">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <ClientOnly fallback="Chargement de la date...">
-                  {{ new Date(gallery.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) }}
-                </ClientOnly>
+                <time :datetime="gallery.createdAt">{{ format.date(gallery.createdAt) }}</time>
               </div>
             </div>
           </div>
@@ -50,16 +48,16 @@
       <section class="section py-16">
         <div class="container">
           <div class="photo-grid">
-            <div v-for="(img, idx) in gallery?.images || []" :key="idx" class="photo-card group" @click="openImage(idx)">
+            <button v-for="(img, idx) in gallery?.images || []" :key="idx" type="button" class="photo-card group" :aria-label="$t('content.gallery.open_photo', { n: idx + 1, total: gallery?.images?.length ?? 0 })" @click="openImage(idx)">
               <div class="photo-card__inner">
-                <img :src="img" class="photo-card__img" loading="lazy" >
+                <img :src="img" class="photo-card__img" loading="lazy" alt="">
                 <div class="photo-card__overlay">
                   <div class="photo-card__icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                   </div>
                 </div>
               </div>
-            </div>
+            </button>
           </div>
         </div>
       </section>
@@ -73,13 +71,14 @@
             class="lightbox"
             role="dialog"
             aria-modal="true"
+            :aria-label="$t('content.gallery.viewer')"
             @click.self="closeModal"
           >
             <!-- Fermer -->
             <button
               type="button"
               class="lightbox__close"
-              aria-label="Fermer la galerie"
+              :aria-label="$t('content.gallery.close')"
               @click="closeModal"
             >
               <svg
@@ -97,7 +96,7 @@
               v-if="gallery?.images && gallery.images.length > 1"
               type="button"
               class="lightbox__nav lightbox__nav--prev"
-              aria-label="Image précédente"
+              :aria-label="$t('content.gallery.previous')"
               @click.stop="prevImage"
             >
               <svg
@@ -117,7 +116,7 @@
                   v-if="gallery?.images?.[currentImageIndex]"
                   :key="currentImageIndex"
                   :src="gallery.images[currentImageIndex]"
-                  :alt="`Photo ${currentImageIndex + 1} de la galerie`"
+                  :alt="$t('content.gallery.photo_alt', { n: currentImageIndex + 1, total: gallery?.images?.length ?? 0, title: gallery?.eventTitle ?? '' })"
                   class="lightbox__image"
                   draggable="false"
                 >
@@ -145,11 +144,13 @@
                       'lightbox__thumbnail--active':
                         currentImageIndex === index
                     }"
+                    :aria-label="$t('content.gallery.thumbnail', { n: index + 1 })"
+                    :aria-current="currentImageIndex === index ? 'true' : undefined"
                     @click="currentImageIndex = index"
                   >
                     <img
                       :src="image"
-                      :alt="`Miniature ${index + 1}`"
+                      alt=""
                     >
                   </button>
                 </div>
@@ -161,7 +162,7 @@
               v-if="gallery?.images && gallery.images.length > 1"
               type="button"
               class="lightbox__nav lightbox__nav--next"
-              aria-label="Image suivante"
+              :aria-label="$t('content.gallery.next')"
               @click.stop="nextImage"
             >
               <svg
@@ -193,12 +194,14 @@ interface GalleryData {
   createdAt: string;
 }
 
+const { t } = useI18n()
+const format = useLocaleFormat()
 const { data: response, pending, error } = await useFetch<{ data: GalleryData }>(`/api/galleries/${id}`)
 const gallery = computed(() => response.value?.data)
 
 useSeoMeta({
-  title: () => (gallery.value?.eventTitle ? `${gallery.value.eventTitle} · Galeries` : 'Galerie'),
-  description: () => gallery.value?.eventTitle ? `Les photos de l'événement « ${gallery.value.eventTitle} » organisé par CAP ALI.` : undefined,
+  title: () => (gallery.value?.eventTitle ? t('content.gallery.seo_title', { title: gallery.value.eventTitle }) : t('content.gallery.default_title')),
+  description: () => gallery.value?.eventTitle ? t('content.gallery.seo_description', { title: gallery.value.eventTitle }) : undefined,
 })
 
 // Logique Modal
@@ -322,6 +325,12 @@ onUnmounted(() => {
 }
 
 .photo-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: inherit;
   cursor: pointer;
   perspective: 1000px;
 }

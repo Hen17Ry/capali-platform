@@ -2,11 +2,10 @@
   <div v-if="visible" class="verify-banner" role="status">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></svg>
     <p class="verify-banner__text">
-      <strong>Confirmez votre adresse email</strong> pour publier sur le forum et demander un mentor.
-      Le lien a été envoyé à {{ user?.email }}.
+      <strong>{{ $t('common.verify_banner.title') }}</strong> {{ $t('common.verify_banner.text', { email: user?.email }) }}
     </p>
     <button type="button" class="btn btn--outline btn--sm" :disabled="state === 'sending' || state === 'sent'" @click="resend">
-      {{ state === 'sending' ? 'Envoi…' : state === 'sent' ? 'Lien envoyé' : 'Renvoyer le lien' }}
+      {{ state === 'sending' ? $t('common.verify_banner.sending') : state === 'sent' ? $t('common.verify_banner.sent') : $t('common.verify_banner.resend') }}
     </button>
     <p v-if="message" class="verify-banner__message" aria-live="polite">{{ message }}</p>
   </div>
@@ -14,6 +13,7 @@
 
 <script setup lang="ts">
 const { user } = useAuth()
+const { t } = useI18n()
 const visible = computed(() => user.value?.emailVerified === false)
 const state = ref<'idle' | 'sending' | 'sent'>('idle')
 const message = ref('')
@@ -24,11 +24,11 @@ async function resend() {
   try {
     const response = await $fetch<{ message: string }>('/api/auth/resend-verification', { method: 'POST' })
     state.value = 'sent'
-    message.value = response.message
+    message.value = response.message ? translateApiMessage(response.message) : t('common.verify_banner.sent_text')
   }
   catch (error) {
     state.value = 'idle'
-    message.value = apiErrorMessage(error, 'Envoi impossible pour le moment.')
+    message.value = apiErrorMessage(error, t('common.verify_banner.failed'))
   }
 }
 </script>

@@ -107,6 +107,42 @@
       "tagline": "Mentoring and community to succeed in France",
       "description": "CAP ALI supports young people from Benin and French-speaking Africa on their path to and in France: mentoring, resources, community.",
       "og_alt": "CAP ALI: mentoring, resources and community"
+    },
+    "misc": {
+      "home_aria": "CAP ALI, home",
+      "menu": "Menu",
+      "back_home": "Back to home",
+      "mission_alt": "A CAP ALI mentoring session"
+    },
+    "verify_banner": {
+      "title": "Confirm your email address",
+      "text": "to post on the forum, request mentoring or add a picture. The link was sent to {email}.",
+      "resend": "Resend the link",
+      "sending": "Sending…",
+      "sent": "Link sent",
+      "sent_text": "A new link has just been sent.",
+      "failed": "Sending is not possible right now."
+    },
+    "pwa": {
+      "title": "Install CAP ALI",
+      "text": "Add CAP ALI to your home screen for quicker access.",
+      "later": "Later",
+      "install": "Install"
+    },
+    "unsubscribe": {
+      "title": "Unsubscribe",
+      "invalid": "This unsubscribe link is incomplete. Use the link you received by email.",
+      "newsletter": "You will no longer receive the CAP ALI newsletter.",
+      "alerts": "You will no longer receive alerts (new events, new resources, forum replies).",
+      "hint": "You can turn emails back on at any time from your profile.",
+      "confirm": "Confirm",
+      "loading": "Unsubscribing…",
+      "failed": "Unsubscribing failed. Please try again later."
+    },
+    "deleted": {
+      "title": "Your account has been deleted",
+      "text": "Your personal data has been erased and your past forum contributions are now anonymous. A confirmation email has been sent to you.",
+      "thanks": "Thank you for being part of the CAP ALI community. You will always be welcome."
     }
   }
 }

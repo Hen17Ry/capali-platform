@@ -8,6 +8,22 @@ import SERVER_MESSAGES_EN from '~~/i18n/server-messages.en.json'
  */
 const DICTIONARY = SERVER_MESSAGES_EN as Record<string, string>
 
+/** Messages de validation génériques qui contiennent une valeur (server/utils/http.ts, genericMessage). */
+const PATTERNS: Array<[RegExp, string]> = [
+  [/^au moins (\d+) caractère\(s\)\.$/, 'at least $1 character(s).'],
+  [/^au plus (\d+) caractère\(s\)\.$/, 'at most $1 character(s).'],
+  [/^au moins (\d+) élément\(s\)\.$/, 'at least $1 item(s).'],
+  [/^au plus (\d+) élément\(s\)\.$/, 'at most $1 item(s).'],
+  [/^valeur minimale : (.+)\.$/, 'minimum value: $1.'],
+  [/^valeur maximale : (.+)\.$/, 'maximum value: $1.'],
+]
+
+function translateFragment(message: string): string | undefined {
+  if (DICTIONARY[message]) return DICTIONARY[message]
+  for (const [pattern, replacement] of PATTERNS) if (pattern.test(message)) return message.replace(pattern, replacement)
+  return undefined
+}
+
 function currentLocale(): string {
   const locale = tryUseNuxtApp()?.$i18n?.locale
   return typeof locale === 'object' && locale && 'value' in locale ? String(locale.value) : 'fr'
@@ -16,13 +32,14 @@ function currentLocale(): string {
 /** Traduit un message du serveur dans la langue de l'interface (préfixe « Champ : » des erreurs de validation compris). */
 export function translateApiMessage(message: string): string {
   if (currentLocale() !== 'en') return message
-  if (DICTIONARY[message]) return DICTIONARY[message]
+  const whole = DICTIONARY[message]
+  if (whole) return whole
   // Erreurs de validation : « libellé du champ : message ».
   const separator = message.indexOf(' : ')
   if (separator > 0) {
     const field = message.slice(0, separator)
-    const rest = message.slice(separator + 3)
-    if (DICTIONARY[rest]) return `${DICTIONARY[field] ?? field}: ${DICTIONARY[rest]}`
+    const rest = translateFragment(message.slice(separator + 3))
+    if (rest) return `${DICTIONARY[field] ?? field}: ${rest}`
   }
   return message
 }

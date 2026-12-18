@@ -1,23 +1,23 @@
 <template>
   <div class="unsubscribe">
     <div class="unsubscribe__card">
-      <h1 class="unsubscribe__title">Se désinscrire</h1>
+      <h1 class="unsubscribe__title">{{ $t('common.unsubscribe.title') }}</h1>
 
       <template v-if="state === 'done'">
         <p role="status">{{ message }}</p>
-        <NuxtLinkLocale to="/" class="btn btn--outline">Retour à l'accueil</NuxtLinkLocale>
+        <NuxtLinkLocale to="/" class="btn btn--outline">{{ $t('common.misc.back_home') }}</NuxtLinkLocale>
       </template>
 
       <template v-else-if="!validLink">
-        <p role="alert" class="unsubscribe__error">Ce lien de désinscription est incomplet. Utilisez le lien reçu par email.</p>
+        <p role="alert" class="unsubscribe__error">{{ $t('common.unsubscribe.invalid') }}</p>
       </template>
 
       <template v-else>
-        <p>{{ kind === 'newsletter' ? 'Vous ne recevrez plus la newsletter CAP ALI.' : 'Vous ne recevrez plus les alertes (nouveaux événements, nouvelles ressources, réponses du forum).' }}</p>
-        <p class="unsubscribe__hint">Vous pourrez réactiver les emails à tout moment depuis votre profil.</p>
+        <p>{{ kind === 'newsletter' ? $t('common.unsubscribe.newsletter') : $t('common.unsubscribe.alerts') }}</p>
+        <p class="unsubscribe__hint">{{ $t('common.unsubscribe.hint') }}</p>
         <p v-if="state === 'error'" role="alert" class="unsubscribe__error">{{ message }}</p>
-        <button class="btn btn--primary" :disabled="state === 'loading'" @click="confirm">
-          {{ state === 'loading' ? 'Désinscription…' : 'Confirmer la désinscription' }}
+        <button type="button" class="btn btn--primary" :disabled="state === 'loading'" @click="confirm">
+          {{ state === 'loading' ? $t('common.unsubscribe.loading') : $t('common.unsubscribe.confirm') }}
         </button>
       </template>
     </div>
@@ -25,7 +25,8 @@
 </template>
 
 <script setup lang="ts">
-useSeoMeta({ title: 'Désinscription — CAP ALI', robots: 'noindex' })
+const { t } = useI18n()
+useSeoMeta({ title: () => t('common.unsubscribe.title'), robots: 'noindex' })
 
 const route = useRoute()
 const kind = computed(() => (route.query.kind === 'alerts' ? 'alerts' : 'newsletter'))
@@ -39,11 +40,11 @@ async function confirm() {
   state.value = 'loading'
   try {
     const res = await $fetch<{ message: string }>('/api/unsubscribe', { method: 'POST', body: { kind: kind.value, token: token.value } })
-    message.value = res.message
+    message.value = translateApiMessage(res.message)
     state.value = 'done'
   }
-  catch (e: any) {
-    message.value = e?.data?.message || 'La désinscription a échoué. Réessayez plus tard.'
+  catch (e) {
+    message.value = apiErrorMessage(e, t('common.unsubscribe.failed'))
     state.value = 'error'
   }
 }

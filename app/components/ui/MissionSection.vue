@@ -38,7 +38,7 @@
 
       <!-- Image -->
       <div class="mission__visual reveal">
-        <NuxtImg format="webp" src="/mentorship-scene.jpg" alt="Mentorat CAP ALI" loading="lazy" sizes="100vw md:600px" />
+        <NuxtImg format="webp" src="/mentorship-scene.jpg" :alt="$t('common.misc.mission_alt')" loading="lazy" sizes="100vw md:600px" />
         <div class="mission__visual-accent" aria-hidden="true" />
       </div>
     </div>

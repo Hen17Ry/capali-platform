@@ -2,8 +2,8 @@
   <header class="navbar" :class="{ 'navbar--scrolled': isScrolled || !overlay, 'navbar--open': isMobileOpen }">
     <div class="navbar__inner container container--wide">
       <!-- Logo -->
-      <NuxtLinkLocale to="/" class="navbar__logo" aria-label="CAP ALI — Accueil">
-        <NuxtImg format="webp" src="/logo-192.png" alt="CAP ALI" width="48" height="48" />
+      <NuxtLinkLocale to="/" class="navbar__logo" :aria-label="$t('common.misc.home_aria')">
+        <NuxtImg format="webp" src="/logo-192.png" alt="" width="48" height="48" />
         <span class="navbar__logo-text">CAP <span class="navbar__logo-highlight">ALI</span></span>
       </NuxtLinkLocale>
 
@@ -49,7 +49,7 @@
       <button
         class="navbar__hamburger"
         :class="{ 'navbar__hamburger--open': isMobileOpen }"
-        aria-label="Menu"
+        :aria-label="$t('common.misc.menu')"
         @click="toggleMobile"
       >
         <span/>

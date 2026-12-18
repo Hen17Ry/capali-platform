@@ -5,29 +5,29 @@
       <div class="container">
         <NuxtLinkLocale to="/resources" class="back-link">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-          Retour aux ressources
+          {{ $t('content.resource.back') }}
         </NuxtLinkLocale>
 
-        <UiSkeletonList v-if="pending" variant="text" :count="3" label="Chargement de la ressource…" />
+        <UiSkeletonList v-if="pending" variant="text" :count="3" :label="$t('content.resource.loading')" />
         <div v-else-if="error" class="resource-error">
-          Impossible de charger cette ressource. Elle a peut-être été supprimée ou rendue privée.
+          {{ $t('content.resource.error') }}
         </div>
         <template v-else-if="resource">
           <div class="resource-meta">
-            <span class="resource-badge">{{ themeLabels[resource.theme] || resource.theme }}</span>
-            <span class="resource-badge resource-badge--type">{{ typeLabels[resource.type] || resource.type }}</span>
-            <span class="resource-badge resource-badge--level">{{ levelLabels[resource.targetLevel] || resource.targetLevel }}</span>
+            <span class="resource-badge">{{ themeLabel(resource.theme) }}</span>
+            <span class="resource-badge resource-badge--type">{{ resourceTypeLabel(resource.type) }}</span>
+            <span class="resource-badge resource-badge--level">{{ resourceLevelLabel(resource.targetLevel) }}</span>
           </div>
 
           <h1 class="resource-title">{{ resource.title }}</h1>
           
           <div class="resource-author-date">
             <div v-if="resource.authorName" class="resource-author">
-              <img v-if="resource.authorAvatar" :src="resource.authorAvatar" :alt="resource.authorName" class="author-avatar" >
-              <div v-else class="author-avatar author-avatar--placeholder">{{ resource.authorName[0] }}</div>
-              <span>Par {{ resource.authorName }}</span>
+              <img v-if="resource.authorAvatar" :src="resource.authorAvatar" alt="" class="author-avatar">
+              <div v-else class="author-avatar author-avatar--placeholder" aria-hidden="true">{{ resource.authorName[0] }}</div>
+              <span>{{ $t('content.resource.by', { name: resource.authorName }) }}</span>
             </div>
-            <span class="resource-date">Publié le {{ formatDate(resource.publishedAt || resource.createdAt) }}</span>
+            <span class="resource-date">{{ $t('content.resource.published', { date: format.date(resource.publishedAt || resource.createdAt) }) }}</span>
           </div>
         </template>
       </div>
@@ -38,34 +38,35 @@
       <!-- Sidebar / Quick info -->
       <aside class="resource-sidebar">
         <div v-if="resource.sourceUrl" class="sidebar-card">
-          <h3 class="sidebar-title">Ressource externe</h3>
-          <p class="sidebar-text">Cette ressource provient de <strong>{{ resource.sourcePlatform || 'une source externe' }}</strong>.</p>
+          <h2 class="sidebar-title">{{ $t('content.resource.external_title') }}</h2>
+          <p class="sidebar-text">{{ $t('content.resource.external_text', { source: resource.sourcePlatform || $t('content.resource.external_unknown') }) }}</p>
           <a :href="resource.sourceUrl" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm sidebar-btn">
-            Voir l'original sur {{ resource.sourcePlatform || 'le site' }}
+            {{ $t('content.resource.external_link') }}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </a>
         </div>
 
         <div class="sidebar-card share-card">
-          <h3 class="sidebar-title">Partager</h3>
+          <h2 class="sidebar-title">{{ $t('content.resource.share') }}</h2>
           <div class="share-buttons">
-            <button class="share-btn" title="Copier le lien" @click="copyLink">
+            <button type="button" class="share-btn" :title="$t('content.resource.copy_link')" :aria-label="$t('content.resource.copy_link')" @click="copyLink">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
-            <a :href="`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`" target="_blank" class="share-btn" title="Twitter">
+            <a :href="`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`" target="_blank" rel="noopener noreferrer" class="share-btn" :title="$t('content.resource.share_on', { network: 'X' })" :aria-label="$t('content.resource.share_on', { network: 'X' })">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M22 4.01c-1 .49-1.98.689-3 .99-1.121-1.265-2.783-1.335-4.38-.737S11.977 6.323 12 8v1c-3.245.083-6.135-1.395-8-4 0 0-4.182 7.433 4 11-1.872 1.247-3.739 2.088-6 2 3.308 1.803 6.913 2.423 10.034 1.517 3.58-1.04 6.522-3.723 7.651-7.742a13.84 13.84 0 0 0 .497-3.753C20.18 7.773 21.692 5.25 22 4.009z"/></svg>
             </a>
-            <a :href="`https://www.linkedin.com/shareArticle?mini=true&url=${encodedUrl}&title=${encodedTitle}`" target="_blank" class="share-btn" title="LinkedIn">
+            <a :href="`https://www.linkedin.com/shareArticle?mini=true&url=${encodedUrl}&title=${encodedTitle}`" target="_blank" rel="noopener noreferrer" class="share-btn" :title="$t('content.resource.share_on', { network: 'LinkedIn' })" :aria-label="$t('content.resource.share_on', { network: 'LinkedIn' })">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
             </a>
           </div>
+          <p v-if="copyStatus" class="copy-status" role="status">{{ copyStatus }}</p>
         </div>
       </aside>
 
       <!-- Content -->
       <article class="resource-content-wrapper">
         <div v-if="resource.coverImage" class="resource-cover">
-          <img :src="resource.coverImage" :alt="resource.title" >
+          <img :src="resource.coverImage" alt="">
         </div>
         <div v-else-if="resource.excerpt" class="resource-excerpt-highlight">
           {{ resource.excerpt }}
@@ -73,7 +74,7 @@
 
         <div class="resource-content">
           <div v-if="resource.videoId" class="video-wrapper">
-            <iframe :src="`https://www.youtube.com/embed/${resource.videoId}`" allowfullscreen/>
+            <iframe :src="`https://www.youtube-nocookie.com/embed/${resource.videoId}`" :title="$t('content.resource.video_title', { title: resource.title })" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowfullscreen />
           </div>
           <!-- HTML (ancien éditeur riche, import) assaini par le serveur (DOMPurify) à l'enregistrement et à la lecture. -->
           <!-- eslint-disable-next-line vue/no-v-html -->
@@ -92,17 +93,10 @@ const siteUrl = useSiteUrl()
 const { data: response, pending, error } = await useFetch<{ data: any }>(`/api/resources/${route.params.id}`)
 const resource = computed(() => response.value?.data)
 
-const themeLabels: Record<string, string> = {
-  logement: '🏠 Logement', banque: '🏦 Banque & Finances', etudes: '🎓 Études', emploi: '💼 Emploi',
-  vie_quotidienne: '🛒 Vie quotidienne', sante: '🏥 Santé', orientation: '🧭 Orientation', droits: '⚖️ Droits',
-}
-const typeLabels: Record<string, string> = { article: '📄 Article', video: '🎥 Vidéo', webinar: '🎙️ Webinaire' }
-const levelLabels: Record<string, string> = { predeparture: '✈️ Pré-départ', first_month: '🆕 Premier mois', installed: '🏡 Installé' }
-
-function formatDate(d: string | null) {
-  if (!d) return ''
-  return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-}
+const { t } = useI18n()
+const format = useLocaleFormat()
+const { themeLabel, resourceTypeLabel, resourceLevelLabel } = useLabels()
+const copyStatus = ref('')
 
 const currentUrl = computed(() => {
   return `${siteUrl}${route.path}`
@@ -118,8 +112,8 @@ function copyLink() {
 // SEO Meta
 const absoluteUrl = useAbsoluteUrl()
 useSeoMeta({
-  title: () => resource.value?.title ?? 'Ressource',
-  description: () => resource.value ? (resource.value.excerpt || `Ressource CAP ALI sur le thème ${themeLabels[resource.value.theme] || resource.value.theme}`) : undefined,
+  title: () => resource.value?.title ?? t('content.resource.seo_default'),
+  description: () => resource.value ? (resource.value.excerpt || t('content.resource.seo_description', { theme: themeLabel(resource.value.theme) })) : undefined,
   ogTitle: () => resource.value?.title,
   ogDescription: () => resource.value?.excerpt ?? undefined,
   ogImage: () => absoluteUrl(resource.value?.coverImage),
@@ -127,6 +121,7 @@ useSeoMeta({
 </script>
 
 <style scoped>
+.copy-status { margin-top: var(--space-2); font-size: var(--text-xs); color: var(--neutral-600); }
 .resource-detail-page {
   padding-bottom: var(--space-16);
   background: var(--neutral-50);

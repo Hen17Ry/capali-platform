@@ -14,5 +14,8 @@ export function useLabels() {
     topicLabel: (value: string | null | undefined) => label('common.topics', value),
     themeLabel: (value: string | null | undefined) => label('common.themes', value),
     categoryLabel: (value: string | null | undefined) => label('common.themes', value),
+    resourceTypeLabel: (value: string | null | undefined) => label('content.resource_meta.types', value),
+    resourceLevelLabel: (value: string | null | undefined) => label('content.resource_meta.levels', value),
+    resourceCountryLabel: (value: string | null | undefined) => label('content.resource_meta.countries', value),
   }
 }

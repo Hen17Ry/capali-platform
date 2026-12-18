@@ -1,5 +1,6 @@
 <template>
-  <div class="legal-page">
+  <div class="legal-page" lang="fr">
+    <p v-if="locale === 'en'" class="legal-lang-notice" lang="en">{{ $t('legal.french_only') }}</p>
     <header class="legal-hero">
       <div class="legal-hero__glow legal-hero__glow--one" aria-hidden="true"/>
       <div class="legal-hero__glow legal-hero__glow--two" aria-hidden="true"/>
@@ -309,18 +310,17 @@
 </template>
 
 <script setup lang="ts">
-useHead({
-  title: 'Conditions d’utilisation',
-  meta: [
-    {
-      name: 'description',
-      content: "Conditions générales d’utilisation de la plateforme CAP ALI.",
-    },
-  ],
+// Texte juridique rédigé par l'association, en français uniquement : signalé aux visiteurs anglophones.
+const { t, locale } = useI18n()
+useSeoMeta({
+  title: () => t('legal.titles.terms'),
+  description: () => t('legal.descriptions.terms'),
 })
 </script>
 
 <style scoped>
+.legal-lang-notice { margin: 0; padding: 12px 24px; text-align: center; font-size: 14px; background: var(--gold-50, #fdf8e8); color: var(--neutral-800); }
+
 .legal-page,
 .legal-page * {
   box-sizing: border-box;

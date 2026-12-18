@@ -1,13 +1,10 @@
 <template>
   <section class="deleted-page">
     <div class="deleted-card">
-      <h1 class="deleted-card__title">Votre compte a été supprimé</h1>
-      <p>
-        Vos données personnelles ont été effacées et vos anciennes contributions au forum sont désormais anonymes.
-        Un email de confirmation vous a été envoyé.
-      </p>
-      <p>Merci d'avoir fait partie de la communauté CAP ALI. Vous serez toujours le bienvenu.</p>
-      <NuxtLinkLocale to="/" class="btn btn--primary">Retour à l'accueil</NuxtLinkLocale>
+      <h1 class="deleted-card__title">{{ $t('common.deleted.title') }}</h1>
+      <p>{{ $t('common.deleted.text') }}</p>
+      <p>{{ $t('common.deleted.thanks') }}</p>
+      <NuxtLinkLocale to="/" class="btn btn--primary">{{ $t('common.misc.back_home') }}</NuxtLinkLocale>
     </div>
   </section>
 </template>

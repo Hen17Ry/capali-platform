@@ -1,5 +1,6 @@
 <template>
-  <div class="privacy-page">
+  <div class="privacy-page" lang="fr">
+    <p v-if="locale === 'en'" class="legal-lang-notice" lang="en">{{ $t('legal.french_only') }}</p>
     <header class="privacy-hero">
       <div class="privacy-hero__glow privacy-hero__glow--one" aria-hidden="true"/>
       <div class="privacy-hero__glow privacy-hero__glow--two" aria-hidden="true"/>
@@ -65,7 +66,7 @@
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
               <path d="m9 12 2 2 4-4" />
             </svg>
-            Conforme au RGPD
+            RGPD
           </span>
         </div>
       </div>
@@ -88,7 +89,7 @@
         <div class="privacy-contact">
           <span class="privacy-contact__label">Une question ?</span>
           <p>Notre équipe peut vous renseigner sur l’utilisation de vos données.</p>
-          <a href="mailto:privacy@capali.org">privacy@capali.org</a>
+          <a :href="`mailto:${legal.privacyEmail}`">{{ legal.privacyEmail }}</a>
         </div>
       </aside>
 
@@ -263,7 +264,7 @@
 
           <p class="privacy-rights-contact">
             Pour exercer vos droits, écrivez-nous à
-            <a href="mailto:privacy@capali.org">privacy@capali.org</a>.
+            <a :href="`mailto:${legal.privacyEmail}`">{{ legal.privacyEmail }}</a>.
           </p>
         </section>
 
@@ -293,18 +294,18 @@
 </template>
 
 <script setup lang="ts">
-useHead({
-  title: 'Politique de confidentialité',
-  meta: [
-    {
-      name: 'description',
-      content: 'Politique de confidentialité et protection des données personnelles de CAP ALI.',
-    },
-  ],
+// Texte juridique rédigé par l'association, en français uniquement : signalé aux visiteurs anglophones.
+const { t, locale } = useI18n()
+const legal = useLegalInfo()
+useSeoMeta({
+  title: () => t('legal.titles.privacy'),
+  description: () => t('legal.descriptions.privacy'),
 })
 </script>
 
 <style scoped>
+.legal-lang-notice { margin: 0; padding: 12px 24px; text-align: center; font-size: 14px; background: var(--gold-50, #fdf8e8); color: var(--neutral-800); }
+
 .privacy-page,
 .privacy-page * {
   box-sizing: border-box;

@@ -1,1 +1,215 @@
-{}
+{
+  "content": {
+    "event_types": {
+      "france": "France",
+      "benin": "Benin",
+      "online": "Online"
+    },
+    "events": {
+      "title": "CAP ALI events",
+      "intro": "Workshops, meetups and webinars to prepare your arrival and settle in.",
+      "seo_description": "Meetups, workshops and webinars organised by CAP ALI, in France, Benin and online.",
+      "loading": "Loading events…",
+      "upcoming": "Upcoming events",
+      "past": "Past events",
+      "empty_title": "No events planned right now",
+      "empty": "The next workshops and meetups will be announced here and by email to members.",
+      "online": "Online",
+      "free": "Free",
+      "price": "{price}",
+      "deadline": "Registration until {date}",
+      "seats_left": "Full | {n} seat left | {n} seats left",
+      "status": {
+        "open": "Register",
+        "closed": "Registration closed",
+        "full": "Full",
+        "past": "Ended"
+      },
+      "details": "View details",
+      "external": "Register on the organiser's website",
+      "gallery": "View the photo gallery"
+    },
+    "event": {
+      "loading": "Loading event…",
+      "not_found_title": "Event not found",
+      "not_found": "This event does not exist or has been deleted.",
+      "back": "Back to events",
+      "at": "{date} at {time}",
+      "online_event": "Online event",
+      "register": "Register for the event",
+      "about": "About the event",
+      "no_description": "No description for this event yet.",
+      "details": "Practical information",
+      "date": "Date",
+      "time": "Time",
+      "place": "Place",
+      "unspecified": "Not specified",
+      "deadline": "Registration deadline",
+      "price": "Price",
+      "seats": "Seats",
+      "seo_suffix": "{title} · Events",
+      "seo_default": "Event",
+      "seo_description": "Event organised by CAP ALI.",
+      "payment": {
+        "success_title": "Registration confirmed",
+        "success": "Payment received: you are registered. A confirmation email has been sent to you.",
+        "pending_title": "Payment being confirmed",
+        "pending": "Your payment is being confirmed with the operator. You will receive an email as soon as it is confirmed: no need to pay again.",
+        "unknown": "The confirmation could not be obtained from this page. If your account was charged, the payment will be confirmed automatically and you will receive an email: no need to pay again.",
+        "failed_title": "Payment not confirmed",
+        "failed": "The payment could not be confirmed. No registration is confirmed until the payment is.",
+        "cancelled_title": "Payment cancelled",
+        "cancelled": "The payment was cancelled: your seat is not confirmed. You can resume your registration."
+      }
+    },
+    "registration": {
+      "title": "Event registration",
+      "resume_title": "Resume your registration",
+      "resume_hint": "Your registration is saved: you just need to choose the payment method.",
+      "price": "Price: {price}",
+      "name": "Full name",
+      "email": "Email address",
+      "phone": "Phone (optional)",
+      "profession": "Job or studies (optional)",
+      "method": "Payment method",
+      "card": "Bank card",
+      "card_desc": "Secure payment by Stripe",
+      "mobile": "Mobile Money",
+      "mobile_desc": "MTN, Moov… via Kkiapay (amount converted to CFA francs)",
+      "sandbox": "Test mode: no real payment.",
+      "no_method": "Online payment is not available right now. Contact the team to register.",
+      "pay": "Pay {price}",
+      "free_submit": "Register for free",
+      "loading": "Sending…",
+      "done_free": "Registration saved. You will receive a confirmation email.",
+      "failed": "The registration could not be saved.",
+      "already": "You are already registered for this event."
+    },
+    "donation": {
+      "title": "Make a donation",
+      "subtitle": "Your donation funds support for young people from Benin preparing for or living their studies in France.",
+      "method_title": "Choose your payment method",
+      "card": "Bank card",
+      "card_desc": "Secure payment by Stripe",
+      "mobile": "Mobile Money",
+      "mobile_desc": "MTN, Moov, Celtiis via Kkiapay (amount converted to CFA francs)",
+      "sandbox": "Test mode: no real payment.",
+      "no_method": "Online payment is not available right now.",
+      "loading_methods": "Loading payment methods…",
+      "back": "Change payment method",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "email": "Email address",
+      "email_hint": "The payment receipt is sent to this address.",
+      "amount": "Donation amount",
+      "other": "Other amount",
+      "custom_label": "Custom amount in euros (1 to 10,000)",
+      "submit": "Donate {amount}",
+      "preparing": "Preparing payment…",
+      "failed": "The payment could not be started. Please try again shortly.",
+      "cancelled": "The payment was cancelled: nothing was charged.",
+      "invalid_amount": "Enter a whole amount between €1 and €10,000."
+    },
+    "donation_result": {
+      "seo": "Your donation",
+      "title": {
+        "confirmed": "Thank you for your donation!",
+        "checking": "Checking your payment…",
+        "pending": "Payment being confirmed",
+        "error": "Confirmation pending",
+        "idle": "Your donation"
+      },
+      "text": {
+        "confirmed": "Your payment is confirmed. The receipt is sent to you by email. Thank you for supporting the students CAP ALI helps.",
+        "checking": "We are checking the payment with the provider. This takes a few seconds.",
+        "pending": "Your payment is being confirmed with the operator. You will receive your receipt by email as soon as it is confirmed: no need to pay again.",
+        "error": "We could not confirm this payment from this page. If you were charged, it will be confirmed automatically and you will receive your receipt by email.",
+        "idle": "No payment to check. To donate, use the \"Make a donation\" button on the site."
+      }
+    },
+    "resource_meta": {
+      "types": {
+        "article": "Article",
+        "video": "Video",
+        "webinar": "Webinar"
+      },
+      "levels": {
+        "predeparture": "Before leaving",
+        "first_month": "First month",
+        "installed": "Settled in"
+      },
+      "countries": {
+        "benin": "Benin",
+        "france": "France",
+        "both": "Benin and France"
+      }
+    },
+    "resources": {
+      "title": "CAP ALI resources",
+      "intro": "Guides, articles and videos to prepare your departure and settle in France.",
+      "seo_description": "Practical guides, articles and videos on housing, banking, studies, jobs and paperwork in France.",
+      "search": "Search resources",
+      "clear_search": "Clear search",
+      "filters": "Filters",
+      "filter_theme": "Theme",
+      "filter_type": "Format",
+      "filter_level": "Journey stage",
+      "filter_country": "Country",
+      "clear_filters": "Clear filters",
+      "remove_filter": "Remove filter {label}",
+      "results": "No results | {n} result | {n} results",
+      "search_tag": "\"{q}\"",
+      "empty_title": "No resources found",
+      "empty_filtered": "Try changing your filters or search.",
+      "empty": "No resources have been published yet.",
+      "via": "via {source}",
+      "loading": "Loading…"
+    },
+    "resource": {
+      "back": "Back to resources",
+      "loading": "Loading resource…",
+      "error": "This resource could not be loaded. It may have been deleted or unpublished.",
+      "by": "By {name}",
+      "published": "Published on {date}",
+      "external_title": "External resource",
+      "external_text": "This resource comes from {source}.",
+      "external_unknown": "an external source",
+      "external_link": "View the original",
+      "share": "Share",
+      "copy_link": "Copy link",
+      "copied": "Link copied.",
+      "copy_failed": "Copy failed: select the address in the browser bar.",
+      "share_on": "Share on {network}",
+      "video_title": "Video: {title}",
+      "seo_default": "Resource",
+      "seo_description": "CAP ALI resource on {theme}.",
+      "content_language": "Content published in French."
+    },
+    "galleries": {
+      "overtitle": "Memories",
+      "title": "Photo galleries",
+      "intro": "Photos from our talks, workshops and meetups.",
+      "loading": "Loading galleries…",
+      "error": "Galleries cannot be displayed right now.",
+      "empty_title": "No galleries yet",
+      "empty": "Photos from our events will be published here.",
+      "photos": "No photos | {n} photo | {n} photos",
+      "open": "View gallery"
+    },
+    "gallery": {
+      "loading": "Loading gallery…",
+      "not_found": "Gallery not found",
+      "back": "All galleries",
+      "default_title": "Gallery",
+      "open_photo": "Enlarge photo {n} of {total}",
+      "photo_alt": "Photo {n} of {total}: {title}",
+      "viewer": "Photo viewer",
+      "close": "Close viewer",
+      "previous": "Previous photo",
+      "next": "Next photo",
+      "thumbnail": "Show photo {n}",
+      "seo_title": "{title} · Galleries",
+      "seo_description": "Photos from the event \"{title}\" organised by CAP ALI."
+    }
+  }
+}

@@ -6,17 +6,6 @@
     </div>
 
     <p v-if="justVerified" class="banner banner--success" role="status">{{ $t('account.home.verified') }}</p>
-    <section v-else-if="profile && !profile.emailVerifiedAt" class="banner banner--warning" aria-labelledby="verify-title">
-      <div>
-        <h2 id="verify-title" class="banner__title">{{ $t('account.home.verify_title') }}</h2>
-        <p>{{ $t('account.home.verify_text') }}</p>
-        <p v-if="resendState === 'sent'" role="status" class="banner__feedback">{{ $t('account.home.verify_sent') }}</p>
-        <p v-else-if="resendState === 'failed'" role="alert" class="banner__feedback">{{ resendError }}</p>
-      </div>
-      <button type="button" class="btn btn--outline btn--sm" :disabled="resendState === 'sending' || resendState === 'sent'" @click="resend">
-        {{ $t('account.home.verify_resend') }}
-      </button>
-    </section>
 
     <template v-if="profile?.status === 'mentor'">
       <section v-if="reviewStatus && reviewStatus !== 'validated'" class="banner" :class="reviewStatus === 'refused' ? 'banner--error' : 'banner--info'" aria-labelledby="review-title">
@@ -89,7 +78,6 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', titleKey: 'common.layout.home' })
-const { t } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
 const format = useLocaleFormat()
@@ -123,20 +111,6 @@ const quickLinks = [
   { key: 'resources', to: '/resources', class: 'resources-card', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' },
   { key: 'orientation', to: '/orientation', class: 'orientation-card', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>' },
 ]
-
-const resendState = ref<'idle' | 'sending' | 'sent' | 'failed'>('idle')
-const resendError = ref('')
-async function resend() {
-  resendState.value = 'sending'
-  try {
-    await $fetch('/api/auth/resend-verification', { method: 'POST' })
-    resendState.value = 'sent'
-  }
-  catch (error) {
-    resendError.value = apiErrorMessage(error, t('account.home.verify_failed'))
-    resendState.value = 'failed'
-  }
-}
 
 // Retour du lien de confirmation : la session est rafraîchie (emailVerified) pour débloquer les actions.
 onMounted(() => {

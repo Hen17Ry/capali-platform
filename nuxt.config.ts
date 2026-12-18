@@ -96,10 +96,17 @@ export default defineNuxtConfig({
       appName: 'CAP ALI',
       // NUXT_PUBLIC_APP_URL (ex. https://capali.org) : liens absolus, Open Graph, URL canonique.
       appUrl: process.env.NUXT_PUBLIC_APP_URL || process.env.APP_URL || '',
-      // Adresses publiques de l'association (pages légales, partenariats) : à confirmer par l'association.
-      // Vides par défaut : les liens correspondants ne sont alors pas affichés.
+      // Adresses publiques de l'association (pied de page, pages légales, partenariats) : à confirmer par
+      // l'association. Vides : les pages légales affichent les adresses déjà publiées, le bouton partenaires est masqué.
       contactEmail: '',
       privacyEmail: '',
+      // Mentions légales (LCEN, art. 6) : renseignées par l'association. Vides, la page signale qu'elles sont à compléter.
+      legal: {
+        publicationDirector: '',
+        hostName: '',
+        hostAddress: '',
+        hostUrl: '',
+      },
     },
   },
 

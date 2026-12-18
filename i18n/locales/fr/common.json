@@ -107,6 +107,42 @@
       "tagline": "Mentorat et communauté pour réussir en France",
       "description": "CAP ALI accompagne les jeunes Béninois et Africains francophones dans leur parcours vers et en France : mentorat, ressources, communauté.",
       "og_alt": "CAP ALI : mentorat, ressources et communauté"
+    },
+    "misc": {
+      "home_aria": "CAP ALI, accueil",
+      "menu": "Menu",
+      "back_home": "Retour à l'accueil",
+      "mission_alt": "Une séance de mentorat CAP ALI"
+    },
+    "verify_banner": {
+      "title": "Confirmez votre adresse email",
+      "text": "pour publier sur le forum, demander un mentorat ou ajouter une photo. Le lien a été envoyé à {email}.",
+      "resend": "Renvoyer le lien",
+      "sending": "Envoi…",
+      "sent": "Lien envoyé",
+      "sent_text": "Un nouveau lien vient de vous être envoyé.",
+      "failed": "Envoi impossible pour le moment."
+    },
+    "pwa": {
+      "title": "Installer CAP ALI",
+      "text": "Ajoutez CAP ALI à votre écran d'accueil pour y accéder plus rapidement.",
+      "later": "Plus tard",
+      "install": "Installer"
+    },
+    "unsubscribe": {
+      "title": "Se désinscrire",
+      "invalid": "Ce lien de désinscription est incomplet. Utilisez le lien reçu par email.",
+      "newsletter": "Vous ne recevrez plus la newsletter CAP ALI.",
+      "alerts": "Vous ne recevrez plus les alertes (nouveaux événements, nouvelles ressources, réponses du forum).",
+      "hint": "Vous pourrez réactiver les emails à tout moment depuis votre profil.",
+      "confirm": "Confirmer la désinscription",
+      "loading": "Désinscription…",
+      "failed": "La désinscription a échoué. Réessayez plus tard."
+    },
+    "deleted": {
+      "title": "Votre compte a été supprimé",
+      "text": "Vos données personnelles ont été effacées et vos anciennes contributions au forum sont désormais anonymes. Un email de confirmation vous a été envoyé.",
+      "thanks": "Merci d'avoir fait partie de la communauté CAP ALI. Vous serez toujours le bienvenu(e)."
     }
   }
 }

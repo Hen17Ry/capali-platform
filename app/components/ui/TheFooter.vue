@@ -43,7 +43,7 @@
           <ul>
             <li><NuxtLinkLocale to="/orientation">{{ $t('nav.orientation') }}</NuxtLinkLocale></li>
             <li><NuxtLinkLocale to="/galleries">{{ $t('nav.gallery') }}</NuxtLinkLocale></li>
-            <li><a href="mailto:hello@capali.org">{{ $t('footer.contact_us') }}</a></li>
+            <li><a :href="`mailto:${contactEmail}`">{{ $t('footer.contact_us') }}</a></li>
           </ul>
         </div>
 
@@ -65,6 +65,10 @@
     </div>
   </footer>
 </template>
+
+<script setup lang="ts">
+const { contactEmail } = useLegalInfo()
+</script>
 
 <style scoped>
 .footer { background: var(--neutral-900); color: var(--neutral-300); padding-top: 0; }
