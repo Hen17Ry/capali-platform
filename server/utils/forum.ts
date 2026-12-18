@@ -5,16 +5,36 @@ import type { AuthUser } from './auth'
 import { emailService } from './email'
 import { logger } from './logger'
 
-/** Catégories proposées par l'interface (app/pages/forum/index.vue). */
+/**
+ * Catégories du forum = thématiques des ressources (cahier des charges §4.4 : « mêmes thèmes que les ressources »),
+ * plus « général » pour les questions qui ne relèvent d'aucun thème (écart documenté, PD-12). Codes stables, libellés
+ * traduits par l'interface.
+ */
 export const FORUM_CATEGORIES = [
-  'Général',
-  'Logement',
-  'Études',
-  'Emploi & Stages',
-  'Démarches Administratives',
-  'Vie Quotidienne',
-  'Événements',
+  'general', 'logement', 'banque', 'etudes', 'emploi', 'vie_quotidienne', 'sante', 'orientation', 'droits',
 ] as const
+export type ForumCategory = (typeof FORUM_CATEGORIES)[number]
+
+/** Anciennes catégories enregistrées en toutes lettres : lues comme le thème correspondant, sans réécrire les données. */
+export const LEGACY_FORUM_CATEGORIES: Record<string, ForumCategory> = {
+  'Général': 'general',
+  'Logement': 'logement',
+  'Études': 'etudes',
+  'Emploi & Stages': 'emploi',
+  'Démarches Administratives': 'droits',
+  'Vie Quotidienne': 'vie_quotidienne',
+  'Événements': 'general',
+}
+
+export function normalizeForumCategory(value: string | undefined | null): ForumCategory {
+  if (value && (FORUM_CATEGORIES as readonly string[]).includes(value)) return value as ForumCategory
+  return (value && LEGACY_FORUM_CATEGORIES[value]) || 'general'
+}
+
+/** Valeurs stockées correspondant à un thème : le code et les anciens libellés qui y mènent. */
+export function storedCategoriesFor(category: ForumCategory): string[] {
+  return [category, ...Object.entries(LEGACY_FORUM_CATEGORIES).filter(([, code]) => code === category).map(([label]) => label)]
+}
 
 /** Champs jamais renvoyés au public : l'identité des signaleurs et les motifs restent réservés à la modération. */
 export const PUBLIC_PROJECTION = { reports: 0 } as const

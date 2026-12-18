@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '../db'
 import { users } from '../db/schema'
+import { recordAudit } from './audit'
 import { httpError } from './http'
 import { logger } from './logger'
 import { deleteAllUserSessions } from './session'
@@ -21,5 +22,6 @@ export async function setUserSuspended(targetId: string, suspended: boolean, adm
     await deleteAllUserSessions(targetId)
   }
   logger.info(suspended ? 'admin.user_suspended' : 'admin.user_unsuspended', { adminId, userId: targetId })
+  await recordAudit({ actorId: adminId, action: suspended ? 'admin.user_suspended' : 'admin.user_unsuspended', targetType: 'user', targetId })
   return updated
 }

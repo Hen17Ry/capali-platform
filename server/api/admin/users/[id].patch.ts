@@ -4,6 +4,7 @@ import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
 import { setUserSuspended } from '~~/server/utils/adminUsers'
 import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { recordAudit } from '~~/server/utils/audit'
 import { logger } from '~~/server/utils/logger'
 import { deleteAllUserSessions } from '~~/server/utils/session'
 import { defineAdminHandler } from '~~/server/utils/auth'
@@ -39,5 +40,6 @@ export default defineAdminHandler(async (event) => {
   // Changement de droits : les sessions ouvertes sont fermées pour repartir sur le nouveau rôle.
   if (body.isAdmin !== undefined) await deleteAllUserSessions(id)
   logger.info('admin.user_updated', { adminId, userId: id, fields: Object.keys(updates) })
+  await recordAudit({ actorId: adminId, action: 'admin.user_updated', targetType: 'user', targetId: id, metadata: { isAdmin: body.isAdmin, status: body.status } })
   return { data: updated }
 })

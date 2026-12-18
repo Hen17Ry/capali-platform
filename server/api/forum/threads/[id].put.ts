@@ -16,9 +16,11 @@ export default defineEventHandler(async (event) => {
   const { title, content } = await validateBody(event, editSchema)
   await requireMongo()
 
-  const thread = await ForumThread.findById(id, { authorId: 1 }).lean()
+  const thread = await ForumThread.findById(id, { authorId: 1, isClosed: 1 }).lean()
   if (!thread) throw httpError(404, 'Discussion introuvable.', 'NOT_FOUND')
   if (!canManage(user, thread.authorId)) throw httpError(403, 'Vous ne pouvez modifier que vos propres discussions.', 'FORBIDDEN')
+  // Discussion fermée par l'équipe : figée, sauf pour les administrateurs.
+  if (thread.isClosed && !user.isAdmin) throw httpError(403, 'Cette discussion est fermée : elle ne peut plus être modifiée.', 'FORBIDDEN')
 
   const updated = await ForumThread.findByIdAndUpdate(id, { $set: { title, content } }, { returnDocument: 'after', projection: PUBLIC_PROJECTION }).lean()
   return { data: updated }

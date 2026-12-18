@@ -3,6 +3,8 @@ import type { ForumReport } from './ForumThread'
 
 export interface ForumPostDoc {
   threadId: mongoose.Types.ObjectId
+  /** Réponse à une autre réponse (un seul niveau d'imbrication, cahier des charges §4.4). */
+  parentId?: mongoose.Types.ObjectId | null
   content: string
   authorId: string // users.id (PostgreSQL)
   authorName: string
@@ -16,6 +18,7 @@ export interface ForumPostDoc {
 
 const forumPostSchema = new mongoose.Schema<ForumPostDoc>({
   threadId: { type: mongoose.Schema.Types.ObjectId, ref: 'ForumThread', required: true },
+  parentId: { type: mongoose.Schema.Types.ObjectId, ref: 'ForumPost', default: null },
   content: { type: String, required: true, maxlength: 5000 },
   authorId: { type: String, required: true, index: true },
   authorName: { type: String, required: true },
