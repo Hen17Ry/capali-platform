@@ -4,6 +4,7 @@ import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
 import { emailService } from '~~/server/utils/email'
 import { logger } from '~~/server/utils/logger'
+import { clearLoginThrottle } from '~~/server/utils/loginThrottle'
 import { httpError, passwordSchema, validateBody } from '~~/server/utils/http'
 import { assertAcceptableNewPassword, hashUserPassword } from '~~/server/utils/password'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
@@ -42,6 +43,7 @@ export default defineEventHandler(async (event) => {
 
   // Toutes les sessions ouvertes (y compris celle d'un éventuel attaquant) sont fermées.
   await deleteAllUserSessions(user.id)
+  await clearLoginThrottle(user.email)
   logger.info('auth.password_reset_completed', { userId: user.id })
   void emailService.sendSecurityAlert(user.email, 'Le mot de passe de votre compte vient d\'être modifié et toutes vos sessions ont été déconnectées.')
 

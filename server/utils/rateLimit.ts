@@ -1,3 +1,4 @@
+import { isIPv6 } from 'node:net'
 import { getRequestHeader, setResponseHeader, type H3Event } from 'h3'
 import { getRedis } from './redis'
 import { getConfig } from './config'
@@ -12,6 +13,27 @@ interface RateLimitOptions {
 
 function normalizeIp(ip: string): string {
   return ip.startsWith('::ffff:') ? ip.slice(7) : ip
+}
+
+/** Développe une adresse IPv6 (« 2001:db8::1 ») en 8 groupes de 4 chiffres hexadécimaux. */
+function expandIpv6(ip: string): string[] | null {
+  const address = ip.split('%')[0]!.toLowerCase()
+  if (!isIPv6(address)) return null
+  const [head = '', tail = ''] = address.split('::')
+  const left = head ? head.split(':') : []
+  const right = address.includes('::') ? (tail ? tail.split(':') : []) : []
+  const missing = 8 - left.length - right.length
+  const groups = address.includes('::') ? [...left, ...Array(missing).fill('0'), ...right] : left
+  return groups.length === 8 ? groups.map(group => group.padStart(4, '0')) : null
+}
+
+/**
+ * Seau de limitation d'une IP : l'adresse IPv4 elle-même, le préfixe /64 pour IPv6 (un abonné dispose en
+ * général d'un /64 entier : compter adresse par adresse rendrait la limite inopérante).
+ */
+export function ipBucket(ip: string): string {
+  const groups = expandIpv6(ip)
+  return groups ? `${groups.slice(0, 4).join(':')}::/64` : ip
 }
 
 /**
@@ -31,7 +53,8 @@ export function getClientIp(event: H3Event, trustProxyHops = getConfig().trustPr
   return normalizeIp(chain[index] ?? remote)
 }
 
-async function hit(redisKey: string, windowSeconds: number): Promise<number> {
+/** Incrémente un compteur à fenêtre fixe ; l'expiration est posée au premier coup et jamais prolongée. */
+export async function hit(redisKey: string, windowSeconds: number): Promise<number> {
   const results = await getRedis().multi()
     .incr(redisKey)
     .expire(redisKey, windowSeconds, 'NX')
@@ -40,7 +63,7 @@ async function hit(redisKey: string, windowSeconds: number): Promise<number> {
 }
 
 export async function checkRateLimit(event: H3Event, actionName: string, options: RateLimitOptions): Promise<number> {
-  const ip = getClientIp(event)
+  const ip = ipBucket(getClientIp(event))
   const keys = [`ratelimit:${actionName}:ip:${ip}`]
   if (options.key) keys.push(`ratelimit:${actionName}:key:${options.key.toLowerCase()}`)
 

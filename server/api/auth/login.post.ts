@@ -4,6 +4,8 @@ import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
 import { emailSchema, httpError, validateBody } from '~~/server/utils/http'
 import { hashUserPassword, needsRehash, verifyAgainstDummy, verifyUserPassword } from '~~/server/utils/password'
+import { logger } from '~~/server/utils/logger'
+import { assertLoginAllowed, loginContext, recordLoginFailure, recordLoginSuccess } from '~~/server/utils/loginThrottle'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
 import { createSession, deleteSession, getSessionIdFromEvent, setSessionCookie } from '~~/server/utils/session'
 
@@ -19,6 +21,9 @@ export default defineEventHandler(async (event) => {
   // 5 tentatives de connexion par minute et par IP (cahier des charges §8.1)
   await checkRateLimit(event, 'login', { windowSeconds: 60, maxRequests: 5 })
   const { email, password, remember } = await validateBody(event, loginSchema)
+  // Puis par compte (attaques réparties sur de nombreuses IP) : server/utils/loginThrottle.ts.
+  const throttle = loginContext(event, email)
+  await assertLoginAllowed(event, throttle)
 
   const [user] = await db
     .select({
@@ -39,9 +44,13 @@ export default defineEventHandler(async (event) => {
   const valid = user?.passwordHash
     ? await verifyUserPassword(password, user.passwordHash)
     : await verifyAgainstDummy(password)
-  if (!user || !valid) throw httpError(401, INVALID_CREDENTIALS, 'UNAUTHORIZED')
+  if (!user || !valid) {
+    await recordLoginFailure(throttle, user?.id ?? null)
+    throw httpError(401, INVALID_CREDENTIALS, 'UNAUTHORIZED')
+  }
 
   if (user.suspendedAt) {
+    logger.warn('auth.login_suspended_account', { userId: user.id })
     throw httpError(403, 'Votre compte est suspendu. Contactez l\'équipe CAP ALI si vous pensez qu\'il s\'agit d\'une erreur.', 'FORBIDDEN')
   }
 
@@ -63,6 +72,7 @@ export default defineEventHandler(async (event) => {
     avatarUrl: user.avatarUrl,
   }, { remember })
   setSessionCookie(event, sessionId, { remember })
+  await recordLoginSuccess(event, throttle, user.id)
 
   return {
     data: {

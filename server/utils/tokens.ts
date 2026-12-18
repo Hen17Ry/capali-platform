@@ -23,6 +23,14 @@ function hmac(value: string): string {
 }
 
 /**
+ * Empreinte à clé (HMAC) d'une donnée : identifiant stable et non réversible, pour des clés Redis ou des journaux
+ * qui ne doivent pas contenir la donnée elle-même (adresse email…). `purpose` sépare les usages.
+ */
+export function keyedHash(purpose: string, value: string, length = 32): string {
+  return crypto.createHmac('sha256', secret()).update(`${purpose}:${value}`).digest('hex').slice(0, length)
+}
+
+/**
  * Jeton signé (HMAC) portant une donnée et une expiration, sans stockage en base.
  * `purpose` sépare les usages : un jeton de désinscription ne vaut pas confirmation d'email.
  */

@@ -15,11 +15,11 @@ export class ApiClient {
   readonly ip: string
   private cookies = new Map<string, string>()
 
-  /** `baseUrl` : autre instance du serveur (tests/api/secondary-server.ts). */
-  constructor(readonly baseUrl: string = BASE_URL) {
+  /** `baseUrl` : autre instance du serveur (tests/api/secondary-server.ts) ; `ip` : adresse imposée (IPv6…). */
+  constructor(readonly baseUrl: string = BASE_URL, options: { ip?: string } = {}) {
     // IP aléatoire (10.x.x.x) : chaque fichier de test repart de zéro, alors que les compteurs Redis persistent.
     const [a, b, c] = crypto.randomBytes(3)
-    this.ip = `10.${a}.${b}.${c}`
+    this.ip = options.ip ?? `10.${a}.${b}.${c}`
     // Double cookie CSRF : le serveur n'exige que l'égalité cookie / en-tête.
     this.cookies.set('capali_csrf', crypto.randomBytes(32).toString('base64url'))
   }
