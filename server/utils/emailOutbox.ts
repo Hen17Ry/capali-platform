@@ -49,8 +49,11 @@ export async function enqueueEmail<T extends OutboxTemplate>(
   input: { template: T, to: string, params: ParamsOf<T>, dedupeKey?: string },
   executor: Executor = db,
 ): Promise<boolean> {
+  // Échéance fixée par l'horloge de l'application, comme la réservation (`claim`) : le `now()` de PostgreSQL, à la
+  // microseconde, serait postérieur à l'heure de l'application, à la milliseconde, et l'email ne serait pas encore dû
+  // pour un traitement lancé dans la même milliseconde (envoi immédiat reporté à la tâche suivante).
   const rows = await executor.insert(emailOutbox)
-    .values({ template: input.template, recipient: input.to, params: input.params, dedupeKey: input.dedupeKey ?? null })
+    .values({ template: input.template, recipient: input.to, params: input.params, dedupeKey: input.dedupeKey ?? null, nextAttemptAt: new Date() })
     .onConflictDoNothing({ target: emailOutbox.dedupeKey })
     .returning({ id: emailOutbox.id })
   return rows.length > 0
