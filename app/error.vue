@@ -17,11 +17,13 @@
 import type { NuxtError } from '#app'
 
 const props = defineProps<{ error: NuxtError }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const statusCode = computed(() => props.error.statusCode ?? 500)
 const kind = computed(() => (statusCode.value === 404 ? 'not_found' : statusCode.value === 403 || statusCode.value === 401 ? 'forbidden' : 'generic'))
 
+// error.vue remplace app.vue : la langue du document doit être reprise ici.
+useHead({ htmlAttrs: { lang: () => locale.value } })
 useSeoMeta({ title: () => t(`errors.${kind.value}_title`), robots: 'noindex' })
 
 function goHome() {

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { baseCompile } from '@intlify/message-compiler'
 import { describe, expect, it } from 'vitest'
 import { I18N_NAMESPACES } from '~~/i18n/namespaces'
 import SERVER_MESSAGES_EN from '~~/i18n/server-messages.en.json'
@@ -57,6 +58,20 @@ describe('fichiers de traduction', () => {
       return other !== undefined && (params(value).join() !== params(other).join() || plurals(value) !== plurals(other))
     }).map(([key]) => key)
     expect(mismatched).toEqual([])
+  })
+
+  it('chaque message se compile avec vue-i18n (caractères réservés @ { } | échappés)', () => {
+    // Le compilateur est celui qu'utilise l'application à l'exécution : un « @ » non échappé (adresse email, mention)
+    // fait échouer le rendu de la page entière (erreur 500), ce que les autres contrôles ne voient pas.
+    const broken: string[] = []
+    for (const [locale, messages] of [['fr', fr], ['en', en]] as const) {
+      for (const [key, text] of messages) {
+        const errors: string[] = []
+        baseCompile(text, { onError: error => errors.push(error.message) })
+        if (errors.length) broken.push(`${locale} ${key} : ${errors[0]}`)
+      }
+    }
+    expect(broken).toEqual([])
   })
 
   it("toute clé écrite en clair dans l'interface existe", () => {
