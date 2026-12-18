@@ -63,6 +63,8 @@ describe('annuaire des mentors', () => {
     expect((response.body.data as Array<{ id: string }>).map((mentor) => mentor.id)).not.toContain(
       user.id
     )
+    // Au plus trois suggestions (scénario 3.1 : « 2 à 3 mentors compatibles »).
+    expect((response.body.data as unknown[]).length).toBeLessThanOrEqual(3)
   })
 })
 

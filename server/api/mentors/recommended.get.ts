@@ -40,7 +40,8 @@ export default defineEventHandler(async (event) => {
     .innerJoin(mentorProfiles, eq(users.id, mentorProfiles.userId))
     .where(and(...availableMentorConditions(), ne(users.id, user.id), sql`${activeMenteesSql} < ${mentorProfiles.maxMentees}`))
     .orderBy(desc(totalScore), desc(users.createdAt))
-    .limit(4)
+    // Scénario 3.1 du cahier des charges : « 2 à 3 mentors compatibles » proposés (MEN-17).
+    .limit(3)
 
   return { data: recommended }
 })
