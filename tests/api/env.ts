@@ -43,6 +43,10 @@ export function serverEnv(paymentMockUrl: string): Record<string, string> {
     NUXT_KKIAPAY_WEBHOOK_SECRET: TEST_ENV.kkiapay.webhookSecret,
     NUXT_KKIAPAY_API_BASE: paymentMockUrl,
     NUXT_PWNED_PASSWORDS_API: `${paymentMockUrl}/pwned`,
+    // Google OAuth : identifiants fictifs, fournisseur simulé (tests/api/payment-mock.ts).
+    NUXT_GOOGLE_CLIENT_ID: 'capali-tests.apps.googleusercontent.com',
+    NUXT_GOOGLE_CLIENT_SECRET: 'google-client-secret-tests',
+    NUXT_GOOGLE_DISCOVERY_URL: `${paymentMockUrl}/google/.well-known/openid-configuration`,
     // Chaque client de test se présente avec sa propre IP (X-Forwarded-For) : les limites de débit restent actives.
     NUXT_TRUST_PROXY_HOPS: '1',
     NUXT_DISABLE_CRON: 'true',

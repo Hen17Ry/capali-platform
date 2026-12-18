@@ -43,6 +43,7 @@ export async function createMentor(profile: Partial<typeof schema.mentorProfiles
     maxMentees: 2,
     isValidated: true,
     validatedAt: new Date(),
+    reviewStatus: 'validated',
     currentProfession: 'Ingénieure',
     ...profile,
   })

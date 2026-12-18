@@ -406,6 +406,10 @@ describe('Kkiapay : rapprochement automatique côté serveur (§2.4)', () => {
       failureReason: 'no_payment_received',
     })
     expect((await donation(donationId)).status).toBe('failed')
+    // Aucune transaction connue : impossible de vérifier chez Kkiapay, l'équipe est alertée (rapprochement manuel).
+    const alerts = await db.select().from(schema.notifications)
+      .where(and(eq(schema.notifications.userId, admin.user.id), eq(schema.notifications.type, 'admin_message')))
+    expect(alerts.some(alert => (alert.payload as { params?: { kind?: string } }).params?.kind === 'manual_reconciliation')).toBe(true)
   })
 
   it('9. paiement échoué puis réussi au second essai dans le même widget', async () => {

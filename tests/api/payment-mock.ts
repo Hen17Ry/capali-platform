@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 
 /**
  * Faux services tiers pour les tests d'API : Stripe (sessions Checkout, charges, remboursements), Kkiapay (statut
- * de transaction), Pwned Passwords (API par plage). Les tests pilotent l'état via /__mock/* (marquer une session
+ * de transaction), Pwned Passwords (API par plage), Google (OpenID Connect : découverte, clés, échange du code). Les tests pilotent l'état via /__mock/* (marquer une session
  * payée, rembourser, déclarer une transaction Kkiapay, ralentir ou couper un service). Aucun paiement réel.
  */
 interface Session {
@@ -68,7 +69,25 @@ function json(res: ServerResponse, status: number, payload: unknown) {
   res.end(JSON.stringify(payload))
 }
 
+/** Identifiants OAuth Google fictifs du serveur de test (aucun identifiant réel). */
+export const GOOGLE_TEST_CLIENT = {
+  id: 'capali-tests.apps.googleusercontent.com',
+  secret: 'google-client-secret-tests',
+}
+
+interface GoogleCode {
+  claims: Record<string, unknown>
+  codeChallenge?: string
+  /** Signe le jeton avec une clé inconnue de la JWKS publiée (jeton falsifié). */
+  forge?: boolean
+}
+
 export async function startPaymentMock(): Promise<PaymentMock> {
+  // Google : clé de signature publiée dans la JWKS, et clé « pirate » absente de la JWKS.
+  const googleKey = await generateKeyPair('RS256', { extractable: true })
+  const rogueKey = await generateKeyPair('RS256', { extractable: true })
+  const googleJwk = { ...(await exportJWK(googleKey.publicKey)), kid: 'mock-google-1', alg: 'RS256', use: 'sig' }
+  const googleCodes = new Map<string, GoogleCode>()
   const sessions = new Map<string, Session>()
   const kkiapay = new Map<string, KkiapayTx>()
   const kkiapayCalls = new Map<string, number>()
@@ -221,6 +240,45 @@ export async function startPaymentMock(): Promise<PaymentMock> {
       const { delayMs, ...visible } = transaction
       if (delayMs) await new Promise(resolve => setTimeout(resolve, delayMs))
       return json(res, 200, { transactionId, fees: 0, ...visible })
+    }
+
+    // ─── Google OpenID Connect (https://developers.google.com/identity/openid-connect/openid-connect) ───
+    if (url.pathname === '/__mock/google/codes' && req.method === 'POST') {
+      const { code, ...entry } = JSON.parse(body) as GoogleCode & { code: string }
+      googleCodes.set(code, entry)
+      return json(res, 200, {})
+    }
+    if (url.pathname === '/google/.well-known/openid-configuration') {
+      const base = `http://${req.headers.host}/google`
+      return json(res, 200, {
+        issuer: 'https://accounts.google.com',
+        authorization_endpoint: `${base}/auth`,
+        token_endpoint: `${base}/token`,
+        jwks_uri: `${base}/certs`,
+        code_challenge_methods_supported: ['plain', 'S256'],
+        id_token_signing_alg_values_supported: ['RS256'],
+      })
+    }
+    if (url.pathname === '/google/certs') return json(res, 200, { keys: [googleJwk] })
+    if (url.pathname === '/google/token' && req.method === 'POST') {
+      const form = new URLSearchParams(body)
+      const entry = googleCodes.get(form.get('code') ?? '')
+      googleCodes.delete(form.get('code') ?? '')
+      if (!entry) return json(res, 400, { error: 'invalid_grant' })
+      if (form.get('client_id') !== GOOGLE_TEST_CLIENT.id || form.get('client_secret') !== GOOGLE_TEST_CLIENT.secret) {
+        return json(res, 401, { error: 'invalid_client' })
+      }
+      if (form.get('grant_type') !== 'authorization_code' || !form.get('redirect_uri')) return json(res, 400, { error: 'invalid_request' })
+      // PKCE : le vérificateur doit correspondre au défi envoyé dans l'URL d'autorisation.
+      if (entry.codeChallenge) {
+        const challenge = createHash('sha256').update(form.get('code_verifier') ?? '').digest('base64url')
+        if (challenge !== entry.codeChallenge) return json(res, 400, { error: 'invalid_grant', error_description: 'code_verifier' })
+      }
+      const now = Math.floor(Date.now() / 1000)
+      const idToken = await new SignJWT({ iss: 'https://accounts.google.com', aud: GOOGLE_TEST_CLIENT.id, azp: GOOGLE_TEST_CLIENT.id, iat: now, exp: now + 3600, ...entry.claims })
+        .setProtectedHeader({ alg: 'RS256', kid: 'mock-google-1', typ: 'JWT' })
+        .sign(entry.forge ? rogueKey.privateKey : googleKey.privateKey)
+      return json(res, 200, { access_token: 'ya29.mock', expires_in: 3599, token_type: 'Bearer', scope: 'openid email profile', id_token: idToken })
     }
 
     // ─── API Resend (https://resend.com/docs/api-reference/emails/send-email) ───

@@ -170,6 +170,7 @@ describe("nouveaux mots de passe : règles appliquées par l'API", () => {
       name: 'Nouveau Membre',
       email,
       password,
+      status: 'newcomer',
       acceptTerms: true,
     })
 

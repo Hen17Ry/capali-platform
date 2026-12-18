@@ -1,11 +1,13 @@
+import crypto from 'node:crypto'
+import { and, eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
-import { signedIn, signedInAdmin } from './db'
+import { db, schema, signedIn, signedInAdmin } from './db'
 
 const thread = (title = 'Trouver un logement à Lyon') => ({
   title,
   content: 'Bonjour, des conseils pour trouver un logement étudiant à Lyon ?',
-  category: 'Logement',
+  category: 'logement',
   tags: ['lyon'],
 })
 
@@ -86,5 +88,119 @@ describe('forum', () => {
     const id = await createThread(client)
     expect((await client.post('/api/forum/report', { targetType: 'thread', targetId: id, reason: 'auto-signalement' })).status).toBe(200)
     expect((await new ApiClient().get(`/api/forum/threads/${id}`)).status).toBe(200)
+  })
+})
+
+describe('forum : catégories, recherche et vues', () => {
+  it('catégories = thèmes des ressources ; anciens libellés acceptés et convertis', async () => {
+    const { client } = await signedIn()
+    const legacy = await client.post('/api/forum/threads', { ...thread(), category: 'Démarches Administratives' })
+    expect(legacy.status).toBe(200)
+    const id = legacy.body.data._id as string
+    expect((await new ApiClient().get(`/api/forum/threads/${id}`)).body.data.thread.category).toBe('droits')
+    const listed = await new ApiClient().get('/api/forum/threads?category=droits&limit=50')
+    expect(listed.body.data.some((item: { _id: string }) => item._id === id)).toBe(true)
+    expect((await client.post('/api/forum/threads', { ...thread(), category: 'sante' })).status).toBe(200)
+  })
+
+  it('recherche par mot-clé dans le titre et le message', async () => {
+    const { client } = await signedIn()
+    const word = `mot${crypto.randomBytes(4).toString('hex')}`
+    const id = await createThread(client, 'Titre sans le mot recherché')
+    expect((await client.put(`/api/forum/threads/${id}`, { title: 'Titre sans le mot recherché', content: `Le contenu contient ${word} quelque part.` })).status).toBe(200)
+    const found = await new ApiClient().get(`/api/forum/threads?search=${word}`)
+    expect(found.body.data.map((item: { _id: string }) => item._id)).toEqual([id])
+  })
+
+  it('une vue par visiteur : recharger la page ne gonfle pas le compteur (P3-12)', async () => {
+    const { client } = await signedIn()
+    const id = await createThread(client)
+    const visitor = new ApiClient()
+    const first = await visitor.get(`/api/forum/threads/${id}`)
+    const again = await visitor.get(`/api/forum/threads/${id}`)
+    expect(again.body.data.thread.viewCount).toBe(first.body.data.thread.viewCount)
+    const other = await new ApiClient().get(`/api/forum/threads/${id}`)
+    expect(other.body.data.thread.viewCount).toBe(first.body.data.thread.viewCount + 1)
+  })
+
+  it('réponses paginées et réponse à une réponse (un seul niveau)', async () => {
+    const { client } = await signedIn()
+    const id = await createThread(client)
+    const first = await client.post(`/api/forum/threads/${id}/posts`, { content: 'Première réponse' })
+    const nested = await client.post(`/api/forum/threads/${id}/posts`, { content: 'Réponse à la première', parentId: first.body.data._id })
+    expect(nested.status).toBe(200)
+    expect(nested.body.data.parentId).toBe(first.body.data._id)
+    expect((await client.post(`/api/forum/threads/${id}/posts`, { content: 'Trop profond', parentId: nested.body.data._id })).status).toBe(400)
+    const detail = await new ApiClient().get(`/api/forum/threads/${id}?page=1`)
+    expect(detail.body.meta).toMatchObject({ page: 1, perPage: 50, total: 2, totalPages: 1 })
+  })
+})
+
+describe('forum : modération par l\'équipe', () => {
+  it('épingler, fermer, rouvrir, désépingler : réservé aux administrateurs et journalisé', async () => {
+    const { client: author, user } = await signedIn()
+    const id = await createThread(author, 'Discussion à modérer')
+    expect((await author.patch(`/api/admin/forum/threads/${id}`, { action: 'pin' })).status).toBe(403)
+    expect((await new ApiClient().patch(`/api/admin/forum/threads/${id}`, { action: 'pin' })).status).toBe(401)
+
+    const { client: admin, user: adminUser } = await signedInAdmin()
+    expect((await admin.patch(`/api/admin/forum/threads/${id}`, { action: 'explode' })).status).toBe(400)
+    expect((await admin.patch('/api/admin/forum/threads/0123456789abcdef01234567', { action: 'pin' })).status).toBe(404)
+
+    const pinned = await admin.patch(`/api/admin/forum/threads/${id}`, { action: 'pin' })
+    expect(pinned.body.data.isPinned).toBe(true)
+    // Épinglée : en tête de liste, quel que soit le tri.
+    await createThread(author, 'Discussion plus récente')
+    for (const sort of ['newest', 'popular']) {
+      const list = await new ApiClient().get(`/api/forum/threads?sort=${sort}&limit=50`)
+      const firstUnpinned = list.body.data.findIndex((item: { isPinned: boolean }) => !item.isPinned)
+      const index = list.body.data.findIndex((item: { _id: string }) => item._id === id)
+      expect(index).toBeGreaterThanOrEqual(0)
+      expect(firstUnpinned === -1 || index < firstUnpinned).toBe(true)
+    }
+
+    // Fermée : plus de réponse ni de modification, sauf pour l'équipe ; lecture toujours possible.
+    const reply = await author.post(`/api/forum/threads/${id}/posts`, { content: 'Réponse avant fermeture' })
+    expect((await admin.patch(`/api/admin/forum/threads/${id}`, { action: 'close' })).body.data.isClosed).toBe(true)
+    expect((await author.post(`/api/forum/threads/${id}/posts`, { content: 'Encore une réponse' })).status).toBe(403)
+    expect((await author.put(`/api/forum/threads/${id}`, { title: 'Titre modifié après fermeture', content: thread().content })).status).toBe(403)
+    expect((await author.put(`/api/forum/posts/${reply.body.data._id}`, { content: 'Réponse modifiée après fermeture' })).status).toBe(403)
+    expect((await admin.put(`/api/forum/threads/${id}`, { title: 'Titre corrigé par l\'équipe', content: thread().content })).status).toBe(200)
+    expect((await new ApiClient().get(`/api/forum/threads/${id}`)).status).toBe(200)
+
+    expect((await admin.patch(`/api/admin/forum/threads/${id}`, { action: 'reopen' })).body.data.isClosed).toBe(false)
+    expect((await author.post(`/api/forum/threads/${id}/posts`, { content: 'Réponse après réouverture' })).status).toBe(200)
+    expect((await admin.patch(`/api/admin/forum/threads/${id}`, { action: 'unpin' })).body.data.isPinned).toBe(false)
+
+    const audit = await db.select().from(schema.auditLogs).where(and(eq(schema.auditLogs.targetType, 'forum_thread'), eq(schema.auditLogs.targetId, id)))
+    expect(audit.map(entry => entry.action).sort()).toEqual(['forum.thread_close', 'forum.thread_pin', 'forum.thread_reopen', 'forum.thread_unpin'])
+    expect(audit.every(entry => entry.actorId === adminUser.id)).toBe(true)
+    // L'auteur est prévenu de la fermeture et de la réouverture.
+    const notifications = await db.select().from(schema.notifications).where(and(eq(schema.notifications.userId, user.id), eq(schema.notifications.type, 'forum_moderation')))
+    expect(notifications).toHaveLength(2)
+  })
+
+  it('signalement : masquer, avertir l\'auteur, supprimer — chaque décision est journalisée', async () => {
+    const { client: author, user } = await signedIn()
+    const { client: reporter } = await signedIn()
+    const { client: admin } = await signedInAdmin()
+
+    const hidden = await createThread(author, 'Contenu à masquer')
+    await reporter.post('/api/forum/report', { targetType: 'thread', targetId: hidden, reason: 'Hors sujet' })
+    expect((await admin.patch(`/api/admin/reports/${hidden}`, { action: 'hide', type: 'thread' })).status).toBe(200)
+    expect((await new ApiClient().get(`/api/forum/threads/${hidden}`)).status).toBe(404)
+    // Traité : il quitte la file de modération.
+    const queue = await admin.get('/api/admin/reports')
+    expect(queue.body.data.some((item: { id: string }) => item.id === hidden)).toBe(false)
+
+    const warned = await createThread(author, 'Contenu qui mérite un avertissement')
+    await reporter.post('/api/forum/report', { targetType: 'thread', targetId: warned, reason: 'Propos déplacés' })
+    expect((await admin.patch(`/api/admin/reports/${warned}`, { action: 'warn_user', type: 'thread', message: 'Merci de rester courtois.' })).status).toBe(200)
+
+    const actions = await db.select({ action: schema.auditLogs.action }).from(schema.auditLogs)
+      .where(eq(schema.auditLogs.targetType, 'thread'))
+    expect(actions.map(entry => entry.action)).toEqual(expect.arrayContaining(['moderation.content_hidden', 'moderation.user_warned']))
+    const notified = await db.select().from(schema.notifications).where(and(eq(schema.notifications.userId, user.id), eq(schema.notifications.type, 'forum_moderation')))
+    expect(notified).toHaveLength(2)
   })
 })

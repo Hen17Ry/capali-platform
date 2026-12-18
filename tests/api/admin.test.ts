@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
 import { db, getUser, schema, signedIn, signedInAdmin, uniqueEmail } from './db'
@@ -159,5 +159,125 @@ describe('galeries et événements', () => {
     const freeEvent = await createEvent(admin)
     expect((await admin.delete(`/api/admin/events/${freeEvent}`)).status).toBe(200)
     expect((await admin.get(`/api/admin/events/${freeEvent}`)).status).toBe(404)
+  })
+})
+
+describe('candidatures mentors (cahier des charges §4.2, scénario 3.4)', () => {
+  async function application() {
+    const { user, client } = await signedIn({ status: 'mentor', name: 'Candidate Mentor' })
+    await db.insert(schema.mentorProfiles).values({ userId: user.id, maxMentees: 2, currentProfession: 'Juriste' })
+    return { user, client }
+  }
+
+  it('demande de compléments, retour en attente après mise à jour, puis validation ; tout est journalisé', async () => {
+    const { client: admin, user: adminUser } = await signedInAdmin()
+    const { user, client } = await application()
+
+    const pending = await admin.get('/api/admin/mentors?filter=pending')
+    expect(pending.body.data.some((mentor: { userId: string }) => mentor.userId === user.id)).toBe(true)
+
+    expect((await admin.patch(`/api/admin/mentors/${user.id}`, { action: 'request_info' })).status).toBe(400)
+    expect((await admin.patch(`/api/admin/mentors/${user.id}`, { action: 'request_info', note: 'Merci de préciser votre parcours en France.' })).status).toBe(200)
+    const [asked] = await db.select().from(schema.mentorProfiles).where(eq(schema.mentorProfiles.userId, user.id))
+    expect(asked).toMatchObject({ reviewStatus: 'info_requested', reviewNote: 'Merci de préciser votre parcours en France.', reviewedBy: adminUser.id })
+
+    // Le candidat complète son profil : la candidature revient dans la file d'attente.
+    expect((await client.patch('/api/user/profile', { presentation: 'Arrivée en France en 2015, juriste à Lyon depuis 2019, je connais bien les démarches.' })).status).toBe(200)
+    const [back] = await db.select().from(schema.mentorProfiles).where(eq(schema.mentorProfiles.userId, user.id))
+    expect(back?.reviewStatus).toBe('pending')
+
+    expect((await admin.patch(`/api/admin/mentors/${user.id}`, { action: 'validate' })).status).toBe(200)
+    const [validated] = await db.select().from(schema.mentorProfiles).where(eq(schema.mentorProfiles.userId, user.id))
+    expect(validated).toMatchObject({ isValidated: true, reviewStatus: 'validated' })
+
+    const audit = await db.select({ action: schema.auditLogs.action }).from(schema.auditLogs).where(eq(schema.auditLogs.targetId, user.id))
+    expect(audit.map(entry => entry.action)).toEqual(expect.arrayContaining(['admin.mentor_request_info', 'admin.mentor_validate']))
+    expect((await client.get('/api/notifications')).body.data.some((item: { type: string }) => item.type === 'mentor_application')).toBe(true)
+  })
+
+  it('refus motivé : le profil n\'apparaît pas dans l\'annuaire', async () => {
+    const { client: admin } = await signedInAdmin()
+    const { user } = await application()
+    expect((await admin.patch(`/api/admin/mentors/${user.id}`, { action: 'refuse', note: 'Profil incomplet.' })).status).toBe(200)
+    const [refused] = await db.select().from(schema.mentorProfiles).where(eq(schema.mentorProfiles.userId, user.id))
+    expect(refused).toMatchObject({ isValidated: false, reviewStatus: 'refused', reviewNote: 'Profil incomplet.' })
+    const directory = await new ApiClient().get('/api/mentors')
+    expect(directory.body.data.some((mentor: { id: string }) => mentor.id === user.id)).toBe(false)
+  })
+})
+
+describe('membres : avertissement et suppression par l\'équipe', () => {
+  it('avertit un membre (email, notification, journal) sans copier le message dans le journal', async () => {
+    const { client: admin } = await signedInAdmin()
+    const { user, client } = await signedIn()
+    expect((await admin.post(`/api/admin/users/${user.id}/warn`, { message: 'court' })).status).toBe(400)
+    expect((await client.post(`/api/admin/users/${user.id}/warn`, { message: 'Message d\'avertissement de test.' })).status).toBe(403)
+    expect((await admin.post(`/api/admin/users/${user.id}/warn`, { message: 'Merci de respecter les règles du forum.' })).status).toBe(200)
+    const [entry] = await db.select().from(schema.auditLogs).where(eq(schema.auditLogs.targetId, user.id))
+    expect(entry?.action).toBe('admin.user_warned')
+    expect(JSON.stringify(entry)).not.toContain('règles du forum')
+    expect((await client.get('/api/notifications')).body.data[0].type).toBe('admin_message')
+  })
+
+  it('supprime un compte après confirmation saisie (anonymisation), jamais le sien', async () => {
+    const { client: admin, user: adminUser } = await signedInAdmin()
+    const { user, client } = await signedIn()
+    expect((await admin.request('DELETE', `/api/admin/users/${user.id}`, { body: { confirmation: 'oui' } })).status).toBe(400)
+    expect((await admin.request('DELETE', `/api/admin/users/${adminUser.id}`, { body: { confirmation: 'SUPPRIMER' } })).status).toBe(400)
+    expect((await admin.request('DELETE', `/api/admin/users/${user.id}`, { body: { confirmation: 'SUPPRIMER' } })).status).toBe(200)
+    const deleted = await getUser(user.id)
+    expect(deleted?.deletedAt).toBeInstanceOf(Date)
+    expect(deleted?.email).not.toBe(user.email)
+    expect((await client.get('/api/auth/me')).status).toBe(401)
+  })
+})
+
+describe('journal d\'audit et tableau de bord', () => {
+  it('journal : réservé aux administrateurs, filtrable par action et par cible', async () => {
+    const { client: admin } = await signedInAdmin()
+    const { user } = await signedIn()
+    const { client: member } = await signedIn()
+    await admin.patch(`/api/admin/users/${user.id}`, { action: 'suspend' })
+    await admin.patch(`/api/admin/users/${user.id}`, { action: 'unsuspend' })
+
+    expect((await member.get('/api/admin/audit')).status).toBe(403)
+    expect((await new ApiClient().get('/api/admin/audit')).status).toBe(401)
+    const log = await admin.get(`/api/admin/audit?targetType=user&targetId=${user.id}`)
+    expect(log.status).toBe(200)
+    expect(log.body.data.map((entry: { action: string }) => entry.action)).toEqual(['admin.user_unsuspended', 'admin.user_suspended'])
+    expect(log.body.data[0].actorName).toBe('Admin Test')
+    expect((await admin.get('/api/admin/audit?action=admin.user_')).body.data.length).toBeGreaterThanOrEqual(2)
+    expect((await admin.get('/api/admin/audit?action=DROP TABLE')).status).toBe(400)
+  })
+
+  it('statistiques : inscriptions sur 12 mois, mises en relation du mois, ressources les plus consultées, événements à venir', async () => {
+    const { client: admin } = await signedInAdmin()
+    const [created] = await db.insert(schema.resources).values({ title: 'Ressource consultée', excerpt: 'Résumé', content: '<p>Texte</p>', theme: 'banque', targetLevel: 'first_month', isDraft: false }).returning()
+    await new ApiClient().get(`/api/resources/${created!.id}`)
+
+    const stats = await admin.get('/api/admin/stats')
+    expect(stats.status).toBe(200)
+    const data = stats.body.data
+    expect(data.users.byMonth).toHaveLength(12)
+    expect(data.users.byMonth.at(-1).count).toBeGreaterThanOrEqual(1)
+    expect(data.mentorships).toEqual(expect.objectContaining({ pending: expect.any(Number), accepted: expect.any(Number), newThisMonth: expect.any(Number) }))
+    expect(data.topResources.some((item: { id: string, viewCount: number }) => item.id === created!.id && item.viewCount >= 1)).toBe(true)
+    expect(Array.isArray(data.upcomingEventList)).toBe(true)
+  })
+})
+
+describe('chiffres publics de la page d\'accueil', () => {
+  it('uniquement des totaux réels, masqués sous le seuil de publication', async () => {
+    const response = await new ApiClient().get('/api/public/stats')
+    expect(response.status).toBe(200)
+    const data = response.body.data as Record<string, number | null>
+    expect(Object.keys(data).sort()).toEqual(['countries', 'events', 'members', 'mentors', 'mentorships', 'minimum', 'resources', 'upcomingEvents'])
+    for (const key of ['members', 'mentors', 'resources', 'events', 'mentorships'] as const) {
+      expect(data[key] === null || (data[key] as number) >= data.minimum!).toBe(true)
+    }
+    const [{ value: members } = { value: 0 }] = await db.select({ value: sql<number>`count(*)::int` }).from(schema.users)
+      .where(sql`${schema.users.deletedAt} is null and ${schema.users.suspendedAt} is null and ${schema.users.isAdmin} = false and ${schema.users.emailVerifiedAt} is not null`)
+    // Valeur mise en cache 10 minutes : elle ne dépasse jamais le total réel.
+    if (data.members !== null) expect(data.members).toBeLessThanOrEqual(members)
   })
 })

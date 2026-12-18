@@ -1,8 +1,13 @@
 import { eq } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
 import { createUser, db, getUser, schema, signedIn, TEST_PASSWORD, uniqueEmail } from './db'
-import { hashToken, signAsServer } from './tokens'
+import Redis from 'ioredis'
+import { TEST_ENV } from './env'
+import { hashToken, keyedHashAsServer, signAsServer } from './tokens'
+
+const redis = new Redis(TEST_ENV.redisUrl, { lazyConnect: true })
+afterAll(() => redis.disconnect())
 
 const registration = (email: string) => ({
   name: 'Awa Koffi',
@@ -47,28 +52,64 @@ describe('inscription', () => {
     expect(response.body.data.code).toBe('VALIDATION_ERROR')
   })
 
-  it('crée le compte, ouvre la session et attend la confirmation de l\'email', async () => {
+  it('crée le compte sans ouvrir de session et attend la confirmation de l\'email (PD-02)', async () => {
     const client = new ApiClient()
     const email = uniqueEmail('inscription')
     const response = await client.post('/api/auth/register', registration(email.toUpperCase()))
     expect(response.status).toBe(200)
-    expect(response.body.data.user).toMatchObject({ email, emailVerified: false, isAdmin: false })
-    expect(client.cookie('capali_session')).toBeTruthy()
+    expect(response.body.data).toEqual({ email, verificationRequired: true })
+    expect(client.cookie('capali_session')).toBeFalsy()
 
-    const user = await getUser(response.body.data.user.id)
+    const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email))
     expect(user?.termsAcceptedAt).toBeInstanceOf(Date)
+    expect(user?.emailVerifiedAt).toBeNull()
     expect(user?.passwordHash).toMatch(/^\$2[aby]\$12\$/)
+    // Le membre se connecte ensuite avec son mot de passe (accès limité tant que l'adresse n'est pas confirmée).
+    expect((await client.post('/api/auth/login', { email, password: 'motdepasse-solide' })).status).toBe(200)
+  })
+
+  it('exige le statut (cahier des charges §4.1)', async () => {
+    const { status: _status, ...withoutStatus } = registration(uniqueEmail())
+    expect((await new ApiClient().post('/api/auth/register', withoutStatus)).status).toBe(400)
   })
 
   it('ignore les champs interdits (isAdmin)', async () => {
-    const response = await new ApiClient().post('/api/auth/register', { ...registration(uniqueEmail()), isAdmin: true })
-    expect(response.body.data.user.isAdmin).toBe(false)
+    const email = uniqueEmail()
+    const response = await new ApiClient().post('/api/auth/register', { ...registration(email), isAdmin: true })
+    expect(response.status).toBe(200)
+    const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email))
+    expect(user?.isAdmin).toBe(false)
   })
 
-  it('refuse un email déjà utilisé', async () => {
+  it('email déjà utilisé : même réponse qu\'un nouveau compte, mot de passe existant inchangé (PD-02)', async () => {
     const user = await createUser()
-    const response = await new ApiClient().post('/api/auth/register', registration(user.email))
-    expect(response.status).toBe(409)
+    const before = await getUser(user.id)
+    const fresh = await new ApiClient().post('/api/auth/register', registration(uniqueEmail('nouveau')))
+    const client = new ApiClient()
+    const duplicate = await client.post('/api/auth/register', { ...registration(user.email), password: 'une-tout-autre-phrase' })
+
+    expect(duplicate.status).toBe(fresh.status)
+    expect(Object.keys(duplicate.body).sort()).toEqual(Object.keys(fresh.body).sort())
+    expect(duplicate.body.message).toBe(fresh.body.message)
+    expect(duplicate.body.data).toEqual({ email: user.email, verificationRequired: true })
+    expect(client.cookie('capali_session')).toBeFalsy()
+    const after = await getUser(user.id)
+    expect(after?.passwordHash).toBe(before?.passwordHash)
+    expect(after?.name).toBe(before?.name)
+    // L'ancien mot de passe fonctionne toujours, le nouveau non.
+    expect((await new ApiClient().post('/api/auth/login', { email: user.email, password: TEST_PASSWORD })).status).toBe(200)
+    expect((await new ApiClient().post('/api/auth/login', { email: user.email, password: 'une-tout-autre-phrase' })).status).toBe(401)
+  })
+
+  it('email déjà utilisé : un seul email d\'avertissement par adresse et par quart d\'heure', async () => {
+    const user = await createUser()
+    const key = `register-notice:${keyedHashAsServer('register-notice', user.email)}`
+    await new ApiClient().post('/api/auth/register', registration(user.email))
+    await new ApiClient().post('/api/auth/register', registration(user.email))
+    // Envoi en tâche de fond : la clé apparaît peu après la réponse.
+    await redis.connect().catch(() => undefined)
+    await expect.poll(() => redis.ttl(key), { timeout: 3000 }).toBeGreaterThan(0)
+    expect(await redis.ttl(key)).toBeLessThanOrEqual(900)
   })
 
   it('confirme l\'email par le lien signé, une seule fois', async () => {

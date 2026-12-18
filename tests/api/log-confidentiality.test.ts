@@ -31,6 +31,8 @@ describe('confidentialité des journaux', () => {
 
     const registered = await client.post('/api/auth/register', { name: 'Awa Koffi', email, password: firstPassword, status: 'newcomer', acceptTerms: true })
     expect(registered.status).toBe(200)
+    // Inscription sans session (PD-02) : connexion explicite, dont le cookie ne doit pas apparaître dans les journaux.
+    await client.login(email, firstPassword)
     const sessionCookie = client.cookie('capali_session')
     expect(sessionCookie).toBeTruthy()
     const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email))
