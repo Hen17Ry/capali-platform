@@ -70,6 +70,8 @@ Statuts : **Corrigé** (vérifié par test) · **Ouvert** · **Décision** (choi
 | M4-5 | Résumé hebdomadaire des notifications (§4, Should Have V1.5) | — | **Non implémenté** | Préférence, tâche hebdomadaire, modèle d'email (P3) |
 | M4-6 | Emails, textes juridiques, test d'orientation, éditeurs du back-office en français seulement | `server/emails/templates.ts`… | **Écart justifié** (§9.4 : anglais en V2 ; PD-19) | V2 ([I18N_REPORT.md](I18N_REPORT.md) §4) |
 | M4-7 | Performance et accessibilité à remesurer | — | **Ouvert, P3** | Lighthouse et test de charge en préproduction ; audit au lecteur d'écran (mission 5) |
+| M4-8 | Page de connexion en erreur 500 sur le build de production (aurait bloqué toute connexion : P0) | `i18n/locales/*/auth.json` | **Corrigé** `144835e` ; tous les messages compilés dans les tests | — |
+| M4-9 | `docker compose build` impossible après la première sauvegarde (mise à jour bloquée) | `.dockerignore` | **Corrigé** `91afc9a` ; test de configuration | — |
 
 ## Vérifications qui vous reviennent (aucun accès depuis le dépôt)
 

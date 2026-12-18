@@ -6,11 +6,11 @@
 
 | Suite | Avant le contre-audit | Après le contre-audit | Après la mission 3 | Après la mission 4 | Commande |
 |---|---|---|---|---|---|
-| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, 239 tests | 25 fichiers, **285 tests** | `npm test` |
+| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, 239 tests | 26 fichiers, **288 tests** | `npm test` |
 | Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, 136 tests | 18 fichiers, 215 tests | 21 fichiers, **276 tests** | `npm run test:api` |
 | Routes d'API appelées par un test d'API | 69 / 83 | 83 / 83 | toutes les routes ajoutées par la mission 3 (webhook Kkiapay, reprise d'inscription, paiements et emails de l'administration) sont appelées | toutes les routes ajoutées par la mission 4 (Google, mot de passe, notifications, modération, audit, statistiques publiques, moyens de paiement) | — |
 
-Durée de la suite d'API complète : 293 s (machine de développement, mission 4).
+Durée de la suite d'API complète : 272 s (machine de développement, mission 4).
 
 Tests ajoutés ou étendus par la mission 4 (une fonction n'est comptée « conforme » dans
 [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) que si un de ces tests la couvre) :
@@ -26,7 +26,8 @@ Tests ajoutés ou étendus par la mission 4 (une fonction n'est comptée « conf
 | `tests/api/admin.test.ts` (+7) | Tableau de bord, statistiques publiques (seuil), candidatures mentors (compléments), avertir / supprimer un membre, journal d'audit |
 | `tests/api/event-registration.test.ts` (+3) | État d'inscription et places restantes, retour Stripe dans la langue du visiteur, moyens de paiement sans secret |
 | `tests/api/email-outbox.test.ts` (étendu) | Rappel d'événement aussi dans la cloche, une seule fois, pas pour une place en attente de paiement |
-| `tests/unit/i18n.test.ts` (6) | Parité FR/EN, valeurs non vides, paramètres et pluriels, clés écrites dans le code existantes, messages du serveur traduits |
+| `tests/unit/i18n.test.ts` (7) | Parité FR/EN, valeurs non vides, paramètres et pluriels, **chaque message compilé par le compilateur de vue-i18n utilisé à l'exécution** (ajouté après l'erreur 500 de la page de connexion, F-28), clés écrites dans le code existantes, messages du serveur traduits |
+| `tests/unit/deploy-config.test.ts` (2) | Dossiers montés en écriture par la pile de production exclus du contexte de build (F-29) ; journaux en journald, 89 jours |
 | `tests/unit/forum-mentions.test.ts` (5), `forum-categories.test.ts` (4), `event-status.test.ts` (4), `google-auth.test.ts` (5), `resource-meta.test.ts` (1) | Mentions, catégories, règle d'état des inscriptions, chemins de retour et configuration Google, listes de valeurs des ressources |
 
 Tests ajoutés par la mission 3 (chacun échouait, ou n'existait pas, avant la correction correspondante) :

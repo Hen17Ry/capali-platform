@@ -30,6 +30,10 @@ l'essentiel du back-office. Ce qui reste en français est listé au §4, avec la
 4. Toute clé écrite en clair dans `app/` (`$t('…')`, `t('…')`, `te('…')`) existe (1 169 appels analysés ; une faute de
    frappe volontaire est bien détectée).
 5. Tout message `httpError(…, '…')` du serveur a sa traduction anglaise ; aucune traduction vide ou recopiée.
+6. Chaque message, en français et en anglais, est compilé par le compilateur de vue-i18n que l'application utilise à
+   l'exécution (`@intlify/message-compiler` 11.4.25) : un caractère réservé non échappé (`@`, `{`, `}`, `|`) fait
+   échouer le test. Ajouté après une erreur 500 de la page de connexion sur le build de production (« @ » d'une
+   adresse d'exemple, [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) F-28) ; écrire `{'@'}` pour un « @ » littéral.
 
 Les clés construites dynamiquement (`content.events.status.${status}`…) sont couvertes par les tests de parité des
 listes de valeurs (`forum-categories`, `resource-meta`) et par le repli de `useLabels()` (valeur inconnue affichée

@@ -44,6 +44,12 @@ charges ; corriger ce qui peut l'être sans refonte (mission 5) ; documenter le 
 | F-25 | Traduction | ~100 clés, pages en dur en français | 1 285 clés FR/EN, messages du serveur traduits, tests de parité | `099766c` → `f8299a6` | `i18n.test.ts` |
 | F-26 | Erreurs | Page d'erreur par défaut de Nuxt (anglais, technique) | Page d'erreur traduite | `8f9825e` | manuel |
 | F-27 | Mentor | Délai d'examen de 72 h ouvrables (§4.2) non annoncé | Annoncé à l'inscription et dans le profil | `8f9825e` | `i18n.test.ts` |
+| F-28 | Connexion | **Page de connexion en erreur 500 sur le build de production** (FR et EN) : « @ » non échappé dans le texte d'exemple de l'adresse, lu par vue-i18n comme un message lié ; toutes les pages protégées y renvoyaient | Forme littérale `{'@'}` ; tous les messages compilés par le compilateur de l'application dans les tests | `144835e` | `i18n.test.ts` (échoue sur l'ancienne valeur) |
+| F-29 | Déploiement | **`docker compose build` impossible après la première sauvegarde** : `./backups` (dossiers de root) dans le contexte de build ; lisibles, les copies des bases seraient entrées dans l'étape de build | `backups` exclu par `.dockerignore` | `91afc9a` | `deploy-config.test.ts` (échoue sur l'ancien fichier) |
+| F-30 | Interface | « 1 inscriptions » (tableau de bord) ; réglage « langue de l'interface et des emails » alors que les emails restent en français ; page d'erreur sans `lang` | Pluriel ; libellé exact ; `lang` sur la page d'erreur | `5078e0e`, `144835e` | `i18n.test.ts` |
+
+F-28 à F-30 ont été trouvés en fin de mission sur la pile de production locale construite depuis une copie propre
+(§6), et non par les tests automatiques : les tests d'API n'affichent pas les pages.
 
 ## 3. Balayage du code (consigne §17)
 
@@ -92,3 +98,24 @@ Voir la matrice (§3 à §6) et [RELEASE_BLOCKERS.md](RELEASE_BLOCKERS.md). Prin
 notifications non implémenté ; emails, textes juridiques, test d'orientation et éditeurs du back-office en français
 seulement (PD-19) ; vérifications externes (Google, Resend, Stripe en mode test, Kkiapay en bac à sable) ;
 informations légales à fournir ; mesures de performance et audit d'accessibilité complet à refaire en préproduction.
+
+## 6. Vérification sur la pile de production locale
+
+Copie propre (clone du dernier commit), image construite par `docker compose build`, 9 services sains, 23 migrations
+appliquées au démarrage, secrets aléatoires jetables, Caddy en HTTPS (certificat local). Aucun paiement ni email réel
+(clé Resend factice : l'échec d'envoi est journalisé et attendu).
+
+| Contrôle | Résultat |
+|---|---|
+| `/api/health` | `ok` (base, Redis, MongoDB), y compris après redémarrage de l'application |
+| Toutes les pages publiques, FR et EN (38 adresses) | 200 après F-28 ; pages protégées : redirection vers la connexion ; adresse inconnue : page d'erreur traduite (404, `lang` correct) |
+| Navigateur (Chrome) : inscription en 3 étapes | Réponse publique identique (option B) ; compte créé non confirmé |
+| Navigateur : connexion, espace membre, notifications, profil (FR et EN) | Fonctionnent ; avatar à initiales ; Google indiqué indisponible (non configuré) ; aucune erreur de l'application dans la console |
+| Navigateur : back-office (16 pages, FR et EN) | Toutes affichées ; tableau de bord calculé sur les données réelles |
+| Session après redémarrage | Conservée (Redis) |
+| Mentions légales sans configuration | « à compléter » affiché ; `config.legal_incomplete` journalisé au démarrage |
+| Moyens de paiement, connexion Google sans configuration | Aucun proposé ; `{ google: false }` |
+| Statistiques publiques (1 membre) | Toutes masquées (seuil de 10) |
+| Journaux | Pilote journald : `journalctl CONTAINER_NAME=capali-qa-app-1` et `docker compose logs` |
+| Reconstruction après les sauvegardes | Échouait (F-29) ; réussit après correction |
+| Trivy 0.76.2 sur l'image | Aucune vulnérabilité haute ni critique |

@@ -106,5 +106,11 @@ Corrigé pendant la mission :
 - test d'orientation conditionné à l'inscription à la newsletter → inscription facultative après les résultats ;
 - page d'erreur par défaut de Nuxt (anglais, technique) → page d'erreur traduite avec retour à l'accueil.
 
-Reste à vérifier à la main (aucun test de bout en bout dans un navigateur) : tous les parcours marqués **manuel**
-ci-dessus, en français et en anglais, sur mobile (375 px) et ordinateur.
+Vérifié dans un navigateur sur la pile de production locale (fin de mission 4, [FUNCTIONAL_AUDIT.md](FUNCTIONAL_AUDIT.md) §6) :
+inscription en 3 étapes et réponse identique, connexion, complétion du profil, notifications, profil, langue, pages
+du back-office, en français et en anglais. Deux anomalies trouvées ainsi ont été corrigées (connexion en erreur 500,
+pluriel du tableau de bord).
+
+Reste à vérifier à la main (pas de tests de navigateur automatisés dans le projet) : les autres parcours marqués
+**manuel** ci-dessus (orientation, galeries, forum et mentorat entre deux vrais comptes, paiements en mode test),
+sur mobile (375 px) et ordinateur.
