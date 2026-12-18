@@ -27,7 +27,8 @@ const props = withDefaults(defineProps<{ mode?: 'login' | 'link', next?: string,
 })
 
 const { t } = useI18n()
-const { data: providers } = await useFetch<{ data: { google: boolean } }>('/api/auth/providers', { key: 'auth-providers', server: false, lazy: true })
+// Lu pendant le rendu serveur : le bouton est dans le HTML initial, sans décaler la page à l'hydratation.
+const { data: providers } = await useFetch<{ data: { google: boolean } }>('/api/auth/providers', { key: 'auth-providers' })
 const available = computed(() => providers.value?.data.google === true)
 const pending = ref(false)
 const error = ref('')

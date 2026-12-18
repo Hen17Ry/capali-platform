@@ -12,13 +12,29 @@ function toDate(value: DateInput): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/**
+ * Les objets Intl sont coûteux à créer (données de langue chargées à la première construction) : un seul par
+ * combinaison langue + options, réutilisé par toutes les pages.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat | Intl.RelativeTimeFormat>()
+
+function cached<T extends Intl.DateTimeFormat | Intl.NumberFormat | Intl.RelativeTimeFormat>(key: string, create: () => T): T {
+  let formatter = formatters.get(key) as T | undefined
+  if (!formatter) {
+    formatter = create()
+    formatters.set(key, formatter)
+  }
+  return formatter
+}
+
 export function useLocaleFormat() {
   const { locale } = useI18n()
   const tag = computed(() => (locale.value === 'en' ? 'en-GB' : 'fr-FR'))
 
   const format = (value: DateInput, options: Intl.DateTimeFormatOptions) => {
     const date = toDate(value)
-    return date ? new Intl.DateTimeFormat(tag.value, { timeZone: TIME_ZONE, ...options }).format(date) : ''
+    if (!date) return ''
+    return cached(`date|${tag.value}|${JSON.stringify(options)}`, () => new Intl.DateTimeFormat(tag.value, { timeZone: TIME_ZONE, ...options })).format(date)
   }
 
   return {
@@ -44,20 +60,20 @@ export function useLocaleFormat() {
       if (!date) return ''
       const seconds = Math.round((date.getTime() - now) / 1000)
       const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [['year', 31_536_000], ['month', 2_592_000], ['week', 604_800], ['day', 86_400], ['hour', 3600], ['minute', 60]]
-      const rtf = new Intl.RelativeTimeFormat(tag.value, { numeric: 'auto' })
+      const rtf = cached(`relative|${tag.value}`, () => new Intl.RelativeTimeFormat(tag.value, { numeric: 'auto' }))
       for (const [unit, size] of units) {
         if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit)
       }
       // Moins d'une minute : « maintenant » / « now » (et non « cette minute-ci »).
       return rtf.format(0, 'second')
     },
-    number: (value: number) => new Intl.NumberFormat(tag.value).format(value),
+    number: (value: number) => cached(`number|${tag.value}`, () => new Intl.NumberFormat(tag.value)).format(value),
     /** Montant en unités (12.5 → 12,50 €) dans la devise indiquée (EUR, XOF…). */
-    money: (amount: number, currency = 'EUR') => new Intl.NumberFormat(tag.value, {
+    money: (amount: number, currency = 'EUR') => cached(`money|${tag.value}|${currency}`, () => new Intl.NumberFormat(tag.value, {
       style: 'currency',
       currency,
       maximumFractionDigits: currency === 'XOF' ? 0 : 2,
-    }).format(amount),
+    })).format(amount),
     tag,
   }
 }
