@@ -1,8 +1,9 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { resources, users } from '~~/server/db/schema'
 import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
 import { sanitizeResourceContent } from '~~/server/utils/sanitize'
+import { isNewView } from '~~/server/utils/views'
 
 /** Ressource publiée. Le HTML est assaini à la lecture aussi (contenus créés avant l'assainissement à l'écriture). */
 export default defineEventHandler(async (event) => {
@@ -33,5 +34,9 @@ export default defineEventHandler(async (event) => {
     .limit(1)
 
   if (!resource) throw httpError(404, 'Ressource introuvable.', 'NOT_FOUND')
+  // « Ressources les plus consultées » du tableau de bord (§4.5) : une vue par visiteur et par jour.
+  if (await isNewView(event, 'resource', id)) {
+    await db.update(resources).set({ viewCount: sql`${resources.viewCount} + 1` }).where(eq(resources.id, id))
+  }
   return { data: { ...resource, content: sanitizeResourceContent(resource.content) } }
 })

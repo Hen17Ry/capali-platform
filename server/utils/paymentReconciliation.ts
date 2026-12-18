@@ -1,8 +1,10 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, lt, notInArray } from 'drizzle-orm'
 import { db } from '../db'
-import { paymentAttempts, paymentEvents } from '../db/schema'
+import { paymentAttempts, paymentEvents, users } from '../db/schema'
+import { emailService } from './email'
 import { knownTransactions, processKkiapayTransaction } from './kkiapay'
 import { logger } from './logger'
+import { createNotification } from './notifications'
 import {
   getAttempt,
   markAttemptFailed,
@@ -229,12 +231,15 @@ export async function reconcilePayments(now = new Date()): Promise<Reconciliatio
       )
     )
     .limit(BATCH)
+  const manualReview: string[] = []
   for (const attempt of stale) {
     try {
       const result =
         attempt.provider === 'stripe' || (await knownTransactions(attempt)).length
           ? await verifyAttempt(attempt, 'reconciliation')
           : 'no_transaction'
+      // Kkiapay sans aucun identifiant de transaction : rien ne permet de la rechercher chez le prestataire.
+      if (result === 'no_transaction' && attempt.provider === 'kkiapay') manualReview.push(attempt.reference)
       // Aucune transaction exploitable (paiement abandonné, transaction refusée faute de preuve) : expiration.
       if (result === 'no_transaction' || result === 'rejected' || result === 'unchanged') {
         if (
@@ -281,9 +286,36 @@ export async function reconcilePayments(now = new Date()): Promise<Reconciliatio
     )
   }
 
+  if (manualReview.length) await alertManualReconciliation(manualReview)
+
   if (report.checked || report.expired || report.unmatchedRetried)
-    logger.info('payment.reconciliation_run', { ...report })
+    logger.info('payment.reconciliation_run', { ...report, manualReview: manualReview.length })
   return report
+}
+
+/**
+ * Tentatives Kkiapay expirées sans aucun identifiant de transaction (docs/qa/PAYMENT_RECONCILIATION.md §8) : l'API ne
+ * permet pas de rechercher une transaction par référence. Un paiement a pu aboutir si le navigateur a été fermé avant
+ * la confirmation et que toutes les livraisons du webhook ont échoué : l'équipe est alertée (cloche + email) pour
+ * vérifier dans le tableau de bord Kkiapay, puis utiliser « Vérifier » dans /admin/payments avec l'identifiant trouvé.
+ */
+export async function alertManualReconciliation(references: string[]): Promise<void> {
+  try {
+    const admins = await db.select({ id: users.id }).from(users)
+      .where(and(eq(users.isAdmin, true), isNull(users.deletedAt), isNull(users.suspendedAt)))
+    await createNotification(admins.map(admin => admin.id), 'admin_message', {
+      link: '/admin/payments?status=expired&provider=kkiapay',
+      params: { kind: 'manual_reconciliation', count: references.length },
+    })
+    void emailService.sendAdminAlert(
+      'Paiements Mobile Money à vérifier manuellement',
+      `${references.length} tentative(s) Kkiapay ont expiré sans identifiant de transaction (${references.slice(0, 10).join(', ')}${references.length > 10 ? '…' : ''}). Vérifiez dans le tableau de bord Kkiapay qu'aucun paiement n'a abouti (champ « partnerId »), puis rapprochez-le depuis /admin/payments. Procédure : docs/qa/PAYMENT_RECONCILIATION.md §8.`,
+    )
+    logger.warn('payment.manual_reconciliation_needed', { count: references.length })
+  }
+  catch (error) {
+    logger.error('payment.manual_reconciliation_alert_failed', { error })
+  }
 }
 
 /** Liste pour le back-office : transactions ou remboursements reçus mais rattachés à aucune tentative. */

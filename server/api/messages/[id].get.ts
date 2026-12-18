@@ -1,12 +1,20 @@
+import { z } from 'zod'
 import { Message } from '~~/server/models/Message'
 import { requireUser } from '~~/server/utils/auth'
-import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
+import { httpError, idParamSchema, validateParams, validateQuery } from '~~/server/utils/http'
 import { getMentorshipForParticipant } from '~~/server/utils/mentorship'
 import { requireMongo } from '~~/server/utils/mongo'
+
+const querySchema = z.object({
+  /** Curseur : messages antérieurs à cette date (chargement de l'historique plus ancien). */
+  before: z.iso.datetime().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+})
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const { id } = validateParams(event, idParamSchema)
+  const { before, limit } = validateQuery(event, querySchema)
   // Les administrateurs peuvent consulter une conversation (modération), sans la marquer comme lue.
   const { mentorship, isParticipant } = await getMentorshipForParticipant(id, user, { allowAdmin: true })
   // Relation active : lecture et écriture ; relation clôturée : historique en lecture seule ; sinon, pas de conversation.
@@ -15,14 +23,19 @@ export default defineEventHandler(async (event) => {
   }
 
   await requireMongo()
-  const messages = await Message.find({ mentorshipId: id }).sort({ createdAt: -1 }).limit(500).lean()
-  messages.reverse()
+  // P3-12 : pagination par curseur au lieu d'un plafond de 500 messages ; les plus récents d'abord côté requête,
+  // renvoyés dans l'ordre chronologique. Un message de plus est lu pour savoir s'il reste un historique plus ancien.
+  const filter = before ? { mentorshipId: id, createdAt: { $lt: new Date(before) } } : { mentorshipId: id }
+  const page = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).lean()
+  const hasMore = page.length > limit
+  const messages = page.slice(0, limit).reverse()
 
-  if (isParticipant) {
+  if (isParticipant && !before) {
     await Message.updateMany({ mentorshipId: id, senderId: { $ne: user.id }, isRead: false }, { $set: { isRead: true } })
   }
   return {
     data: messages,
     mentorship: { status: mentorship.status, closedAt: mentorship.closedAt, closeReason: mentorship.closeReason },
+    meta: { hasMore, oldest: messages[0]?.createdAt ?? null },
   }
 })
