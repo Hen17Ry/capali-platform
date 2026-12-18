@@ -7,7 +7,7 @@
         Un email de confirmation vous a été envoyé.
       </p>
       <p>Merci d'avoir fait partie de la communauté CAP ALI. Vous serez toujours le bienvenu.</p>
-      <NuxtLink to="/" class="btn btn--primary">Retour à l'accueil</NuxtLink>
+      <NuxtLinkLocale to="/" class="btn btn--primary">Retour à l'accueil</NuxtLinkLocale>
     </div>
   </section>
 </template>

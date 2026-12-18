@@ -11,9 +11,9 @@
       <p v-if="statusMessage" class="payment-status mb-8 max-w-lg mx-auto" :class="`payment-status--${verification}`" role="status">
         {{ statusMessage }}
       </p>
-      <NuxtLink to="/" class="btn btn--primary">
+      <NuxtLinkLocale to="/" class="btn btn--primary">
         Retour à l'accueil
-      </NuxtLink>
+      </NuxtLinkLocale>
     </div>
   </div>
 </template>

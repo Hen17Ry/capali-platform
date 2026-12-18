@@ -2,16 +2,16 @@
   <header class="navbar" :class="{ 'navbar--scrolled': isScrolled || !overlay, 'navbar--open': isMobileOpen }">
     <div class="navbar__inner container container--wide">
       <!-- Logo -->
-      <NuxtLink to="/" class="navbar__logo" aria-label="CAP ALI — Accueil">
+      <NuxtLinkLocale to="/" class="navbar__logo" aria-label="CAP ALI — Accueil">
         <NuxtImg format="webp" src="/logo-192.png" alt="CAP ALI" width="48" height="48" />
         <span class="navbar__logo-text">CAP <span class="navbar__logo-highlight">ALI</span></span>
-      </NuxtLink>
+      </NuxtLinkLocale>
 
       <!-- Desktop Navigation -->
       <nav class="navbar__nav" :class="{ 'navbar__nav--open': isMobileOpen }">
         <ul class="navbar__links">
           <li v-for="link in links" :key="link.to">
-            <NuxtLink
+            <NuxtLinkLocale
               :to="link.to"
               class="navbar__link"
               :class="{ 'navbar__link--active': isCurrent(link.to) }"
@@ -19,24 +19,12 @@
               @click="closeMobile"
             >
               {{ link.label }}
-            </NuxtLink>
+            </NuxtLinkLocale>
           </li>
         </ul>
 
         <div class="navbar__actions">
-          <!-- Language Switcher -->
-          <div class="navbar__lang">
-            <button
-              v-for="loc in availableLocales"
-              :key="loc.code"
-              class="navbar__lang-btn"
-              :class="{ 'navbar__lang-btn--active': locale === loc.code }"
-              :aria-label="`Switch to ${loc.name}`"
-              @click="switchLang(loc.code)"
-            >
-              {{ loc.code.toUpperCase() }}
-            </button>
-          </div>
+          <UiLanguageSwitcher class="navbar__lang" @changed="closeMobile" />
 
           <!-- Donate Button -->
           <a href="#" class="btn btn--gold btn--sm btn--donate" @click.prevent="openDonationModal">
@@ -46,13 +34,13 @@
 
           <!-- Auth Buttons -->
           <template v-if="isAuthenticated">
-            <NuxtLink :to="isAdmin ? '/admin' : '/dashboard'" class="btn btn--primary btn--sm" @click="closeMobile">
+            <NuxtLinkLocale :to="isAdmin ? '/admin' : '/dashboard'" class="btn btn--primary btn--sm" @click="closeMobile">
               Mon espace
-            </NuxtLink>
+            </NuxtLinkLocale>
           </template>
           <template v-else>
-            <NuxtLink to="/auth/login" class="navbar__link navbar__link--auth" @click="closeMobile">{{ $t('nav.login') }}</NuxtLink>
-            <NuxtLink to="/auth/register" class="btn btn--primary btn--sm" @click="closeMobile">{{ $t('nav.register') }}</NuxtLink>
+            <NuxtLinkLocale to="/auth/login" class="navbar__link navbar__link--auth" @click="closeMobile">{{ $t('nav.login') }}</NuxtLinkLocale>
+            <NuxtLinkLocale to="/auth/register" class="btn btn--primary btn--sm" @click="closeMobile">{{ $t('nav.register') }}</NuxtLinkLocale>
           </template>
         </div>
       </nav>
@@ -79,7 +67,7 @@
 /** overlay : barre transparente au-dessus de la photo de l'accueil, jusqu'au premier défilement. */
 withDefaults(defineProps<{ overlay?: boolean }>(), { overlay: false })
 
-const { t, locale, locales, setLocale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 /** Rubrique courante, fiches comprises (/mentors/… est dans « Mentorat »). */
 const isCurrent = (path: string) => route.path === path || route.path.startsWith(`${path}/`)
@@ -95,15 +83,6 @@ const links = computed(() => [
 const { isAuthenticated, isAdmin } = useAuth()
 const isScrolled = ref(false)
 const isMobileOpen = ref(false)
-
-const availableLocales = computed(() =>
-  (locales.value as Array<{ code: string; name: string }>)
-)
-
-function switchLang(code: string) {
-  setLocale(code as 'fr' | 'en')
-  closeMobile()
-}
 
 function toggleMobile() {
   isMobileOpen.value = !isMobileOpen.value

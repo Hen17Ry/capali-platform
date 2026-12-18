@@ -1,0 +1,112 @@
+{
+  "common": {
+    "actions": {
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "back": "Retour",
+      "continue": "Continuer",
+      "confirm": "Confirmer",
+      "close": "Fermer",
+      "delete": "Supprimer",
+      "edit": "Modifier",
+      "send": "Envoyer",
+      "sending": "Envoi…",
+      "retry": "Réessayer",
+      "search": "Rechercher",
+      "reset_filters": "Réinitialiser les filtres",
+      "see_all": "Tout voir",
+      "load_more": "Charger plus",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "show_password": "Afficher le mot de passe",
+      "hide_password": "Masquer le mot de passe",
+      "open_menu": "Ouvrir le menu",
+      "close_menu": "Fermer le menu"
+    },
+    "states": {
+      "loading": "Chargement…",
+      "empty": "Rien à afficher pour le moment.",
+      "error": "Une erreur est survenue. Réessayez dans quelques instants.",
+      "saved": "Modifications enregistrées.",
+      "required": "obligatoire",
+      "optional": "facultatif",
+      "none": "—"
+    },
+    "pagination": {
+      "page_of": "Page {page} sur {total}",
+      "label": "Pagination"
+    },
+    "language": {
+      "label": "Langue",
+      "switch_to": "Passer en {language}"
+    },
+    "status": {
+      "predeparture": "Pré-départ",
+      "newcomer": "Nouvel arrivant",
+      "installed": "Installé(e)",
+      "mentor": "Mentor"
+    },
+    "topics": {
+      "logement": "Logement",
+      "etudes": "Études",
+      "emploi": "Emploi",
+      "administratif": "Démarches administratives",
+      "vie_quotidienne": "Vie quotidienne",
+      "sante": "Santé",
+      "integration": "Intégration sociale",
+      "orientation": "Orientation"
+    },
+    "themes": {
+      "logement": "Logement",
+      "banque": "Banque",
+      "etudes": "Études",
+      "emploi": "Emploi",
+      "vie_quotidienne": "Vie quotidienne",
+      "sante": "Santé",
+      "orientation": "Orientation",
+      "droits": "Droits et démarches",
+      "general": "Général"
+    },
+    "units": {
+      "members": "aucun membre | {n} membre | {n} membres",
+      "replies": "aucune réponse | {n} réponse | {n} réponses",
+      "views": "aucune vue | {n} vue | {n} vues",
+      "hours_month": "{n} h/mois",
+      "mentees": "{n} mentoré(e) | {n} mentoré(e)s"
+    },
+    "time": {
+      "just_now": "à l'instant"
+    },
+    "brand_alt": "CAP ALI",
+    "home_link": "CAP ALI — Accueil",
+    "skip_to_content": "Aller au contenu",
+    "layout": {
+      "member_menu": "Menu de l'espace membre",
+      "admin_menu": "Menu de l'administration",
+      "my_space": "Mon espace",
+      "home": "Accueil",
+      "profile": "Mon profil",
+      "requests": "Mes demandes",
+      "find_mentor": "Trouver un mentor",
+      "mentees": "Mes mentoré(e)s",
+      "messages": "Messagerie",
+      "notifications": "Notifications",
+      "unread": "non lus",
+      "community": "Communauté",
+      "resources": "Ressources",
+      "forum": "Forum",
+      "events": "Événements",
+      "logout": "Déconnexion",
+      "role_mentor": "Mentor",
+      "role_member": "Membre",
+      "role_admin": "Administrateur",
+      "back_to_site": "Retour au site"
+    },
+    "seo": {
+      "tagline": "Mentorat et communauté pour réussir en France",
+      "description": "CAP ALI accompagne les jeunes Béninois et Africains francophones dans leur parcours vers et en France : mentorat, ressources, communauté.",
+      "og_alt": "CAP ALI : mentorat, ressources et communauté"
+    }
+  }
+}

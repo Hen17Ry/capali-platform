@@ -26,7 +26,18 @@
     "stat_members": "Membres actifs",
     "stat_mentors": "Mentors validés",
     "stat_resources": "Ressources disponibles",
-    "stat_countries": "Pays représentés"
+    "stat_countries": "Pays représentés",
+    "stats_label": "CAP ALI en chiffres",
+    "facts": {
+      "free": "Gratuit",
+      "free_label": "pour les membres",
+      "mentors": "Mentors",
+      "mentors_label": "validés par l'équipe",
+      "themes": "8 thèmes",
+      "themes_label": "logement, banque, études, santé…",
+      "languages": "FR · EN",
+      "languages_label": "plateforme bilingue"
+    }
   },
   "mission": {
     "overtitle": "Notre mission",
@@ -93,21 +104,22 @@
   },
   "impact": {
     "overtitle": "Notre impact",
-    "title": "Des chiffres qui parlent",
-    "stat1_number": "500+",
-    "stat1_label": "Jeunes accompagnés depuis la création",
-    "stat2_number": "50+",
-    "stat2_label": "Mentors actifs en France",
-    "stat3_number": "15+",
-    "stat3_label": "Villes couvertes en France",
-    "stat4_number": "8",
-    "stat4_label": "Thématiques de ressources"
+    "title": "Ce que la communauté a déjà construit",
+    "mentorships": "mentorats engagés",
+    "mentors": "mentors disponibles",
+    "events": "événements organisés",
+    "resources": "ressources publiées",
+    "members": "membres inscrits",
+    "source": "Chiffres issus de la plateforme, mis à jour automatiquement. Un chiffre n'est publié qu'à partir de {n}.",
+    "early": "La plateforme vient d'ouvrir : nos premiers chiffres d'impact seront publiés ici dès qu'ils seront significatifs. Rejoignez les premiers membres !"
   },
   "partners": {
     "overtitle": "Ils nous soutiennent",
     "title": "Nos partenaires et soutiens",
     "description": "Ensemble, nous construisons un réseau d'accompagnement solide pour la diaspora africaine en France.",
-    "become_partner": "Devenir partenaire"
+    "become_partner": "Devenir partenaire",
+    "none": "Nous construisons nos premiers partenariats avec des associations, écoles et entreprises. Votre structure souhaite soutenir l'accompagnement des jeunes de la diaspora ?",
+    "list_label": "Partenaires"
   },
   "cta_section": {
     "title": "Prêt(e) à rejoindre l'aventure ?",

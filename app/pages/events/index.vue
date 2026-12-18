@@ -15,7 +15,7 @@
         <div v-if="upcomingEvents.length" class="events-section mb-16">
           <h2 class="section-title">Événements à venir</h2>
           <div class="events-grid">
-            <div v-for="event in upcomingEvents" :key="event.id" class="event-card" @click="navigateTo(`/events/${event.id}`)">
+            <div v-for="event in upcomingEvents" :key="event.id" class="event-card" @click="navigateTo(localePath(`/events/${event.id}`))">
               <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
                 <div class="event-card__overlay"/>
                 <span v-if="!event.coverImage" class="event-card__cover-placeholder">
@@ -29,7 +29,7 @@
               </div>
               
               <div class="event-card__body">
-                <h3 class="event-card__title"><NuxtLink :to="`/events/${event.id}`" class="event-card__title-link" @click.stop>{{ event.title }}</NuxtLink></h3>
+                <h3 class="event-card__title"><NuxtLinkLocale :to="`/events/${event.id}`" class="event-card__title-link" @click.stop>{{ event.title }}</NuxtLinkLocale></h3>
                 <p v-if="event.description" class="event-card__desc">{{ event.description }}</p>
                 
                 <div class="event-card__details">
@@ -49,10 +49,10 @@
               </div>
               
               <div class="event-card__footer">
-                <NuxtLink v-if="event.registrationUrl" :to="`/events/${event.id}`" :href="event.registrationUrl" rel="noopener noreferrer" class="btn-register" @click.stop>
+                <NuxtLinkLocale v-if="event.registrationUrl" :to="`/events/${event.id}`" :href="event.registrationUrl" rel="noopener noreferrer" class="btn-register" @click.stop>
                   S'inscrire maintenant
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                </NuxtLink>
+                </NuxtLinkLocale>
                 <button v-else class="btn-register btn-disabled" disabled @click.stop>
                   Bientôt disponible
                 </button>
@@ -65,7 +65,7 @@
         <div v-if="pastEvents.length" class="events-section">
           <h2 class="section-title">Événements passés</h2>
           <div class="events-grid past-events-grid">
-            <div v-for="event in pastEvents" :key="event.id" class="event-card event-card--past" @click="navigateTo(`/events/${event.id}`)">
+            <div v-for="event in pastEvents" :key="event.id" class="event-card event-card--past" @click="navigateTo(localePath(`/events/${event.id}`))">
               <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
                 <div class="event-card__overlay"/>
                 <span v-if="!event.coverImage" class="event-card__cover-placeholder">
@@ -84,9 +84,9 @@
               </div>
               
               <div class="event-card__footer">
-                <NuxtLink :to="`/events/${event.id}`" class="btn-register btn-outline-primary" @click.stop>
+                <NuxtLinkLocale :to="`/events/${event.id}`" class="btn-register btn-outline-primary" @click.stop>
                   Voir les détails
-                </NuxtLink>
+                </NuxtLinkLocale>
               </div>
             </div>
           </div>
@@ -105,6 +105,7 @@
 </template>
 
 <script setup lang="ts">
+const localePath = useLocalePath()
 useHead({
   title: 'Événements',
   meta: [{ name: 'description', content: 'Découvrez les événements organisés par CAP ALI : rencontres, ateliers et webinaires.' }]

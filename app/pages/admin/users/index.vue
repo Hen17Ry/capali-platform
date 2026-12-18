@@ -45,9 +45,9 @@
             <td data-label="Inscrit le" class="text-muted">{{ formatDate(user.createdAt) }}</td>
             <td data-label="Actions">
               <div class="action-btns">
-                <NuxtLink :to="`/admin/users/${user.id}`" class="action-btn" title="Voir">
+                <NuxtLinkLocale :to="`/admin/users/${user.id}`" class="action-btn" title="Voir">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </NuxtLink>
+                </NuxtLinkLocale>
                 <button v-if="user.suspendedAt" class="action-btn" title="Réactiver" aria-label="Réactiver" @click="setSuspended(user.id, false)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
                 </button>

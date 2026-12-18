@@ -5,7 +5,7 @@
         <h1 class="admin-page-title">Ressources</h1>
         <p class="admin-page-desc">Gérer les articles, vidéos et guides de la plateforme</p>
       </div>
-      <NuxtLink to="/admin/resources/new" class="btn btn--primary btn--sm">+ Nouvelle ressource</NuxtLink>
+      <NuxtLinkLocale to="/admin/resources/new" class="btn btn--primary btn--sm">+ Nouvelle ressource</NuxtLinkLocale>
     </div>
 
     <div class="admin-table-wrap">
@@ -33,9 +33,9 @@
             <td data-label="Créé le" class="text-muted">{{ formatDate(r.createdAt) }}</td>
             <td data-label="Actions">
               <div class="action-btns">
-                <NuxtLink :to="`/admin/resources/${r.id}/edit`" class="action-btn" title="Modifier">
+                <NuxtLinkLocale :to="`/admin/resources/${r.id}/edit`" class="action-btn" title="Modifier">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                </NuxtLink>
+                </NuxtLinkLocale>
                 <button class="action-btn" :title="r.isDraft ? 'Publier' : 'Dépublier'" @click="togglePublish(r)">
                   <svg v-if="r.isDraft" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
                   <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>

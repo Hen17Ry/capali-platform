@@ -5,7 +5,7 @@
 
       <template v-if="state === 'done'">
         <p role="status">{{ message }}</p>
-        <NuxtLink to="/" class="btn btn--outline">Retour à l'accueil</NuxtLink>
+        <NuxtLinkLocale to="/" class="btn btn--outline">Retour à l'accueil</NuxtLinkLocale>
       </template>
 
       <template v-else-if="!validLink">

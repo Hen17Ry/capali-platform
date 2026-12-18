@@ -2,7 +2,7 @@
   <div>
     <div class="admin-page-header">
       <div>
-        <NuxtLink to="/admin/events" class="back-link">← Retour aux événements</NuxtLink>
+        <NuxtLinkLocale to="/admin/events" class="back-link">← Retour aux événements</NuxtLinkLocale>
         <h1 class="admin-page-title">
           {{ pending ? 'Chargement...' : `Inscrits : ${event?.title}` }}
         </h1>

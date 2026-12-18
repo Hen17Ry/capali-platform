@@ -26,7 +26,18 @@
     "stat_members": "Active members",
     "stat_mentors": "Verified mentors",
     "stat_resources": "Available resources",
-    "stat_countries": "Countries represented"
+    "stat_countries": "Countries represented",
+    "stats_label": "CAP ALI in figures",
+    "facts": {
+      "free": "Free",
+      "free_label": "for members",
+      "mentors": "Mentors",
+      "mentors_label": "approved by the team",
+      "themes": "8 topics",
+      "themes_label": "housing, banking, studies, health…",
+      "languages": "FR · EN",
+      "languages_label": "bilingual platform"
+    }
   },
   "mission": {
     "overtitle": "Our mission",
@@ -93,21 +104,22 @@
   },
   "impact": {
     "overtitle": "Our impact",
-    "title": "Numbers that speak",
-    "stat1_number": "500+",
-    "stat1_label": "Young people supported since inception",
-    "stat2_number": "50+",
-    "stat2_label": "Active mentors in France",
-    "stat3_number": "15+",
-    "stat3_label": "Cities covered in France",
-    "stat4_number": "8",
-    "stat4_label": "Resource themes"
+    "title": "What the community has built so far",
+    "mentorships": "mentorships started",
+    "mentors": "mentors available",
+    "events": "events held",
+    "resources": "resources published",
+    "members": "registered members",
+    "source": "Figures taken from the platform and updated automatically. A figure is only shown from {n} onwards.",
+    "early": "The platform has just opened: our first impact figures will be published here once they are meaningful. Join the first members!"
   },
   "partners": {
     "overtitle": "They support us",
     "title": "Our partners and supporters",
     "description": "Together, we build a strong support network for the African diaspora in France.",
-    "become_partner": "Become a partner"
+    "become_partner": "Become a partner",
+    "none": "We are building our first partnerships with associations, schools and companies. Would your organisation like to support young people from the diaspora?",
+    "list_label": "Partners"
   },
   "cta_section": {
     "title": "Ready to join the adventure?",

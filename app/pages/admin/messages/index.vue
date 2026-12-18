@@ -25,7 +25,7 @@
         </div>
 
         <div class="report-card__actions">
-          <NuxtLink :to="`/admin/messages/${conv.id}`" class="btn btn--outline btn--sm">Voir la conversation</NuxtLink>
+          <NuxtLinkLocale :to="`/admin/messages/${conv.id}`" class="btn btn--outline btn--sm">Voir la conversation</NuxtLinkLocale>
         </div>
       </div>
 

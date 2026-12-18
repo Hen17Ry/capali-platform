@@ -2,16 +2,16 @@
   <div class="auth-page">
     <div class="auth-page__side">
       <div class="auth-page__brand">
-        <NuxtLink to="/">
+        <NuxtLinkLocale to="/">
           <img src="/logo-192.png" alt="CAP ALI" width="60" height="60" >
-        </NuxtLink>
+        </NuxtLinkLocale>
         <h1>CAP <strong>ALI</strong></h1>
       </div>
     </div>
 
     <div class="auth-page__main">
       <div class="auth-card">
-        <NuxtLink to="/auth/login" class="back-link">← Retour</NuxtLink>
+        <NuxtLinkLocale to="/auth/login" class="back-link">← Retour</NuxtLinkLocale>
         
         <h2 class="auth-card__title">Mot de passe oublié</h2>
         <p class="auth-card__subtitle">Saisissez votre adresse email pour recevoir un lien de réinitialisation.</p>

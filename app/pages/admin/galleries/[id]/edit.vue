@@ -2,7 +2,7 @@
   <div>
     <div class="admin-page-header">
       <div>
-        <NuxtLink to="/admin/galleries" class="back-link">← Retour aux galeries</NuxtLink>
+        <NuxtLinkLocale to="/admin/galleries" class="back-link">← Retour aux galeries</NuxtLinkLocale>
         <h1 class="admin-page-title">Modifier la galerie</h1>
       </div>
     </div>
@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+const localePath = useLocalePath()
 definePageMeta({ layout: 'admin' })
 
 const route = useRoute()
@@ -135,7 +136,7 @@ async function submitGallery() {
   try {
     const res = await $fetch<{ success: boolean }>(`/api/admin/galleries/${galleryId}`, { method: 'PUT', body: form })
     if (res.success) {
-      router.push('/admin/galleries')
+      router.push(localePath('/admin/galleries'))
     }
   } catch (e: any) {
     alert("Erreur: " + (e.data?.message || e.message))

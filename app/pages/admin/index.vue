@@ -22,7 +22,7 @@
           <span class="kpi-card__number">{{ stats?.pendingMentors ?? '—' }}</span>
           <span class="kpi-card__label">Mentors en attente</span>
         </div>
-        <NuxtLink to="/admin/mentors?filter=pending" class="kpi-card__link">Voir →</NuxtLink>
+        <NuxtLinkLocale to="/admin/mentors?filter=pending" class="kpi-card__link">Voir →</NuxtLinkLocale>
       </div>
 
       <div class="kpi-card kpi-card--blue">
@@ -40,7 +40,7 @@
           <span class="kpi-card__number">{{ stats?.flaggedPosts ?? '—' }}</span>
           <span class="kpi-card__label">Posts signalés</span>
         </div>
-        <NuxtLink to="/admin/moderation" class="kpi-card__link">Modérer →</NuxtLink>
+        <NuxtLinkLocale to="/admin/moderation" class="kpi-card__link">Modérer →</NuxtLinkLocale>
       </div>
     </div>
 
@@ -73,18 +73,18 @@
     <div class="quick-actions">
       <h2 class="quick-actions__title">Actions rapides</h2>
       <div class="quick-actions__grid">
-        <NuxtLink to="/admin/resources/new" class="quick-action">
+        <NuxtLinkLocale to="/admin/resources/new" class="quick-action">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Nouvelle ressource
-        </NuxtLink>
-        <NuxtLink to="/admin/events/new" class="quick-action">
+        </NuxtLinkLocale>
+        <NuxtLinkLocale to="/admin/events/new" class="quick-action">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Nouvel événement
-        </NuxtLink>
-        <NuxtLink to="/admin/mentors?filter=pending" class="quick-action">
+        </NuxtLinkLocale>
+        <NuxtLinkLocale to="/admin/mentors?filter=pending" class="quick-action">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
           Valider les mentors
-        </NuxtLink>
+        </NuxtLinkLocale>
       </div>
     </div>
   </div>

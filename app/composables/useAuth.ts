@@ -100,15 +100,14 @@ export const useAuth = () => {
   }
 
   /**
-   * Inscription d'un nouvel utilisateur
+   * Inscription par email (PD-02) : même réponse pour une adresse nouvelle ou déjà inscrite, aucune session
+   * ouverte. Le membre confirme son adresse par le lien reçu, puis se connecte.
    */
-  const register = async (data: Record<string, any>) => {
-    const response = await $fetch<{ data: { user: AuthUser } }>(
+  const register = async (data: Record<string, unknown>) => {
+    const response = await $fetch<{ data: { email: string, verificationRequired: boolean } }>(
       '/api/auth/register',
       { method: 'POST', body: data }
     )
-    store.setUser(response.data.user)
-    store.setLoading(false)
     return response.data
   }
 
@@ -139,8 +138,8 @@ export const useAuth = () => {
       console.error('[useAuth] Erreur API lors de la déconnexion réseau:', error)
     } finally {
       store.clearUser()
-      store.setLoading(true) 
-      navigateTo('/auth/login')
+      store.setLoading(true)
+      navigateTo(useLocalePath()('/auth/login'))
     }
   }
 

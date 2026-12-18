@@ -2,9 +2,9 @@
   <div class="auth-page">
     <div class="auth-page__side">
       <div class="auth-page__brand">
-        <NuxtLink to="/">
+        <NuxtLinkLocale to="/">
           <img src="/logo-192.png" alt="CAP ALI" width="60" height="60">
-        </NuxtLink>
+        </NuxtLinkLocale>
         <h1>CAP <strong>ALI</strong></h1>
       </div>
     </div>
@@ -19,7 +19,7 @@
         <div v-else class="auth-alert auth-alert--error">
           {{ message }}
           <div class="mt-4">
-            <NuxtLink to="/auth/login" class="btn btn--primary btn--sm auth-link">Aller à la connexion</NuxtLink>
+            <NuxtLinkLocale to="/auth/login" class="btn btn--primary btn--sm auth-link">Aller à la connexion</NuxtLinkLocale>
           </div>
         </div>
       </div>
@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+const localePath = useLocalePath()
 definePageMeta({ layout: false })
 useSeoMeta({ title: 'Confirmation de votre adresse', robots: 'noindex, nofollow' })
 
@@ -47,7 +48,7 @@ onMounted(async () => {
   try {
     await $fetch('/api/auth/verify-email', { method: 'POST', body: { token } })
     state.value = 'done'
-    await navigateTo('/dashboard?verification=success', { replace: true })
+    await navigateTo(localePath('/dashboard?verification=success'), { replace: true })
   }
   catch (error: unknown) {
     state.value = 'error'

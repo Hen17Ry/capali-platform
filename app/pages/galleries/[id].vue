@@ -9,7 +9,7 @@
     </div>
     <div v-else-if="error || !gallery" class="h-screen flex flex-col items-center justify-center text-center">
       <h1 class="text-3xl font-bold text-neutral-900 mb-4">Galerie introuvable</h1>
-      <NuxtLink to="/galleries" class="btn btn--primary">Retour aux galeries</NuxtLink>
+      <NuxtLinkLocale to="/galleries" class="btn btn--primary">Retour aux galeries</NuxtLinkLocale>
     </div>
     
     <template v-else>
@@ -18,10 +18,10 @@
         <div class="gallery-header__overlay"/>
         <div class="container relative z-10 pt-20 pb-16">
           <div class="max-w-4xl mx-auto text-center">
-            <NuxtLink to="/galleries" class="back-btn mb-8">
+            <NuxtLinkLocale to="/galleries" class="back-btn mb-8">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
               Toutes les galeries
-            </NuxtLink>
+            </NuxtLinkLocale>
             
             <h1 class="gallery-title">
               {{ gallery.eventTitle || 'Galerie' }}

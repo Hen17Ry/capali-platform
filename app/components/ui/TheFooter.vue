@@ -29,11 +29,11 @@
         <div class="footer__col">
           <h2 class="footer__col-title">{{ $t('footer.nav_title') }}</h2>
           <ul>
-            <li><NuxtLink to="/#mission">{{ $t('nav.about') }}</NuxtLink></li>
-            <li><NuxtLink to="/mentors">{{ $t('nav.mentorship') }}</NuxtLink></li>
-            <li><NuxtLink to="/resources">{{ $t('nav.resources') }}</NuxtLink></li>
-            <li><NuxtLink to="/events">{{ $t('nav.events') }}</NuxtLink></li>
-            <li><NuxtLink to="/forum">{{ $t('nav.forum') }}</NuxtLink></li>
+            <li><NuxtLinkLocale to="/#mission">{{ $t('nav.about') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/mentors">{{ $t('nav.mentorship') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/resources">{{ $t('nav.resources') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/events">{{ $t('nav.events') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/forum">{{ $t('nav.forum') }}</NuxtLinkLocale></li>
           </ul>
         </div>
 
@@ -41,8 +41,8 @@
         <div class="footer__col">
           <h2 class="footer__col-title">{{ $t('footer.resources_title') }}</h2>
           <ul>
-            <li><NuxtLink to="/orientation">{{ $t('nav.orientation') }}</NuxtLink></li>
-            <li><NuxtLink to="/galleries">{{ $t('nav.gallery') }}</NuxtLink></li>
+            <li><NuxtLinkLocale to="/orientation">{{ $t('nav.orientation') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/galleries">{{ $t('nav.gallery') }}</NuxtLinkLocale></li>
             <li><a href="mailto:hello@capali.org">{{ $t('footer.contact_us') }}</a></li>
           </ul>
         </div>
@@ -51,9 +51,9 @@
         <div class="footer__col">
           <h2 class="footer__col-title">{{ $t('footer.legal_title') }}</h2>
           <ul>
-            <li><NuxtLink to="/politique-confidentialite">{{ $t('footer.privacy') }}</NuxtLink></li>
-            <li><NuxtLink to="/conditions-utilisation">{{ $t('footer.terms') }}</NuxtLink></li>
-            <li><NuxtLink to="/mentions-legales">{{ $t('footer.legal_notices') }}</NuxtLink></li>
+            <li><NuxtLinkLocale to="/politique-confidentialite">{{ $t('footer.privacy') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/conditions-utilisation">{{ $t('footer.terms') }}</NuxtLinkLocale></li>
+            <li><NuxtLinkLocale to="/mentions-legales">{{ $t('footer.legal_notices') }}</NuxtLinkLocale></li>
           </ul>
         </div>
       </div>

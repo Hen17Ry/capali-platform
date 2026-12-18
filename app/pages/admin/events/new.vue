@@ -2,7 +2,7 @@
   <div>
     <div class="admin-page-header">
       <div>
-        <NuxtLink to="/admin/events" class="back-link">← Retour aux événements</NuxtLink>
+        <NuxtLinkLocale to="/admin/events" class="back-link">← Retour aux événements</NuxtLinkLocale>
         <h1 class="admin-page-title">{{ isEdit ? 'Modifier l\'événement' : 'Nouvel événement' }}</h1>
       </div>
     </div>
@@ -116,6 +116,7 @@
 </template>
 
 <script setup lang="ts">
+const localePath = useLocalePath()
 definePageMeta({ layout: 'admin' })
 const route = useRoute()
 const router = useRouter()
@@ -247,7 +248,7 @@ async function submitForm() {
     } else {
       await $fetch('/api/admin/events', { method: 'POST', body: payload })
     }
-    router.push('/admin/events')
+    router.push(localePath('/admin/events'))
   } catch (e) {
     const error = e as { data?: { statusMessage?: string; message?: string } }
     alert(error?.data?.message || error?.data?.statusMessage || 'Erreur lors de la sauvegarde.')

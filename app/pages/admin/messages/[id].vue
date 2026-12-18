@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="admin-page-header">
-      <NuxtLink to="/admin/messages" class="back-link">← Retour</NuxtLink>
+      <NuxtLinkLocale to="/admin/messages" class="back-link">← Retour</NuxtLinkLocale>
       <div>
         <h1 class="admin-page-title">Lecture de la conversation</h1>
         <p class="admin-page-desc">Vue restreinte en lecture seule pour la modération.</p>

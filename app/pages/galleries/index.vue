@@ -30,7 +30,7 @@
         </div>
         
         <div v-else class="gallery-list">
-          <NuxtLink v-for="gallery in galleries" :key="gallery.id" :to="`/galleries/${gallery.id}`" class="gallery-card">
+          <NuxtLinkLocale v-for="gallery in galleries" :key="gallery.id" :to="`/galleries/${gallery.id}`" class="gallery-card">
             <div class="gallery-card__cover" :style="gallery.coverImage ? { backgroundImage: `url(${gallery.coverImage})` } : {}">
               <span v-if="!gallery.coverImage" class="gallery-card__cover-placeholder">📸</span>
               
@@ -55,7 +55,7 @@
                 <span class="gallery-card__cta">Voir la galerie →</span>
               </div>
             </div>
-          </NuxtLink>
+          </NuxtLinkLocale>
         </div>
       </div>
     </section>

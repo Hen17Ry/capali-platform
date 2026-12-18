@@ -23,7 +23,7 @@
       <div v-else-if="resourcesList && resourcesList.length > 0" class="resources__latest reveal">
         <h3 class="resources__latest-title">Dernières ressources</h3>
         <div class="resources-grid">
-          <NuxtLink
+          <NuxtLinkLocale
             v-for="r in resourcesList"
             :key="r.id"
             :to="`/resources/${r.id}`"
@@ -43,13 +43,13 @@
               <h3 class="resource-card__title">{{ r.title }}</h3>
               <p v-if="r.excerpt" class="resource-card__excerpt">{{ r.excerpt }}</p>
             </div>
-          </NuxtLink>
+          </NuxtLinkLocale>
         </div>
         <div class="resources__more">
-          <NuxtLink to="/resources" class="btn btn--secondary">
+          <NuxtLinkLocale to="/resources" class="btn btn--secondary">
             Voir toutes les ressources
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </NuxtLink>
+          </NuxtLinkLocale>
         </div>
       </div>
       
@@ -59,7 +59,7 @@
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         </div>
         <p>{{ $t('resources.empty') }}</p>
-        <NuxtLink to="/resources" class="btn btn--primary">{{ $t('resources.cta') }}</NuxtLink>
+        <NuxtLinkLocale to="/resources" class="btn btn--primary">{{ $t('resources.cta') }}</NuxtLinkLocale>
       </div>
     </div>
   </section>

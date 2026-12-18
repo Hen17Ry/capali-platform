@@ -1,11 +1,11 @@
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="modelValue" class="modal-backdrop" @click="close">
-        <div class="modal-container" :style="{ maxWidth: maxWidth || '480px' }" @click.stop>
+      <div v-if="modelValue" class="modal-backdrop" @click="close" @keydown.esc="close">
+        <div ref="dialog" class="modal-container" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1" :style="{ maxWidth: maxWidth || '480px' }" @click.stop>
           <div class="modal-header">
-            <h3 class="modal-title">{{ title }}</h3>
-            <button class="modal-close" @click="close">&times;</button>
+            <h2 :id="titleId" class="modal-title">{{ title }}</h2>
+            <button type="button" class="modal-close" :aria-label="$t('common.actions.close')" @click="close"><span aria-hidden="true">&times;</span></button>
           </div>
           <div class="modal-body">
             <slot />
@@ -20,13 +20,34 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+/**
+ * Fenêtre modale accessible : rôle dialog, titre annoncé, fermeture par Échap, focus placé dans la fenêtre à
+ * l'ouverture et rendu à l'élément d'origine à la fermeture.
+ */
+const props = defineProps<{
   modelValue: boolean
   title: string
   maxWidth?: string
 }>()
 
 const emit = defineEmits(['update:modelValue', 'close'])
+const titleId = useId()
+const dialog = ref<HTMLElement | null>(null)
+let previousFocus: HTMLElement | null = null
+
+watch(() => props.modelValue, async (open) => {
+  if (!import.meta.client) return
+  if (open) {
+    previousFocus = document.activeElement as HTMLElement | null
+    await nextTick()
+    const field = dialog.value?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')
+    ;(field ?? dialog.value)?.focus()
+  }
+  else {
+    previousFocus?.focus?.()
+    previousFocus = null
+  }
+})
 
 function close() {
   emit('update:modelValue', false)

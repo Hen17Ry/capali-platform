@@ -6,7 +6,7 @@
     <div v-else-if="!event" class="container empty-state">
       <h2>Événement introuvable</h2>
       <p>Cet événement n'existe pas ou a été supprimé.</p>
-      <NuxtLink to="/events" class="btn btn--primary mt-4">Retour aux événements</NuxtLink>
+      <NuxtLinkLocale to="/events" class="btn btn--primary mt-4">Retour aux événements</NuxtLinkLocale>
     </div>
     <div v-else>
       <section class="event-hero" :style="event.coverImage ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url(${event.coverImage})` } : {}">
@@ -27,9 +27,9 @@
             </div>
             
             <div class="event-actions mt-8">
-              <NuxtLink v-if="gallery" :to="`/galleries/${gallery.id}`" class="btn btn--primary btn--lg" style="background: var(--gold-600); border-color: var(--gold-600);">
+              <NuxtLinkLocale v-if="gallery" :to="`/galleries/${gallery.id}`" class="btn btn--primary btn--lg" style="background: var(--gold-600); border-color: var(--gold-600);">
                 Voir la galerie photo
-              </NuxtLink>
+              </NuxtLinkLocale>
               <button v-else-if="!isPastEvent" class="btn btn--primary btn--lg" @click="showRegistrationModal = true">
                 S'inscrire à l'événement
               </button>
@@ -81,9 +81,9 @@
               </ul>
               
               <div class="sidebar-actions">
-                <NuxtLink v-if="gallery" :to="`/galleries/${gallery.id}`" class="btn btn--primary btn--full" style="background: var(--gold-600); border-color: var(--gold-600);">
+                <NuxtLinkLocale v-if="gallery" :to="`/galleries/${gallery.id}`" class="btn btn--primary btn--full" style="background: var(--gold-600); border-color: var(--gold-600);">
                   Voir la galerie
-                </NuxtLink>
+                </NuxtLinkLocale>
                 <button v-else-if="!isPastEvent" class="btn btn--primary btn--full" @click="showRegistrationModal = true">
                   S'inscrire
                 </button>
@@ -94,9 +94,9 @@
             </div>
             
             <div class="mt-6 text-center">
-              <NuxtLink to="/events" class="text-green-600 hover:underline font-medium">
+              <NuxtLinkLocale to="/events" class="text-green-600 hover:underline font-medium">
                 &larr; Voir tous les événements
-              </NuxtLink>
+              </NuxtLinkLocale>
             </div>
           </div>
         </div>

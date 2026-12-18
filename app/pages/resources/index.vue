@@ -92,7 +92,7 @@
 
         <!-- Resources grid -->
         <div v-if="resourcesList.length" class="resources-grid">
-          <NuxtLink
+          <NuxtLinkLocale
             v-for="r in resourcesList"
             :key="r.id"
             :to="`/resources/${r.id}`"
@@ -116,7 +116,7 @@
                 <span v-if="r.sourcePlatform" class="resource-card__source">via {{ r.sourcePlatform }}</span>
               </div>
             </div>
-          </NuxtLink>
+          </NuxtLinkLocale>
         </div>
 
         <!-- Empty state -->

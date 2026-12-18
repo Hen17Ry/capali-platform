@@ -11,7 +11,7 @@
         
         <!-- Events Grid -->
         <div class="events-grid reveal-stagger">
-          <div v-for="event in eventsList" :key="event.id" class="event-card" style="cursor: pointer;" @click="navigateTo(`/events/${event.id}`)">
+          <div v-for="event in eventsList" :key="event.id" class="event-card" style="cursor: pointer;" @click="navigateTo(localePath(`/events/${event.id}`))">
             <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
               <span v-if="!event.coverImage" class="event-card__cover-placeholder">
                 {{ getTypeEmoji(event.type) }}
@@ -38,15 +38,15 @@
             </div>
             
             <div class="event-card__footer">
-              <NuxtLink :to="`/events/${event.id}`" class="btn btn--primary btn--sm btn--full" @click.stop>
+              <NuxtLinkLocale :to="`/events/${event.id}`" class="btn btn--primary btn--sm btn--full" @click.stop>
                 Plus de détails
-              </NuxtLink>
+              </NuxtLinkLocale>
             </div>
           </div>
         </div>
         
         <div class="events__more">
-          <NuxtLink to="/events" class="btn btn--outline btn--lg">Voir tous les événements</NuxtLink>
+          <NuxtLinkLocale to="/events" class="btn btn--outline btn--lg">Voir tous les événements</NuxtLinkLocale>
         </div>
       </div>
       
@@ -63,7 +63,7 @@
               <p class="events__cal-text">{{ $t('events.empty') }}</p>
             </div>
           </div>
-          <NuxtLink to="/events" class="btn btn--outline btn--lg">{{ $t('events.cta') }}</NuxtLink>
+          <NuxtLinkLocale to="/events" class="btn btn--outline btn--lg">{{ $t('events.cta') }}</NuxtLinkLocale>
         </div>
         <div class="events__visual reveal--right reveal">
           <NuxtImg format="webp" src="/community-event.jpg" alt="Événement CAP ALI" loading="lazy" sizes="100vw md:600px" />
@@ -74,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+const localePath = useLocalePath()
 const { locale } = useI18n()
 const currentMonth = computed(() =>
   new Date().toLocaleDateString(locale.value === 'fr' ? 'fr-FR' : 'en-US', { month: 'long', year: 'numeric' })

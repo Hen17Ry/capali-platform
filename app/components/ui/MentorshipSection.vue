@@ -34,8 +34,8 @@
           </div>
 
           <div class="mentorship__cta">
-            <NuxtLink to="/mentors" class="btn btn--primary btn--lg">{{ $t('mentorship.cta') }}</NuxtLink>
-            <NuxtLink to="/auth/register" class="btn btn--outline btn--lg">{{ $t('mentorship.become_mentor') }}</NuxtLink>
+            <NuxtLinkLocale to="/mentors" class="btn btn--primary btn--lg">{{ $t('mentorship.cta') }}</NuxtLinkLocale>
+            <NuxtLinkLocale to="/auth/register" class="btn btn--outline btn--lg">{{ $t('mentorship.become_mentor') }}</NuxtLinkLocale>
           </div>
         </div>
 

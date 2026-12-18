@@ -2,9 +2,9 @@
   <div class="auth-page">
     <div class="auth-page__side">
       <div class="auth-page__brand">
-        <NuxtLink to="/">
+        <NuxtLinkLocale to="/">
           <img src="/logo-192.png" alt="CAP ALI" width="60" height="60" >
-        </NuxtLink>
+        </NuxtLinkLocale>
         <h1>CAP <strong>ALI</strong></h1>
       </div>
     </div>
@@ -18,9 +18,9 @@
         <div v-if="successMessage" class="auth-alert auth-alert--success">
           {{ successMessage }}
           <div class="mt-4">
-            <NuxtLink to="/auth/login" class="btn btn--primary btn--sm" style="width: 100%; display: block; text-align: center; text-decoration: none;">
+            <NuxtLinkLocale to="/auth/login" class="btn btn--primary btn--sm" style="width: 100%; display: block; text-align: center; text-decoration: none;">
               Aller à la connexion
-            </NuxtLink>
+            </NuxtLinkLocale>
           </div>
         </div>
 

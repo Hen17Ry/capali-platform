@@ -3,10 +3,10 @@
     <!-- Breadcrumb & Header -->
     <div class="resource-header">
       <div class="container">
-        <NuxtLink to="/resources" class="back-link">
+        <NuxtLinkLocale to="/resources" class="back-link">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           Retour aux ressources
-        </NuxtLink>
+        </NuxtLinkLocale>
 
         <UiSkeletonList v-if="pending" variant="text" :count="3" label="Chargement de la ressource…" />
         <div v-else-if="error" class="resource-error">

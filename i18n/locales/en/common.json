@@ -1,0 +1,112 @@
+{
+  "common": {
+    "actions": {
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "back": "Back",
+      "continue": "Continue",
+      "confirm": "Confirm",
+      "close": "Close",
+      "delete": "Delete",
+      "edit": "Edit",
+      "send": "Send",
+      "sending": "Sending…",
+      "retry": "Try again",
+      "search": "Search",
+      "reset_filters": "Reset filters",
+      "see_all": "See all",
+      "load_more": "Load more",
+      "previous": "Previous",
+      "next": "Next",
+      "show_password": "Show password",
+      "hide_password": "Hide password",
+      "open_menu": "Open menu",
+      "close_menu": "Close menu"
+    },
+    "states": {
+      "loading": "Loading…",
+      "empty": "Nothing to show yet.",
+      "error": "Something went wrong. Please try again in a moment.",
+      "saved": "Changes saved.",
+      "required": "required",
+      "optional": "optional",
+      "none": "—"
+    },
+    "pagination": {
+      "page_of": "Page {page} of {total}",
+      "label": "Pagination"
+    },
+    "language": {
+      "label": "Language",
+      "switch_to": "Switch to {language}"
+    },
+    "status": {
+      "predeparture": "Preparing to leave",
+      "newcomer": "Newcomer",
+      "installed": "Settled in France",
+      "mentor": "Mentor"
+    },
+    "topics": {
+      "logement": "Housing",
+      "etudes": "Studies",
+      "emploi": "Jobs",
+      "administratif": "Paperwork",
+      "vie_quotidienne": "Daily life",
+      "sante": "Health",
+      "integration": "Social life",
+      "orientation": "Study guidance"
+    },
+    "themes": {
+      "logement": "Housing",
+      "banque": "Banking",
+      "etudes": "Studies",
+      "emploi": "Jobs",
+      "vie_quotidienne": "Daily life",
+      "sante": "Health",
+      "orientation": "Study guidance",
+      "droits": "Rights and paperwork",
+      "general": "General"
+    },
+    "units": {
+      "members": "no members | {n} member | {n} members",
+      "replies": "no replies | {n} reply | {n} replies",
+      "views": "no views | {n} view | {n} views",
+      "hours_month": "{n} h/month",
+      "mentees": "{n} mentee | {n} mentees"
+    },
+    "time": {
+      "just_now": "just now"
+    },
+    "brand_alt": "CAP ALI",
+    "home_link": "CAP ALI — Home",
+    "skip_to_content": "Skip to content",
+    "layout": {
+      "member_menu": "Member area menu",
+      "admin_menu": "Admin menu",
+      "my_space": "My space",
+      "home": "Home",
+      "profile": "My profile",
+      "requests": "My requests",
+      "find_mentor": "Find a mentor",
+      "mentees": "My mentees",
+      "messages": "Messages",
+      "notifications": "Notifications",
+      "unread": "unread",
+      "community": "Community",
+      "resources": "Resources",
+      "forum": "Forum",
+      "events": "Events",
+      "logout": "Sign out",
+      "role_mentor": "Mentor",
+      "role_member": "Member",
+      "role_admin": "Administrator",
+      "back_to_site": "Back to the site"
+    },
+    "seo": {
+      "tagline": "Mentoring and community to succeed in France",
+      "description": "CAP ALI supports young people from Benin and French-speaking Africa on their path to and in France: mentoring, resources, community.",
+      "og_alt": "CAP ALI: mentoring, resources and community"
+    }
+  }
+}

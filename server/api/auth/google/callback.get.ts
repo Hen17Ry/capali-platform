@@ -5,7 +5,7 @@ import { oauthAccounts, users } from '~~/server/db/schema'
 import { recordAudit } from '~~/server/utils/audit'
 import { getAuthUser } from '~~/server/utils/auth'
 import { emailService } from '~~/server/utils/email'
-import { consumeGoogleFlow, exchangeGoogleCode, GoogleAuthError, type StoredFlow, storePendingSignup } from '~~/server/utils/googleAuth'
+import { consumeGoogleFlow, exchangeGoogleCode, GoogleAuthError, localizedPath, type StoredFlow, storePendingSignup } from '~~/server/utils/googleAuth'
 import { isUniqueViolation } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
 import { createNotification } from '~~/server/utils/notifications'
@@ -20,7 +20,7 @@ type Outcome = 'linked' | 'cancelled' | 'error' | 'state' | 'unverified_email' |
 
 function finish(event: H3Event, flow: Pick<StoredFlow, 'mode'> | null, outcome: Outcome) {
   const target = flow?.mode === 'link' ? `/dashboard/profile?google=${outcome}` : `/auth/login?oauth=${outcome}`
-  return sendRedirect(event, target, 302)
+  return sendRedirect(event, localizedPath(event, target), 302)
 }
 
 export default defineEventHandler(async (event) => {
@@ -103,7 +103,7 @@ export default defineEventHandler(async (event) => {
       avatarUrl: linked.avatarUrl,
     }, { remember: flow.remember })
     logger.info('auth.login', { userId: linked.userId, method: 'google' })
-    return sendRedirect(event, flow.next, 302)
+    return sendRedirect(event, localizedPath(event, flow.next), 302)
   }
 
   // Compte CAP ALI existant avec la même adresse, non associé : pas d'association automatique sur la seule base de
@@ -114,5 +114,5 @@ export default defineEventHandler(async (event) => {
 
   // Première connexion : choix du statut et acceptation des CGU avant la création du compte.
   await storePendingSignup(event, identity, flow)
-  return sendRedirect(event, '/auth/google-signup', 302)
+  return sendRedirect(event, localizedPath(event, '/auth/google-signup'), 302)
 })

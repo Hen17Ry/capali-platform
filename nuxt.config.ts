@@ -1,3 +1,5 @@
+import { I18N_NAMESPACES } from './i18n/namespaces'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   // Outils de développement uniquement en local, jamais dans un build de production.
@@ -10,10 +12,13 @@ export default defineNuxtConfig({
     '@vite-pwa/nuxt',
   ],
 
+  // Français (par défaut, sans préfixe) et anglais (/en/…) : une URL par langue pour le référencement (hreflang).
+  // Textes rangés par domaine (i18n/locales/<langue>/<domaine>.json) ; même jeu de clés dans les deux langues
+  // (tests/unit/i18n.test.ts). Choix de langue mémorisé (cookie i18n_redirected, et profil du membre connecté).
   i18n: {
     locales: [
-      { code: 'fr', name: 'Français', file: 'fr.json' },
-      { code: 'en', name: 'English', file: 'en.json' },
+      { code: 'fr', language: 'fr-FR', name: 'Français', files: I18N_NAMESPACES.map(name => `fr/${name}.json`) },
+      { code: 'en', language: 'en-GB', name: 'English', files: I18N_NAMESPACES.map(name => `en/${name}.json`) },
     ],
     defaultLocale: 'fr',
     langDir: '../i18n/locales',
@@ -91,6 +96,10 @@ export default defineNuxtConfig({
       appName: 'CAP ALI',
       // NUXT_PUBLIC_APP_URL (ex. https://capali.org) : liens absolus, Open Graph, URL canonique.
       appUrl: process.env.NUXT_PUBLIC_APP_URL || process.env.APP_URL || '',
+      // Adresses publiques de l'association (pages légales, partenariats) : à confirmer par l'association.
+      // Vides par défaut : les liens correspondants ne sont alors pas affichés.
+      contactEmail: '',
+      privacyEmail: '',
     },
   },
 

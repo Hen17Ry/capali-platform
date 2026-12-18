@@ -11,14 +11,14 @@
       </div>
       <div v-else-if="threads && threads.length > 0" class="forum__threads reveal">
         <div class="thread-grid">
-          <NuxtLink v-for="thread in threads" :key="thread._id" :to="`/forum/${thread._id}`" class="thread-card">
+          <NuxtLinkLocale v-for="thread in threads" :key="thread._id" :to="`/forum/${thread._id}`" class="thread-card">
             <span class="badge">{{ thread.category }}</span>
             <h3 class="thread-title">{{ thread.title }}</h3>
             <p class="thread-meta">Par {{ thread.authorName }} • 👁️ {{ thread.viewCount }}</p>
-          </NuxtLink>
+          </NuxtLinkLocale>
         </div>
         <div class="forum__actions">
-          <NuxtLink to="/forum" class="btn btn--primary">{{ $t('forum.cta') }}</NuxtLink>
+          <NuxtLinkLocale to="/forum" class="btn btn--primary">{{ $t('forum.cta') }}</NuxtLinkLocale>
         </div>
       </div>
       <div v-else class="forum__empty reveal">
@@ -26,7 +26,7 @@
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </div>
         <p>{{ $t('forum.empty') }}</p>
-        <NuxtLink to="/forum" class="btn btn--primary">{{ $t('forum.cta') }}</NuxtLink>
+        <NuxtLinkLocale to="/forum" class="btn btn--primary">{{ $t('forum.cta') }}</NuxtLinkLocale>
       </div>
     </div>
   </section>

@@ -2,7 +2,7 @@
   <div>
     <div class="admin-page-header">
       <div>
-        <NuxtLink to="/admin/resources" class="back-link">← Retour aux ressources</NuxtLink>
+        <NuxtLinkLocale to="/admin/resources" class="back-link">← Retour aux ressources</NuxtLinkLocale>
         <h1 class="admin-page-title">{{ isEdit ? 'Modifier la ressource' : 'Nouvelle ressource' }}</h1>
       </div>
     </div>
@@ -162,6 +162,7 @@
 </template>
 
 <script setup lang="ts">
+const localePath = useLocalePath()
 definePageMeta({ layout: 'admin' })
 const route = useRoute()
 const router = useRouter()
@@ -283,7 +284,7 @@ async function submitForm() {
     } else {
       await $fetch('/api/admin/resources', { method: 'POST', body: form })
     }
-    router.push('/admin/resources')
+    router.push(localePath('/admin/resources'))
   } catch (e: any) {
     alert(e?.data?.message || e?.data?.statusMessage || 'Erreur lors de la sauvegarde.')
   } finally {
