@@ -2,80 +2,191 @@
   <div>
     <div class="admin-page-header">
       <div>
-        <NuxtLink to="/admin/users" class="back-link">← Retour aux utilisateurs</NuxtLink>
-        <h1 class="admin-page-title">{{ user?.name ?? 'Utilisateur' }}</h1>
-        <p class="admin-page-desc">{{ user?.email }}</p>
+        <NuxtLinkLocale to="/admin/users" class="back-link"><span aria-hidden="true">←</span> {{ $t('admin.users.back') }}</NuxtLinkLocale>
+        <h1 class="admin-page-title">{{ member?.name ?? $t('admin.users.fallback_name') }}</h1>
+        <p class="admin-page-desc">{{ member?.email }}</p>
       </div>
-      <div class="header-actions">
-        <button v-if="!user?.suspendedAt" class="btn btn--warm btn--sm" @click="suspendUser">Suspendre</button>
-        <button v-else class="btn btn--primary btn--sm" @click="unsuspendUser">Réactiver</button>
+      <div v-if="member && !isSelf" class="header-actions">
+        <button type="button" class="btn btn--outline btn--sm" :disabled="busy" @click="warnModal.open = true">{{ $t('admin.users.warn') }}</button>
+        <button v-if="!member.suspendedAt" type="button" class="btn btn--warm btn--sm" :disabled="busy" @click="setSuspended(true)">{{ $t('admin.users.suspend') }}</button>
+        <button v-else type="button" class="btn btn--primary btn--sm" :disabled="busy" @click="setSuspended(false)">{{ $t('admin.users.unsuspend') }}</button>
+        <button type="button" class="btn btn--danger btn--sm" :disabled="busy" @click="openDelete">{{ $t('admin.users.delete') }}</button>
       </div>
     </div>
 
-    <div class="detail-grid">
-      <div class="detail-card">
-        <h3 class="detail-card__title">Informations</h3>
-        <div class="detail-row"><span class="detail-label">Nom</span><span>{{ user?.name ?? '—' }}</span></div>
-        <div class="detail-row"><span class="detail-label">Email</span><span>{{ user?.email }}</span></div>
-        <div class="detail-row"><span class="detail-label">Statut</span><span class="status-badge" :class="`status-badge--${user?.status}`">{{ userStatusLabel(user?.status) }}</span></div>
-        <div class="detail-row"><span class="detail-label">Admin</span><span>{{ user?.isAdmin ? 'Oui' : 'Non' }}</span></div>
-        <div class="detail-row"><span class="detail-label">Domaine</span><span>{{ user?.domain ?? '—' }}</span></div>
-        <div class="detail-row"><span class="detail-label">Ville</span><span>{{ user?.cityCurrentFr ?? '—' }}</span></div>
-        <div class="detail-row"><span class="detail-label">Inscrit le</span><span>{{ user?.createdAt ? formatDate(user.createdAt) : '—' }}</span></div>
-        <div v-if="user?.suspendedAt" class="detail-row"><span class="detail-label">Suspendu le</span><span class="text-danger">{{ formatDate(user.suspendedAt) }}</span></div>
-        <div class="detail-row"><span class="detail-label">Email confirmé</span><span>{{ user?.emailVerifiedAt ? 'Oui' : 'Non' }}</span></div>
-      </div>
+    <p v-if="feedback" class="feedback" role="status">{{ feedback }}</p>
+    <p v-if="actionError" class="feedback feedback--error" role="alert">{{ actionError }}</p>
 
-      <div v-if="user?.mentorProfile" class="detail-card">
-        <h3 class="detail-card__title">Profil Mentor</h3>
-        <div class="detail-row"><span class="detail-label">Ville</span><span>{{ user.mentorProfile.cityInFrance ?? '—' }}</span></div>
-        <div class="detail-row"><span class="detail-label">Max mentorés</span><span>{{ user.mentorProfile.maxMentees }}</span></div>
-        <div class="detail-row"><span class="detail-label">Heures/mois</span><span>{{ user.mentorProfile.availableHoursMonth ?? '—' }}</span></div>
-        <div class="detail-row"><span class="detail-label">Remote</span><span>{{ user.mentorProfile.acceptsRemote ? '✅' : '❌' }}</span></div>
-        <div class="detail-row"><span class="detail-label">Présentiel</span><span>{{ user.mentorProfile.acceptsInperson ? '✅' : '❌' }}</span></div>
-        <div class="detail-row"><span class="detail-label">Validé</span><span>{{ user.mentorProfile.isValidated ? '✅ Oui' : '❌ Non' }}</span></div>
-        <div v-if="user.mentorProfile.presentation" class="detail-row"><span class="detail-label">Présentation</span></div>
-        <p v-if="user.mentorProfile.presentation" class="detail-text">{{ user.mentorProfile.presentation }}</p>
-      </div>
+    <div v-if="member" class="detail-grid">
+      <section class="detail-card">
+        <h2 class="detail-card__title">{{ $t('admin.users.info') }}</h2>
+        <dl>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.name') }}</dt><dd>{{ member.name || '—' }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.email') }}</dt><dd>{{ member.email }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.status') }}</dt><dd><span class="status-badge" :class="`status-badge--${member.status}`">{{ statusLabel(member.status) }}</span></dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.admin') }}</dt><dd>{{ member.isAdmin ? $t('admin.common.yes') : $t('admin.common.no') }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.domain') }}</dt><dd>{{ member.domain || '—' }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.city') }}</dt><dd>{{ member.cityCurrentFr || '—' }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.joined') }}</dt><dd>{{ format.longDate(member.createdAt) }}</dd></div>
+          <div v-if="member.suspendedAt" class="detail-row"><dt class="detail-label">{{ $t('admin.users.suspended_on') }}</dt><dd class="text-danger">{{ format.longDate(member.suspendedAt) }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.verified') }}</dt><dd>{{ member.emailVerifiedAt ? $t('admin.common.yes') : $t('admin.common.no') }}</dd></div>
+        </dl>
+      </section>
+
+      <section v-if="member.mentorProfile" class="detail-card">
+        <h2 class="detail-card__title">{{ $t('admin.users.mentor_profile') }}</h2>
+        <dl>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.review') }}</dt><dd>{{ $t(`admin.mentors.status.${member.mentorProfile.isValidated && member.mentorProfile.isPaused ? 'paused' : member.mentorProfile.reviewStatus}`) }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.city') }}</dt><dd>{{ member.mentorProfile.cityInFrance || '—' }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.max_mentees') }}</dt><dd>{{ member.mentorProfile.maxMentees }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.hours') }}</dt><dd>{{ member.mentorProfile.availableHoursMonth ?? '—' }}</dd></div>
+          <div class="detail-row"><dt class="detail-label">{{ $t('admin.users.formats') }}</dt><dd>{{ formats }}</dd></div>
+        </dl>
+        <template v-if="member.mentorProfile.presentation">
+          <h3 class="detail-label detail-subtitle">{{ $t('admin.users.presentation') }}</h3>
+          <p class="detail-text">{{ member.mentorProfile.presentation }}</p>
+        </template>
+        <NuxtLinkLocale :to="{ path: '/admin/mentors', query: { filter: 'all' } }" class="detail-link">{{ $t('admin.nav.mentors') }}</NuxtLinkLocale>
+      </section>
+
+      <section class="detail-card detail-card--wide">
+        <h2 class="detail-card__title">{{ $t('admin.users.history') }}</h2>
+        <AdminAuditTable :target-id="String(route.params.id)" compact />
+      </section>
     </div>
+
+    <UiBaseModal v-model="warnModal.open" :title="$t('admin.users.warn_title')">
+      <p>{{ $t('admin.users.warn_intro') }}</p>
+      <label for="warn-text" class="modal-label">{{ $t('admin.users.warn_message') }}</label>
+      <textarea id="warn-text" v-model="warnModal.message" class="form-textarea" rows="5" minlength="10" maxlength="1000" />
+      <template #footer>
+        <button type="button" class="btn btn--outline" @click="warnModal.open = false">{{ $t('common.actions.cancel') }}</button>
+        <button type="button" class="btn btn--primary" :disabled="busy || warnModal.message.trim().length < 10" @click="sendWarning">{{ $t('admin.users.warn_send') }}</button>
+      </template>
+    </UiBaseModal>
+
+    <UiBaseModal v-model="deleteModal.open" :title="$t('admin.users.delete_title')">
+      <p>{{ $t('admin.users.delete_intro', { name: member?.name ?? '' }) }}</p>
+      <label for="delete-word" class="modal-label">{{ $t('admin.users.delete_type', { word: deleteWord }) }}</label>
+      <input id="delete-word" v-model="deleteModal.word" class="form-input" autocomplete="off">
+      <template #footer>
+        <button type="button" class="btn btn--outline" @click="deleteModal.open = false">{{ $t('common.actions.cancel') }}</button>
+        <button type="button" class="btn btn--danger" :disabled="busy || deleteModal.word.trim().toUpperCase() !== deleteWord" @click="deleteAccount">{{ $t('admin.users.delete_confirm') }}</button>
+      </template>
+    </UiBaseModal>
   </div>
 </template>
 
 <script setup lang="ts">
+/** Fiche d'un membre : suspension, avertissement, suppression (confirmation saisie) et historique des actions. */
 definePageMeta({ layout: 'admin' })
+
+interface AdminMember {
+  id: string
+  name: string
+  email: string
+  status: string
+  isAdmin: boolean
+  domain: string | null
+  cityCurrentFr: string | null
+  createdAt: string
+  suspendedAt: string | null
+  emailVerifiedAt: string | null
+  mentorProfile: {
+    cityInFrance: string | null
+    maxMentees: number
+    availableHoursMonth: number | null
+    acceptsRemote: boolean
+    acceptsInperson: boolean
+    isValidated: boolean
+    isPaused: boolean
+    reviewStatus: string
+    presentation: string | null
+  } | null
+}
+
+const { t } = useI18n()
 const route = useRoute()
+const localePath = useLocalePath()
+const format = useLocaleFormat()
+const { statusLabel } = useLabels()
+const { user } = useAuth()
+const { data: response, refresh } = await useFetch<{ data: AdminMember }>(`/api/admin/users/${route.params.id}`)
+const member = computed(() => response.value?.data)
+const isSelf = computed(() => user.value?.id === member.value?.id)
+useSeoMeta({ title: () => member.value?.name ?? t('admin.users.fallback_name') })
 
-const { data: response, refresh } = await useFetch(`/api/admin/users/${route.params.id}`)
-const user = computed(() => response.value?.data)
+const formats = computed(() => {
+  const profile = member.value?.mentorProfile
+  const list = [profile?.acceptsRemote && t('mentoring.directory.remote'), profile?.acceptsInperson && t('mentoring.directory.inperson')].filter(Boolean)
+  return list.length ? list.join(', ') : '—'
+})
 
-async function suspendUser() {
-  if (!confirm('Suspendre cet utilisateur ? Il sera déconnecté immédiatement.')) return
+const busy = ref(false)
+const feedback = ref('')
+const actionError = ref('')
+
+async function act(request: () => Promise<unknown>, success: string) {
+  busy.value = true
+  feedback.value = ''
+  actionError.value = ''
   try {
-    await $fetch(`/api/admin/users/${route.params.id}`, { method: 'PATCH', body: { action: 'suspend' } })
-    refresh()
+    await request()
+    feedback.value = success
+    return true
   }
-  catch (e: any) {
-    alert(e?.data?.message || 'Action impossible.')
+  catch (error) {
+    actionError.value = apiErrorMessage(error, t('admin.common.action_failed'))
+    return false
+  }
+  finally {
+    busy.value = false
   }
 }
 
-async function unsuspendUser() {
-  if (!confirm('Réactiver cet utilisateur ?')) return
-  try {
-    await $fetch(`/api/admin/users/${route.params.id}`, { method: 'PATCH', body: { action: 'unsuspend' } })
-    refresh()
-  }
-  catch (e: any) {
-    alert(e?.data?.message || 'Action impossible.')
-  }
+async function setSuspended(suspend: boolean) {
+  if (!window.confirm(t(suspend ? 'admin.users.suspend_confirm' : 'admin.users.unsuspend_confirm'))) return
+  const ok = await act(
+    () => $fetch(`/api/admin/users/${route.params.id}`, { method: 'PATCH', body: { action: suspend ? 'suspend' : 'unsuspend' } }),
+    t(suspend ? 'admin.users.suspended' : 'admin.users.unsuspended'),
+  )
+  if (ok) await refresh()
 }
 
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+const warnModal = reactive({ open: false, message: '' })
+async function sendWarning() {
+  const ok = await act(
+    () => $fetch(`/api/admin/users/${route.params.id}/warn`, { method: 'POST', body: { message: warnModal.message.trim() } }),
+    t('admin.users.warned'),
+  )
+  if (ok) Object.assign(warnModal, { open: false, message: '' })
+}
+
+const deleteWord = computed(() => t('admin.users.delete_word'))
+const deleteModal = reactive({ open: false, word: '' })
+function openDelete() {
+  Object.assign(deleteModal, { open: true, word: '' })
+}
+async function deleteAccount() {
+  const ok = await act(
+    () => $fetch(`/api/admin/users/${route.params.id}`, { method: 'DELETE', body: { confirmation: deleteModal.word.trim().toUpperCase() } }),
+    '',
+  )
+  if (ok) await navigateTo(localePath('/admin/users'))
 }
 </script>
 
 <style scoped>
+.feedback { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--green-50); color: var(--green-700); font-size: var(--text-sm); }
+.feedback--error { background: var(--red-50); color: var(--red-600); }
+.detail-row dd { margin: 0; text-align: right; }
+.detail-card--wide { grid-column: 1 / -1; }
+.detail-subtitle { font-size: var(--text-sm); margin-top: var(--space-3); }
+.detail-link { display: inline-block; margin-top: var(--space-3); font-size: var(--text-sm); color: var(--green-700); text-decoration: underline; }
+.modal-label { display: block; margin: var(--space-3) 0 var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+.form-textarea, .form-input { width: 100%; }
+.btn--danger { background: var(--red-600); color: var(--neutral-0); }
+.header-actions { flex-wrap: wrap; justify-content: flex-end; }
 .admin-page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-8); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); }
 .admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }

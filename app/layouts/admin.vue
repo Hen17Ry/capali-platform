@@ -4,7 +4,7 @@
     <div class="admin-loader__inner">
       <img src="/logo-192.png" alt="CAP ALI" width="48" height="48" class="admin-loader__logo" >
       <div class="admin-loader__spinner" />
-      <span class="admin-loader__text">Chargement...</span>
+      <span class="admin-loader__text">{{ $t('admin.nav.loading') }}</span>
     </div>
   </div>
 
@@ -13,42 +13,41 @@
     <!-- Sidebar -->
     <aside class="admin-sidebar" :class="{ 'admin-sidebar--collapsed': sidebarCollapsed, 'admin-sidebar--mobile-open': mobileOpen }">
       <div class="admin-sidebar__header">
-        <NuxtLink to="/admin" class="admin-sidebar__logo">
+        <NuxtLinkLocale to="/admin" class="admin-sidebar__logo">
           <img src="/logo-192.png" alt="CAP ALI" width="40" height="40" >
           <span v-show="!sidebarCollapsed" class="admin-sidebar__logo-text">CAP <strong>ALI</strong></span>
-        </NuxtLink>
-        <button class="admin-sidebar__toggle" aria-label="Toggle sidebar" @click="sidebarCollapsed = !sidebarCollapsed">
+        </NuxtLinkLocale>
+        <button class="admin-sidebar__toggle" :aria-label="$t('admin.nav.toggle')" @click="sidebarCollapsed = !sidebarCollapsed">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline :points="sidebarCollapsed ? '9 18 15 12 9 6' : '15 18 9 12 15 6'" /></svg>
         </button>
       </div>
 
       <nav class="admin-sidebar__nav">
-        <span v-show="!sidebarCollapsed" class="admin-sidebar__section-label">Principal</span>
+        <span v-show="!sidebarCollapsed" class="admin-sidebar__section-label">{{ $t('admin.nav.main') }}</span>
 
-        <NuxtLink v-for="item in mainNav" :key="item.to" :to="item.to" class="admin-sidebar__link" active-class="admin-sidebar__link--active">
+        <NuxtLinkLocale v-for="item in mainNav" :key="item.to" :to="item.to" class="admin-sidebar__link" active-class="admin-sidebar__link--active">
           <!-- eslint-disable-next-line vue/no-v-html -->
           <span class="admin-sidebar__link-icon" v-html="item.icon" />
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ item.label }}</span>
-          <span v-if="item.badge && !sidebarCollapsed" class="admin-sidebar__badge">{{ item.badge }}</span>
-        </NuxtLink>
+          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ $t(`admin.nav.${item.key}`) }}</span>
+        </NuxtLinkLocale>
 
-        <span v-show="!sidebarCollapsed" class="admin-sidebar__section-label">Contenu</span>
+        <span v-show="!sidebarCollapsed" class="admin-sidebar__section-label">{{ $t('admin.nav.content') }}</span>
 
-        <NuxtLink v-for="item in contentNav" :key="item.to" :to="item.to" class="admin-sidebar__link" active-class="admin-sidebar__link--active">
+        <NuxtLinkLocale v-for="item in contentNav" :key="item.to" :to="item.to" class="admin-sidebar__link" active-class="admin-sidebar__link--active">
           <!-- eslint-disable-next-line vue/no-v-html -->
           <span class="admin-sidebar__link-icon" v-html="item.icon" />
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ item.label }}</span>
-        </NuxtLink>
+          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ $t(`admin.nav.${item.key}`) }}</span>
+        </NuxtLinkLocale>
       </nav>
 
       <div class="admin-sidebar__footer">
-        <NuxtLink to="/" class="admin-sidebar__link">
+        <NuxtLinkLocale to="/" class="admin-sidebar__link">
           <span class="admin-sidebar__link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">Retour au site</span>
-        </NuxtLink>
+          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ $t('admin.nav.back_to_site') }}</span>
+        </NuxtLinkLocale>
         <button class="admin-sidebar__link" style="width:100%;text-align:left;" @click="handleLogout">
           <span class="admin-sidebar__link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">Déconnexion</span>
+          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ $t('admin.nav.logout') }}</span>
         </button>
       </div>
     </aside>
@@ -60,15 +59,17 @@
     <div class="admin-main" :class="{ 'admin-main--collapsed': sidebarCollapsed }">
       <!-- Top bar -->
       <header class="admin-topbar">
-        <button class="admin-topbar__menu" aria-label="Menu d'administration" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
+        <button class="admin-topbar__menu" :aria-label="$t('admin.nav.menu')" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
 
         <div class="admin-topbar__breadcrumb">
-          <span>Administration</span>
+          <span>{{ $t('admin.nav.title') }}</span>
         </div>
 
         <div class="admin-topbar__actions">
+          <UiLanguageSwitcher />
+          <NotificationsNotificationBell />
           <div class="admin-topbar__user">
             <div class="admin-topbar__avatar" aria-hidden="true">{{ user?.name?.[0]?.toUpperCase() ?? 'A' }}</div>
             <span class="admin-topbar__username">{{ user?.name ?? 'Admin' }}</span>
@@ -91,30 +92,32 @@ const mobileOpen = ref(false)
 const { user, isLoading, logout } = useAuth()
 
 async function handleLogout() {
-  if (confirm('Se déconnecter ?')) await logout()
+  await logout()
 }
 
 const mainNav = [
-  { to: '/admin', label: 'Tableau de bord', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>' },
-  { to: '/admin/users', label: 'Utilisateurs', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
-  { to: '/admin/mentors', label: 'Mentors', badge: '', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' },
-  { to: '/admin/moderation', label: 'Modération', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' },
-  { to: '/admin/messages', label: 'Messagerie', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' },
-  { to: '/admin/newsletter', label: 'Newsletter', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' },
+  { to: '/admin', key: 'dashboard', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>' },
+  { to: '/admin/users', key: 'users', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+  { to: '/admin/mentors', key: 'mentors', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' },
+  { to: '/admin/moderation', key: 'moderation', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' },
+  { to: '/admin/messages', key: 'messages', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' },
+  { to: '/admin/audit', key: 'audit', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>' },
+  { to: '/admin/newsletter', key: 'newsletter', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' },
 ]
 
 const contentNav = [
-  { to: '/admin/resources', label: 'Ressources', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' },
-  { to: '/admin/events', label: 'Événements', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
-  { to: '/admin/galleries', label: 'Galeries', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' },
-  { to: '/admin/donations', label: 'Dons', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' },
-  { to: '/admin/payments', label: 'Paiements', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>' },
-  { to: '/admin/emails', label: 'Emails', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>' },
+  { to: '/admin/resources', key: 'resources', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' },
+  { to: '/admin/events', key: 'events', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
+  { to: '/admin/galleries', key: 'galleries', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>' },
+  { to: '/admin/donations', key: 'donations', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' },
+  { to: '/admin/payments', key: 'payments', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>' },
+  { to: '/admin/emails', key: 'emails', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>' },
 ]
 
 // Close mobile sidebar on route change
 const route = useRoute()
-useSeoMeta({ title: () => String(route.meta.title || 'Administration'), robots: 'noindex, nofollow' })
+const { t } = useI18n()
+useSeoMeta({ title: () => (route.meta.title ? String(route.meta.title) : t('admin.nav.title')), robots: 'noindex, nofollow' })
 watch(() => route.path, () => {
   mobileOpen.value = false
 })
