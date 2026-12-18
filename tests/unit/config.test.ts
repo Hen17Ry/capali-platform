@@ -50,6 +50,7 @@ describe('validateProductionConfig', () => {
       NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY: 'pk',
       NUXT_KKIAPAY_SECRET_KEY: 'sk',
       NUXT_KKIAPAY_PRIVATE_KEY: 'pv',
+      NUXT_KKIAPAY_WEBHOOK_SECRET: 'kkiapay-hash-secret-0123456789',
       NUXT_PUBLIC_KKIAPAY_SANDBOX: 'true',
     }
     const problems = validateProductionConfig(loadConfig(testPayments))
@@ -57,6 +58,19 @@ describe('validateProductionConfig', () => {
     expect(problems.some(problem => problem.includes('NUXT_PUBLIC_KKIAPAY_SANDBOX'))).toBe(true)
     expect(validateProductionConfig(loadConfig({ ...testPayments, NUXT_ALLOW_TEST_PAYMENTS: 'true' }))).toEqual([])
     expect(validateProductionConfig(loadConfig({ ...testPayments, NUXT_STRIPE_SECRET_KEY: 'sk_live_abc', NUXT_PUBLIC_KKIAPAY_SANDBOX: 'false' }))).toEqual([])
+  })
+
+  it('Mobile Money exige le secret du webhook Kkiapay (rapprochement automatique)', () => {
+    const kkiapay = {
+      ...productionEnv,
+      NUXT_PUBLIC_KKIAPAY_PUBLIC_KEY: 'pk',
+      NUXT_KKIAPAY_SECRET_KEY: 'sk',
+      NUXT_KKIAPAY_PRIVATE_KEY: 'pv',
+      NUXT_PUBLIC_KKIAPAY_SANDBOX: 'false',
+    }
+    expect(validateProductionConfig(loadConfig(kkiapay)).some(problem => problem.includes('NUXT_KKIAPAY_WEBHOOK_SECRET'))).toBe(true)
+    expect(validateProductionConfig(loadConfig({ ...kkiapay, NUXT_KKIAPAY_WEBHOOK_SECRET: 'court' })).some(problem => problem.includes('NUXT_KKIAPAY_WEBHOOK_SECRET'))).toBe(true)
+    expect(validateProductionConfig(loadConfig({ ...kkiapay, NUXT_KKIAPAY_WEBHOOK_SECRET: 'kkiapay-hash-secret-0123456789' }))).toEqual([])
   })
 
   it('accepte une configuration complète', () => {

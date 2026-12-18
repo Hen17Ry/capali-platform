@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { setResponseHeader } from 'h3'
+import { removeResponseHeader, setResponseHeader } from 'h3'
 import { getConfig } from '../utils/config'
 import { contentSecurityPolicy } from '../utils/security'
 
@@ -7,6 +7,11 @@ const NONCE_KEY = 'cspNonce'
 
 /** Ajoute le nonce aux balises <script> et <link rel="modulepreload"> générées par Nuxt, puis envoie la CSP correspondante. */
 export default defineNitroPlugin((nitroApp) => {
+  // « x-powered-by: Nuxt » (posé par le rendu des pages) : information technique inutile aux visiteurs.
+  nitroApp.hooks.hook('beforeResponse', (event) => {
+    removeResponseHeader(event, 'x-powered-by')
+  })
+
   const { isProduction, appUrl } = getConfig()
   // En développement, Vite injecte des scripts et utilise eval : pas de CSP stricte.
   if (!isProduction) return

@@ -35,7 +35,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   // ── Auth pages: redirect if already logged in ──
-  if (to.path.startsWith('/auth/') && isAuth) {
+  // Exceptions : les liens reçus par email (confirmation d'adresse, réinitialisation) servent aussi une fois connecté.
+  const emailLinkPage = to.path === '/auth/verify-email' || to.path === '/auth/reset-password'
+  if (to.path.startsWith('/auth/') && isAuth && !emailLinkPage) {
     if (isAdmin) return navigateTo('/admin')
     return navigateTo('/dashboard')
   }

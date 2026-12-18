@@ -15,7 +15,8 @@ export class ApiClient {
   readonly ip: string
   private cookies = new Map<string, string>()
 
-  constructor() {
+  /** `baseUrl` : autre instance du serveur (tests/api/secondary-server.ts). */
+  constructor(readonly baseUrl: string = BASE_URL) {
     // IP aléatoire (10.x.x.x) : chaque fichier de test repart de zéro, alors que les compteurs Redis persistent.
     const [a, b, c] = crypto.randomBytes(3)
     this.ip = `10.${a}.${b}.${c}`
@@ -64,7 +65,7 @@ export class ApiClient {
       ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}),
       ...options.headers,
     }
-    const response = await fetch(`${BASE_URL}${path}`, {
+    const response = await fetch(`${this.baseUrl}${path}`, {
       method,
       headers,
       body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),

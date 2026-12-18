@@ -204,7 +204,7 @@ export async function failStripeSession(session: Stripe.Checkout.Session, status
 export async function confirmStripeSession(session: Stripe.Checkout.Session, source: PaymentSource): Promise<PaymentOutcome | null> {
   if (session.metadata?.type === 'donation') return confirmStripeDonation(session, source)
   if (session.metadata?.type === 'event_registration') return confirmStripeTicket(session, undefined, source)
-  logger.warn('stripe.unknown_session', { sessionId: session.id })
+  logger.warn('stripe.unknown_session', { checkoutSession: session.id })
   return null
 }
 

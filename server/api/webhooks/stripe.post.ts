@@ -12,7 +12,7 @@ async function handlePaidSession(session: Stripe.Checkout.Session) {
   catch (error) {
     // Incohérence métier (montant, liaison…) : Stripe ne doit pas réessayer, un humain doit regarder.
     if (isError(error) && error.statusCode < 500) {
-      logger.error('payment.reconciliation_needed', { error, sessionId: session.id, type: session.metadata?.type })
+      logger.error('payment.reconciliation_needed', { error, checkoutSession: session.id, type: session.metadata?.type })
       return
     }
     throw error // Erreur technique (base indisponible…) : Stripe réessaiera.

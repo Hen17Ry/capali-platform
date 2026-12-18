@@ -1,12 +1,10 @@
 import crypto from 'node:crypto'
-import { spawn } from 'node:child_process'
-import { createServer } from 'node:net'
-import { fileURLToPath } from 'node:url'
 import { and, eq, sql } from 'drizzle-orm'
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
 import { db, schema, signedIn, signedInAdmin, uniqueEmail } from './db'
-import { BASE_URL, serverEnv, TEST_ENV } from './env'
+import { BASE_URL, TEST_ENV } from './env'
+import { startSecondaryServer } from './secondary-server'
 import {
   expireMockSession,
   findSession,
@@ -525,34 +523,9 @@ describe('Kkiapay : rapprochement automatique côté serveur (§2.4)', () => {
       delayMs: 20_000,
     })
 
-    const port = await new Promise<number>((resolve) => {
-      const probe = createServer()
-      probe.listen(0, '127.0.0.1', () => {
-        const { port } = probe.address() as { port: number }
-        probe.close(() => resolve(port))
-      })
-    })
-    const root = fileURLToPath(new URL('../..', import.meta.url))
-    const second = spawn(process.execPath, [`${root}.output/server/index.mjs`], {
-      cwd: root,
-      env: {
-        PATH: process.env.PATH ?? '',
-        ...serverEnv(inject('paymentMockUrl')),
-        PORT: String(port),
-      },
-      stdio: 'ignore',
-    })
-    const secondUrl = `http://127.0.0.1:${port}`
+    const second = await startSecondaryServer()
     try {
-      for (let i = 0; i < 100; i++) {
-        const ok = await fetch(`${secondUrl}/api/health`).then(
-          (response) => response.ok,
-          () => false
-        )
-        if (ok) break
-        await new Promise((resolve) => setTimeout(resolve, 200))
-      }
-      void postKkiapayWebhook({ transactionId: tx }, undefined, secondUrl).catch(() => undefined)
+      void postKkiapayWebhook({ transactionId: tx }, undefined, second.url).catch(() => undefined)
       // Réception enregistrée avant la vérification…
       for (let i = 0; i < 50; i++) {
         const [received] = await db
@@ -567,11 +540,9 @@ describe('Kkiapay : rapprochement automatique côté serveur (§2.4)', () => {
         if (received) break
         await new Promise((resolve) => setTimeout(resolve, 100))
       }
-      // … puis arrêt brutal du serveur pendant l'appel à Kkiapay.
-      second.kill('SIGKILL')
-      await new Promise((resolve) => second.once('exit', resolve))
     } finally {
-      if (second.exitCode === null) second.kill('SIGKILL')
+      // … puis arrêt brutal du serveur pendant l'appel à Kkiapay.
+      await second.stop('SIGKILL')
     }
 
     expect((await donation(donationId)).status).toBe('pending')

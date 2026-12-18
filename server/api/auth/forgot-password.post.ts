@@ -4,6 +4,7 @@ import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
 import { getConfig } from '~~/server/utils/config'
 import { emailService } from '~~/server/utils/email'
+import { logger } from '~~/server/utils/logger'
 import { emailSchema, validateBody } from '~~/server/utils/http'
 import { checkKeyRateLimit, checkRateLimit } from '~~/server/utils/rateLimit'
 import { generateToken, hashToken } from '~~/server/utils/tokens'
@@ -39,6 +40,8 @@ export default defineEventHandler(async (event) => {
   const link = `${getConfig().appUrl}/auth/reset-password#token=${encodeURIComponent(token)}`
   // Non attendu : le temps de réponse ne doit pas révéler l'existence du compte.
   void emailService.sendPasswordReset(user.email, user.name, link)
+  // Événement de sécurité (le jeton n'est jamais journalisé).
+  logger.info('auth.password_reset_requested', { userId: user.id })
 
   return GENERIC_RESPONSE
 })

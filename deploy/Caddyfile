@@ -12,9 +12,35 @@
 
 	reverse_proxy app:3000
 
+	# En-têtes techniques inutiles aux visiteurs (logiciel et version du proxy).
+	header {
+		-Server
+		-Via
+		-X-Powered-By
+	}
+
+	# Journal d'accès (docs/qa/SECURITY_MATRIX.md, P3-4/P3-5) :
+	# - fichier quotidien sur le volume caddy_logs, supprimé au plus tard après 89 jours
+	#   (cahier des charges : « logs d'accès conservés 90 jours maximum ») ; pas de copie dans les journaux Docker ;
+	# - jetons retirés des URL et du Referer (anciens liens de vérification, désinscription) ;
+	# - Cookie, Set-Cookie et Authorization sont déjà masqués par Caddy par défaut ; le jeton CSRF est retiré.
 	log {
-		output stdout
-		format json
+		output file /var/log/caddy/access.log {
+			roll_interval 24h
+			roll_keep_for 2136h
+			roll_keep 100
+			roll_size 100MiB
+			roll_local_time
+		}
+		format filter {
+			request>uri query {
+				delete token
+				delete code
+			}
+			request>headers>Referer regexp "([?&#])(token|code)=[^&#]*" "${1}${2}=REDACTED"
+			request>headers>X-Csrf-Token delete
+			wrap json
+		}
 	}
 }
 

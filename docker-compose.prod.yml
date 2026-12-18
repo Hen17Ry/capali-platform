@@ -52,6 +52,8 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      # Journal d'accès filtré, rotation quotidienne, conservé 89 jours au plus (deploy/Caddyfile).
+      - caddy_logs:/var/log/caddy
     networks: [edge]
     depends_on: [app]
     logging: *logging
@@ -242,3 +244,4 @@ volumes:
   s3_data:
   caddy_data:
   caddy_config:
+  caddy_logs:
