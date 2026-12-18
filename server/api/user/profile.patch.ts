@@ -1,9 +1,17 @@
 import { z } from 'zod'
-import { eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { mentorProfiles, studentProfiles, users } from '~~/server/db/schema'
 import { requireUser } from '~~/server/utils/auth'
 import { httpError, validateBody } from '~~/server/utils/http'
+import { logger } from '~~/server/utils/logger'
+import { deleteFile } from '~~/server/utils/s3'
+
+/** Un fichier d'avatar n'appartient qu'à un seul membre : celui d'un autre ne peut être ni repris ni supprimé. */
+async function avatarUsedByOther(url: string, userId: string): Promise<boolean> {
+  const [other] = await db.select({ id: users.id }).from(users).where(and(eq(users.avatarUrl, url), ne(users.id, userId))).limit(1)
+  return Boolean(other)
+}
 
 const optionalText = (max: number) => z.string().trim().max(max).optional()
 const stringList = (maxItems: number, maxLength = 60) => z.array(z.string().trim().min(1).max(maxLength)).max(maxItems).optional()
@@ -51,6 +59,10 @@ export default defineEventHandler(async (event) => {
 
   // Une ancienne valeur d'avatar (antérieure à la validation stricte) peut être renvoyée telle quelle.
   if (body.avatarUrl === undefined && 'avatarUrl' in body) delete body.avatarUrl
+  if (body.avatarUrl && body.avatarUrl !== user.avatarUrl && await avatarUsedByOther(body.avatarUrl, user.id)) {
+    throw httpError(400, 'Image de profil invalide.', 'VALIDATION_ERROR')
+  }
+  const previousAvatar = user.avatarUrl
 
   await db.transaction(async (tx) => {
     const userUpdates = definedOnly({
@@ -98,6 +110,12 @@ export default defineEventHandler(async (event) => {
     if (error?.statusCode) throw error
     throw httpError(500, 'Impossible d\'enregistrer le profil. Réessayez.')
   })
+
+  // Avatar remplacé ou retiré : l'ancien fichier ne sert plus (sauf s'il est encore utilisé par un autre compte).
+  if (body.avatarUrl !== undefined && previousAvatar?.startsWith('/s3/avatars/') && previousAvatar !== (body.avatarUrl || null)
+    && !(await avatarUsedByOther(previousAvatar, user.id))) {
+    await deleteFile(previousAvatar).catch(error => logger.warn('profile.old_avatar_delete_failed', { error, userId: user.id }))
+  }
 
   return { success: true }
 })

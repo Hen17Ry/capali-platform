@@ -7,6 +7,17 @@ import { httpError } from './http'
 import { logger } from './logger'
 
 
+/** Le membre participe-t-il (mentor ou mentoré) à au moins une mise en relation acceptée ? */
+export async function hasAcceptedMentorship(userId: string): Promise<boolean> {
+  const [row] = await db.select({ id: mentorshipRequests.id }).from(mentorshipRequests)
+    .where(and(
+      eq(mentorshipRequests.status, 'accepted'),
+      sql`(${mentorshipRequests.menteeId} = ${userId} or ${mentorshipRequests.mentorId} = ${userId})`,
+    ))
+    .limit(1)
+  return Boolean(row)
+}
+
 /** Cahier des charges §4.2 : le mentor a 5 jours ouvrés pour répondre, sinon la demande est annulée. */
 export const MENTORSHIP_REQUEST_BUSINESS_DAYS = 5
 export const MENTORSHIP_MESSAGE_MIN_LENGTH = 100

@@ -237,7 +237,11 @@ export async function deleteUserAccount(userId: string): Promise<void> {
   }
 
   await deleteAllUserSessions(user.id) // ferme aussi ses WebSocket
-  if (user.avatarUrl) {
+  // Un fichier encore utilisé par un autre compte (valeur héritée d'avant la règle d'unicité) est conservé.
+  const [avatarShared] = user.avatarUrl
+    ? await db.select({ id: users.id }).from(users).where(and(eq(users.avatarUrl, user.avatarUrl), ne(users.id, user.id))).limit(1)
+    : []
+  if (user.avatarUrl && !avatarShared) {
     await deleteFile(user.avatarUrl).catch((error) =>
       logger.warn('account.avatar_delete_failed', { error, userId: user.id })
     )
