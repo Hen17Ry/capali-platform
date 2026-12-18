@@ -106,7 +106,7 @@
       "email": "Receive the newsletter, new resources, new events and forum mentions by email",
       "email_hint": "Emails about your account and mentorships (requests, answers, security) are always sent.",
       "in_app": "Show notifications in the app (bell)",
-      "language": "Language of the interface and emails"
+      "language": "Interface language"
     },
     "save": "Save profile",
     "saved": "Your profile has been updated.",

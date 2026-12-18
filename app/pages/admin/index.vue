@@ -63,7 +63,7 @@
     <div class="dash-panels">
       <section class="dash-panel dash-panel--wide" aria-labelledby="signups-title">
         <h2 id="signups-title" class="dash-panel__title">{{ $t('admin.dashboard.signups_title') }}</h2>
-        <p class="dash-panel__hint">{{ $t('admin.dashboard.signups_summary', { total: signupTotal }) }}</p>
+        <p class="dash-panel__hint">{{ $t('admin.dashboard.signups_summary', { total: signupTotal }, signupTotal) }}</p>
         <!-- Barres horizontales : chaque mois porte sa valeur en texte, lisible sans la couleur ni le graphique. -->
         <ol class="signups">
           <li v-for="row in stats?.users.byMonth ?? []" :key="row.month" class="signups__row">

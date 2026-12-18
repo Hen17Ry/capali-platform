@@ -106,7 +106,7 @@
       "email": "Recevoir par email la newsletter, les nouvelles ressources, les nouveaux événements et les mentions sur le forum",
       "email_hint": "Les emails liés à votre compte et à vos mentorats (demandes, réponses, sécurité) sont toujours envoyés.",
       "in_app": "Afficher les notifications dans l'application (cloche)",
-      "language": "Langue de l'interface et des emails"
+      "language": "Langue de l'interface"
     },
     "save": "Enregistrer le profil",
     "saved": "Votre profil a été mis à jour.",

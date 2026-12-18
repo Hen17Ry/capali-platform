@@ -221,7 +221,7 @@
       "closed": "Mentorats clôturés",
       "payments_review": "Paiements à vérifier",
       "signups_title": "Inscriptions sur 12 mois",
-      "signups_summary": "{total} inscriptions sur les 12 derniers mois",
+      "signups_summary": "Aucune inscription sur les 12 derniers mois | {total} inscription sur les 12 derniers mois | {total} inscriptions sur les 12 derniers mois",
       "signups_month": "{month} : {n}",
       "top_resources": "Ressources les plus consultées",
       "views": "{n} vue | {n} vue | {n} vues",

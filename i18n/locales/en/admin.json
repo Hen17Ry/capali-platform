@@ -221,7 +221,7 @@
       "closed": "Closed mentorships",
       "payments_review": "Payments to review",
       "signups_title": "Sign-ups over 12 months",
-      "signups_summary": "{total} sign-ups over the last 12 months",
+      "signups_summary": "No sign-ups over the last 12 months | {total} sign-up over the last 12 months | {total} sign-ups over the last 12 months",
       "signups_month": "{month}: {n}",
       "top_resources": "Most viewed resources",
       "views": "{n} view | {n} view | {n} views",
