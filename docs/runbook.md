@@ -42,7 +42,8 @@ minute 15). `NUXT_DISABLE_CRON=true` les coupe sur une instance.
 | Paiements | Administration → Paiements (compteurs « en attente » et « à examiner ») | tentative « à examiner », ou en attente depuis plus d'une heure |
 | Emails | Administration → Emails (en attente, en échec, plus ancien en attente) | échecs, ou file bloquée depuis plus de 15 min |
 
-Les journaux de l'application sont en JSON sur la sortie standard, avec rotation Docker (10 Mo × 5 par service).
+Les journaux de l'application sont en JSON sur la sortie standard, recueillis par journald (pilote Docker `journald`) et
+conservés 89 jours au plus (`deploy/journald-capali.conf`).
 Ils ne contiennent ni mot de passe, ni jeton, ni cookie, ni secret, et les adresses email y sont masquées
 (`a***@domaine`). Les journaux d'accès de Caddy (adresses IP, URL sans `token` ni `code`, cookies masqués) sont dans
 le volume `caddy_logs` : un fichier par jour, supprimé après 89 jours.
@@ -59,6 +60,7 @@ docker compose exec caddy tail -n 20 /var/log/caddy/access.log
 ```bash
 docker compose ps                                   # état et santé de chaque service
 docker compose logs -f --tail 200 app               # journaux de l'application
+journalctl CONTAINER_NAME=capali-app-1 --since -1d  # même journal, conservé 89 jours (journald)
 docker compose restart app                          # redémarrage simple
 docker compose up -d                                # applique un changement de .env (recrée ce qui a changé)
 curl -s https://<domaine>/api/health                # {"status":"ok","checks":{…}}
@@ -142,6 +144,24 @@ remplacée se met dans `.env`, puis `docker compose up -d` ; ensuite « Renvoyer
 « Traiter la file maintenant ». Une clé d'idempotence accompagne chaque essai : un email déjà accepté par Resend
 n'est pas envoyé deux fois. Les emails avec un lien personnel (confirmation d'adresse, mot de passe oublié) ne
 passent pas par la file : le membre en redemande un.
+
+### La connexion Google échoue
+
+Le bouton n'apparaît pas : `NUXT_GOOGLE_CLIENT_ID` ou `NUXT_GOOGLE_CLIENT_SECRET` manque (fonction désactivée,
+comportement voulu). Le bouton apparaît mais le retour échoue :
+
+```bash
+docker compose logs --since 1h app | grep -E 'auth\.google_'
+```
+
+| Événement | Cause probable | Action |
+|---|---|---|
+| `auth.google_denied` | Le membre a refusé l'accès chez Google | Aucune |
+| `auth.google_state_rejected` | Lien de retour expiré (plus de 10 min), rejoué, ou ouvert dans un autre navigateur | Recommencer depuis la page de connexion |
+| `auth.google_exchange_failed` | Secret erroné ou révoqué, URI de redirection absente du client OAuth, horloge du serveur décalée | Vérifier le client OAuth et `<NUXT_PUBLIC_APP_URL>/api/auth/google/callback` dans Google Cloud ([qa/GOOGLE_OAUTH.md](./qa/GOOGLE_OAUTH.md)) ; `timedatectl` |
+
+Un membre dont l'adresse Google correspond à un compte existant n'est pas connecté automatiquement (protection
+voulue) : il se connecte avec son mot de passe puis associe Google depuis son profil.
 
 ### Un paiement n'est pas confirmé
 

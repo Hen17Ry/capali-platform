@@ -11,11 +11,12 @@
 
 name: capali
 
+# Journaux des conteneurs dans journald (`docker compose logs` fonctionne toujours) : rétention de 89 jours fixée
+# sur le serveur par deploy/journald-capali.conf (docs/DEPLOYMENT.md §1), cahier des charges §8.4.
 x-logging: &logging
-  driver: json-file
+  driver: journald
   options:
-    max-size: 10m
-    max-file: "5"
+    tag: "{{.Name}}"
 
 x-app-image: &app-image
   build: .

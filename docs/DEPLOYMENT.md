@@ -59,7 +59,17 @@ sudo ufw enable
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker "$USER"     # puis se déconnecter / reconnecter
 docker compose version              # doit afficher v2.x
+
+# Journaux : 89 jours au plus (cahier des charges §8.4), y compris ceux des conteneurs (pilote journald)
+sudo mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nStorage=persistent\nMaxFileSec=1day\nMaxRetentionSec=89day\nSystemMaxUse=2G\n' \
+  | sudo tee /etc/systemd/journald.conf.d/capali.conf
+sudo systemctl restart systemd-journald
 ```
+
+La même configuration est fournie dans `deploy/journald-capali.conf`. Elle s'applique à tout le journal du serveur
+(système et conteneurs) : rien n'y reste plus de 89 jours. Vérification : `journalctl --disk-usage` et
+`journalctl CONTAINER_NAME=capali-app-1 --since -1h` (noms des conteneurs : `docker compose ps`).
 
 Serveur avec moins de 4 Go de RAM : ajoutez un fichier d'échange pour que le build ne manque pas de mémoire.
 
@@ -357,6 +367,16 @@ démarrer. Ajoutez les évènements de remboursement à l'endpoint Stripe (§9).
 d'où la sauvegarde des fichiers juste avant). Si la base vient d'une installation antérieure, contrôlez les comptes
 administrateurs (§7).
 
+**Mise à jour vers la version de la mission 4** : la migration 0022 (journal d'audit, notifications, connexion
+Google, langue) s'applique seule, sans perte de données. Avant `docker compose up -d` :
+1. Journaux : appliquez la configuration journald du §1 (les conteneurs passent du pilote `json-file` à `journald`).
+2. `.env` : renseignez si possible `NUXT_PUBLIC_LEGAL_PUBLICATION_DIRECTOR`, `NUXT_PUBLIC_LEGAL_HOST_NAME`,
+   `NUXT_PUBLIC_LEGAL_HOST_ADDRESS`, `NUXT_PUBLIC_LEGAL_HOST_URL` (mentions légales) et les adresses
+   `NUXT_PUBLIC_CONTACT_EMAIL` / `NUXT_PUBLIC_PRIVACY_EMAIL`. Vides, la page des mentions légales l'indique « à
+   compléter » et le démarrage l'écrit dans les journaux (`config.legal_incomplete`).
+3. Connexion Google (facultative) : `NUXT_GOOGLE_CLIENT_ID` et `NUXT_GOOGLE_CLIENT_SECRET`
+   ([qa/GOOGLE_OAUTH.md](./qa/GOOGLE_OAUTH.md)). Sans eux, le bouton Google n'apparaît pas.
+
 L'interruption se limite au redémarrage du conteneur (quelques secondes). Les images des versions précédentes
 restent sur le serveur ; faites le ménage de temps en temps avec `docker image prune`, en gardant la précédente.
 
@@ -393,8 +413,9 @@ Surveillance : configurez un service de disponibilité externe (UptimeRobot, Bet
 `https://capali.example.org/api/health`. La sonde renvoie 503 si PostgreSQL ou Redis ne répondent plus, et
 `"status": "degraded"` si seul MongoDB (forum, messagerie) est indisponible.
 
-Les journaux Docker sont limités à 50 Mo par service (rotation automatique ; ils ne contiennent ni jeton, ni mot de
-passe, ni cookie, et les adresses email y sont masquées). Les journaux d'accès de Caddy sont écrits dans le volume
+Les journaux des conteneurs vont dans journald (pilote Docker `journald`) et sont supprimés au bout de 89 jours
+(§1, `deploy/journald-capali.conf`, plafond de 2 Go) ; ils ne contiennent ni jeton, ni mot de passe, ni cookie, et les
+adresses email y sont masquées. `docker compose logs` continue de les afficher. Les journaux d'accès de Caddy sont écrits dans le volume
 `caddy_logs` : un fichier par jour, supprimé au bout de 89 jours (cahier des charges : 90 jours au plus), sans
 jeton dans les URL ni cookie.
 
