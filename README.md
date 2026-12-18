@@ -15,7 +15,7 @@ Plateforme web communautaire pour accompagner les jeunes Béninois et Africains 
 | Forum, messagerie | MongoDB 7 (Mongoose)                                           |
 | Sessions, limites | Redis 7                                                        |
 | Stockage fichiers | S3 compatible (SeaweedFS en local et en production, ou S3 géré) |
-| Authentification  | Sessions serveur dans Redis, cookie HttpOnly ([ADR-0006](./docs/adr/0006-server-sessions.md)) |
+| Authentification  | Sessions serveur dans Redis, cookie HttpOnly ([ADR-0006](./docs/adr/0006-server-sessions.md)) ; connexion Google facultative ([ADR-0008](./docs/adr/0008-google-openid-connect.md)) |
 | Email             | Resend                                                         |
 | Paiements         | Stripe (carte), Kkiapay (Mobile Money)                         |
 | Validation        | Zod                                                            |
@@ -23,7 +23,7 @@ Plateforme web communautaire pour accompagner les jeunes Béninois et Africains 
 | Production        | Docker Compose + Caddy (HTTPS automatique)                     |
 | CI                | GitHub Actions                                                 |
 | Qualité           | ESLint, TypeScript strict                                      |
-| i18n              | @nuxtjs/i18n (français, anglais partiel)                       |
+| i18n              | @nuxtjs/i18n : français (`/`) et anglais (`/en`) ; emails et textes juridiques en français ([rapport](./docs/qa/I18N_REPORT.md)) |
 
 ---
 
@@ -157,7 +157,7 @@ Voir [CONTRIBUTING.md](./CONTRIBUTING.md) pour le guide complet de contribution.
 - **[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)** — Déploiement pas à pas sur un VPS
 - **[docs/runbook.md](./docs/runbook.md)** — Exploitation et incidents
 - **[docs/AUDIT.md](./docs/AUDIT.md)** — Audit de sécurité et de conformité, état des corrections
-- **[docs/qa/](./docs/qa/README.md)** — Contre-audit indépendant : vérifications, matrice de sécurité, tests, dépendances, points bloquants
+- **[docs/qa/](./docs/qa/README.md)** — Contre-audit et finalisation : matrice de sécurité, tests, dépendances, points bloquants, traçabilité du cahier des charges, décisions produit, parcours, connexion Google, traduction
 - **[docs/UI.md](./docs/UI.md)** — Principes d'interface et mesures
 - **[docs/adr/](./docs/adr/)** — Architecture Decision Records
 - **[Cahier des Charges](./Cahier_Des_Charges_CAP_ALI.pdf)** — Spécifications fonctionnelles complètes

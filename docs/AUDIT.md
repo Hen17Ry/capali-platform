@@ -17,6 +17,13 @@
 > retrait du mot de passe administrateur publié ([`qa/ADMIN_SECURITY.md`](./qa/ADMIN_SECURITY.md)), limite de
 > connexion par compte, mots de passe compromis refusés, journaux sans secret et rétention de 90 jours, inscriptions
 > invité, fichiers, file d'envoi des emails, dépendances et images. État à jour : [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md).
+>
+> **Mission 4 (18 décembre 2026)** : finalisation fonctionnelle. Connexion Google, une demande de mentorat active,
+> centre de notifications, modération complète du forum, tableau de bord et actions d'administration, journal
+> d'audit, retrait des chiffres et partenaires fictifs, interface bilingue FR/EN. La conformité au cahier des charges
+> est désormais suivie exigence par exigence, avec la règle « conforme = testé », dans
+> [`qa/REQUIREMENTS_TRACEABILITY.md`](./qa/REQUIREMENTS_TRACEABILITY.md) ; le tableau du §2 ci-dessous reste l'état
+> d'avant la mission 4 et sert de point de départ à cette matrice.
 
 ## 0. Résumé exécutif
 
@@ -120,6 +127,8 @@ conformité · **Basse** = qualité, confort.
 ---
 
 ## 2. Conformité au cahier des charges
+
+> État d'avant la mission 4. État courant, exigence par exigence : [`qa/REQUIREMENTS_TRACEABILITY.md`](./qa/REQUIREMENTS_TRACEABILITY.md).
 
 Statut : ✅ fait · 🟡 partiel / écart · ❌ manquant · 🔒 corrigé dans `chore/production-readiness`.
 

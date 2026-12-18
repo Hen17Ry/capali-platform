@@ -1,6 +1,6 @@
 # Matrice de sécurité CAP ALI
 
-État après la mission 3 (18 décembre 2026 ; contre-audit le 17). Chaque ligne indique où le contrôle est fait et quel test le prouve.
+État après la mission 4 (18 décembre 2026 ; mission 3 et contre-audit le 17). Chaque ligne indique où le contrôle est fait et quel test le prouve.
 Les chemins de routes sont relatifs à `server/api/`.
 
 ## 1. Rôles réels
@@ -30,12 +30,12 @@ Légende : ✅ autorisé · ❌ refusé · 👤 ses propres données seulement �
 | Publier sur le forum (`forum/threads`, `forum/threads/[id]/posts`) | ❌ | ❌ ✉️ | ✅ | ✅ | ✅ | `forum` |
 | Modifier, supprimer une discussion ou réponse | ❌ | 👤 | 👤 | 👤 | ✅ toutes | `forum`, `regression` |
 | Signaler un contenu (`forum/report`) | ❌ | ❌ ✉️ (CA-05) | ✅ (pas son propre contenu) | ✅ | ✅ | `forum`, `counter-audit` CA-05 |
-| Demander un mentor (`mentorships/request`) | ❌ | ❌ ✉️ | ✅ (mentor disponible, pas soi-même, 2 au plus) | ✅ | ✅ | `mentorship`, `sec-items` SEC-13 |
+| Demander un mentor (`mentorships/request`) | ❌ | ❌ ✉️ | ✅ (mentor validé, disponible, pas soi-même ; une seule demande en attente ou mentorat accepté à la fois, PD-04) | ✅ | ✅ | `mentorship`, `sec-items` SEC-13 |
 | Répondre à une demande (`mentorships/[id]/status`) | ❌ | ❌ | ❌ | 👤 accepter : profil validé (CA-09) ; refuser : toujours | ❌ sauf s'il est le mentor | `mentorship`, `counter-audit` CA-09 |
 | Annuler sa demande (`mentorships/[id]/cancel`) | ❌ | 👤 | 👤 | 👤 | 👤 | `mentorship` |
 | Messagerie (`messages/*`) | ❌ | 👤 participants d'une relation acceptée | 👤 | 👤 | lecture seule (modération, annoncée dans la politique de confidentialité) | `mentorship`, `regression` |
 | WebSocket (`/ws`) | ❌ | 👤 | 👤 | 👤 | 👤 | `sec-items` SEC-03, `counter-audit` CA-03 |
-| Envoyer une image : avatar (`upload/image?folder=avatars`) | ❌ | ✅ (30 / 10 min, 60 / 24 h) | ✅ | ✅ | ✅ tous dossiers | `uploads`, `storage`, `sec-items` SEC-01 |
+| Envoyer une image : avatar (`upload/image?folder=avatars`) | ❌ | ❌ ✉️ (mission 4, PD-05) | ✅ (30 / 10 min, 60 / 24 h) | ✅ | ✅ tous dossiers | `uploads`, `storage`, `account-security`, `sec-items` SEC-01 |
 | Envoyer une image en messagerie (`upload/image?folder=messages`) | ❌ | ❌ ✉️ | ✅ si relation de mentorat acceptée | ✅ idem | ✅ | `storage` |
 | Avatar (`user/profile`) | ❌ | 👤 fichier qu'aucun autre compte n'utilise ; l'ancien est supprimé | 👤 | 👤 | 👤 | `storage` |
 | Envoyer un document (`upload/file`) | ❌ | ❌ | ❌ | ❌ | ✅ | `sec-items` SEC-01 |
@@ -45,7 +45,10 @@ Légende : ✅ autorisé · ❌ refusé · 👤 ses propres données seulement �
 | Webhook Stripe (`webhooks/stripe`) | signature Stripe obligatoire | | | | | `payments`, `payment-reconciliation` |
 | Webhook Kkiapay (`webhooks/kkiapay`) | secret `x-kkiapay-secret` obligatoire ; transaction toujours revérifiée | | | | | `payment-reconciliation` |
 | Newsletter : inscription, désinscription (`newsletter/subscribe`, `unsubscribe`) | ✅ limité / lien signé | | | | | `uploads` (newsletter), `sec-items` SEC-20 |
-| Back-office (`admin/**`, 30 routes) | ❌ 401 | ❌ 403 | ❌ 403 | ❌ 403 | ✅ | `admin`, `counter-audit` CA-01, `unit/admin-routes` |
+| Changer son mot de passe (`user/password`) | ❌ | 👤 mot de passe actuel exigé | 👤 | 👤 | 👤 | `account-security` |
+| Notifications (`notifications/*`) | ❌ | 👤 | 👤 | 👤 | 👤 | `account-security` |
+| Connexion Google (`auth/google/*`) | ✅ départ et retour (state, nonce, PKCE, cookie lié au navigateur) | association / dissociation : 👤 session identique au départ et au retour | 👤 | 👤 | 👤 | `google-auth` |
+| Back-office (`admin/**`, 41 routes) | ❌ 401 | ❌ 403 | ❌ 403 | ❌ 403 | ✅ | `admin`, `counter-audit` CA-01, `unit/admin-routes` |
 
 **Double barrière du back-office** : `server/middleware/admin.ts` (chemin décodé, insensible à la casse) **et**
 `defineAdminHandler` dans chaque route. Un test unitaire échoue si une route de `server/api/admin` n'utilise pas
@@ -70,6 +73,10 @@ Légende : ✅ autorisé · ❌ refusé · 👤 ses propres données seulement �
 | Paiements | Montant et devise fixés et revérifiés par le serveur (prix de l'inscription, CA-10) ; référence interne unique par tentative (`partnerId` Kkiapay) ; transaction unique tous usages confondus ; webhooks authentifiés ; rien n'est confirmé sur la foi du navigateur ; rapprochement planifié ; remboursements Stripe constatés ; paiements de test interdits en production (CA-08) | `payments`, `payment-reconciliation`, `sec-items` SEC-04/05, `counter-audit` CA-08/CA-10 ([PAYMENT_RECONCILIATION.md](PAYMENT_RECONCILIATION.md)) |
 | Journaux | Mots de passe, jetons, cookies, secrets et signatures masqués quelle que soit la clé ; adresses email masquées ; paramètres SQL retirés des erreurs ; jetons des liens dans le fragment `#` (absents des journaux d'accès) ; Caddy : `token`/`code` retirés des URL et du Referer, cookies masqués, rotation quotidienne, 89 jours ; pas de `x-powered-by` ni `Server` | `log-confidentiality`, `unit/logger` |
 | Emails | Envois importants en file durable (idempotence, nouveaux essais, plafond, diagnostic) ; jamais de lien personnel dans la file | `email-outbox`, `unit/email-outbox` |
+| Inscription | Réponse identique que l'adresse soit nouvelle ou déjà inscrite (PD-02) ; avis au titulaire au plus 1 fois par 15 min ; aucun mot de passe existant modifié ; pas de session ouverte à l'inscription | `auth` |
+| Connexion Google | `state` à usage unique lié au navigateur, `nonce`, PKCE S256, jeton vérifié (signature JWKS, émetteur, audience, expiration, `azp`), adresse vérifiée exigée, identité = `sub` (jamais l'adresse) ; désactivée sans identifiants ; refus au démarrage d'une configuration incomplète | `google-auth`, `unit/google-auth` |
+| Journal d'audit | Actions sensibles des admins et des comptes (décisions, suspensions, suppressions, rôle, mot de passe, Google) ; sans contenu privé ; 365 jours | `admin` |
+| Notifications | Lien interne uniquement (`/…`, pas de `//`), paramètres sans donnée privée ; préférences respectées ; comptes suspendus ou supprimés exclus ; 180 jours | `account-security`, `forum`, `email-outbox` |
 | Configuration | Démarrage refusé en production si secret manquant, valeur publique connue, URL non https, Redis sans mot de passe, services de test, paiements fictifs | `unit/config` |
 | Secrets | Aucun secret dans le dépôt ni dans l'image (Gitleaks : 125 commits, faux positifs uniquement) ; mot de passe admin historique : vérification des anciens environnements à faire (P0-OPS, [ADMIN_SECURITY.md](ADMIN_SECURITY.md)) | Gitleaks, Trivy |
 

@@ -1,6 +1,6 @@
 # Points bloquants avant la mise en production
 
-État au 18 décembre 2026, après la mission 3 (contre-audit le 17). Priorités :
+État au 18 décembre 2026, après la mission 4 (finalisation fonctionnelle ; mission 3 et contre-audit le 17). Priorités :
 **P0** à résoudre avant toute mise en production · **P1** à résoudre avant l'ouverture au public, ou à couvrir par une
 mesure acceptée · **P2** à traiter rapidement après le lancement, ou décision à prendre · **P3** à planifier.
 
@@ -34,11 +34,11 @@ Statuts : **Corrigé** (vérifié par test) · **Ouvert** · **Décision** (choi
 | P2-5 | Mentor non validé qui accepte (CA-09) | `server/api/mentorships/[id]/status.patch.ts` | **Corrigé** `0e6204b` | — |
 | P2-6 | Billet payé mais refusé (CA-10) | `server/utils/payments.ts`, migration `0019` | **Corrigé** `28a63c5` | — |
 | P2-7 | Force brute répartie sur un compte | `server/utils/loginThrottle.ts`, `rateLimit.ts`, `login.post.ts` | **Corrigé** `d977771` : compteurs Redis partagés par compte et origine, par compte (10 échecs / h puis délai croissant jusqu'à 15 min, sans bloquer un appareil déjà connu), IPv6 regroupée par /64, message identique que le compte existe ou non | — |
-| P2-8 | `tar` 7 (haute, outillage de build) | `package-lock.json` | **Décision** : `tar` 8 essayé, incompatible avec `@mapbox/node-pre-gyp` 2.0.3 (installation des modules natifs cassée) ; absent de l'image et de `.output` | Valider le risque résiduel (recommandé) ; revoir à la sortie d'un `node-pre-gyp` compatible. [DEPENDENCY_AUDIT.md](DEPENDENCY_AUDIT.md) §4 |
-| P2-9 | Écart au cahier des charges : une demande active à la fois | `server/utils/mentorship.ts` | **Décision** | Confirmer la règle produit (1 ou 2 mentors simultanés) |
-| P2-10 | Écart au cahier des charges : cookie `SameSite=Strict` | `server/utils/session.ts`, ADR-0006 | **Décision** : `Lax` conservé provisoirement ; écart, protections et conditions de réexamen écrits dans l'ADR-0006 (`d5b1653`), protections testées (`session-cookies`) | Valider l'écart, ou passer en `Strict` (reconnexion après tout lien externe : emails, retour de Stripe, futur OAuth) |
-| P2-11 | Forum : épingler et fermer une discussion | `server/api/forum/**` | **Ouvert** (hors mission, §12) | À planifier |
-| P2-12 | Images tierces avec vulnérabilités hautes (amont) | `docker-compose.prod.yml` | **Ouvert, suivi** : SeaweedFS et Alpine mis à jour (`7c600a8`) ; restent Caddy (exposé, dernière image publiée), PostgreSQL (`gosu`), Redis 7, MongoDB 7 (outils) | `docker compose pull` à chaque mise à jour ; Redis 8 / MongoDB 8 : versions majeures à décider, non imposées. [DEPENDENCY_AUDIT.md](DEPENDENCY_AUDIT.md) §2 bis |
+| P2-8 | `tar` 7 (haute, outillage de build) | `package-lock.json` | **Décision du propriétaire (mission 4) : tolérance provisoire**, pas une acceptation définitive. `tar` 8 incompatible avec `@mapbox/node-pre-gyp` 2.0.3 ; absent de l'image et de `.output` ; chaîne de build vérifiée | Surveillance mensuelle et correction durable : [DEPENDENCY_AUDIT.md](DEPENDENCY_AUDIT.md) §4 bis |
+| P2-9 | Une seule demande de mentorat active | `server/utils/mentorship.ts` | **Corrigé** `a4afe24` (PD-04) : une demande en attente **ou** un mentorat accepté en cours bloque une nouvelle demande ; refus, annulation, expiration, clôture libèrent la place ; aucune relation existante supprimée ; tests `mentorship` | — |
+| P2-10 | Écart au cahier des charges : cookie `SameSite=Strict` | `server/utils/session.ts`, ADR-0006 | **Décision du propriétaire (mission 4)** : `Lax` + CSRF + `Secure` + `HttpOnly` + contrôle d'origine ; écart documenté (ADR-0006, PD-03) ; compatible avec le retour de Google | — |
+| P2-11 | Forum : épingler et fermer une discussion | `server/api/admin/forum/threads/[id].patch.ts` | **Corrigé** `67e9454` : épingler, désépingler, fermer, rouvrir ; fermeture appliquée par le serveur ; épinglés en tête ; journal d'audit ; tests `forum` | — |
+| P2-12 | Images tierces avec vulnérabilités hautes (amont) | `docker-compose.prod.yml` | **Suivi** : SeaweedFS et Alpine mis à jour (`7c600a8`) ; restent Caddy (exposé, dernière image publiée), PostgreSQL (`gosu`), Redis 7, MongoDB 7 (outils). **Décision du propriétaire (mission 4)** : pas de version majeure sans nécessité. Redis OSS 7.x supporté jusqu'au 1er décembre 2029 ; MongoDB 7.0 jusqu'au 31 août 2027 | `docker compose pull` à chaque mise à jour ; migration MongoDB 8 à planifier avant juillet 2027 (plan et retour arrière : [DEPENDENCY_AUDIT.md](DEPENDENCY_AUDIT.md) §2 ter) |
 
 ## P3
 
@@ -47,17 +47,29 @@ Statuts : **Corrigé** (vérifié par test) · **Ouvert** · **Décision** (choi
 | P3-1 | Images de messagerie conservées après suppression (CA-06) | `server/utils/account.ts` | **Corrigé** `d788575`, `0059635` | — |
 | P3-2 | Newsletter vers adresses non confirmées (CA-07) | `server/utils/newsletter.ts` | **Corrigé** `2c37dbb` | — |
 | P3-3 | `css-what` modéré dans `.output` | `package.json` (`overrides`) | **Corrigé** `725694d` (8.1.0, comportement vérifié identique) ; page trop imbriquée refusée avant analyse `f9056f0` | — |
-| P3-4 | Journaux : rétention de 90 jours ; jetons dans les URL journalisées | `deploy/Caddyfile`, `server/utils/logger.ts`, `docker-compose.prod.yml` | **Corrigé** `ef64ffc` pour Caddy (fichier quotidien, 89 jours, `token`/`code` retirés, cookies masqués) et pour l'application (aucun secret, jeton ni cookie ; emails masqués ; jetons des liens dans le fragment `#`). **Reste** : journaux Docker de l'application tournés par taille (5 × 10 Mo), sans date limite | Si la règle des 90 jours doit couvrir aussi ces journaux techniques : pilote `journald` avec rétention de 89 jours sur le serveur, ou expédition vers un service de journaux. **Décision** |
+| P3-4 | Journaux : 90 jours au plus ; jetons dans les URL journalisées | `deploy/Caddyfile`, `server/utils/logger.ts`, `docker-compose.prod.yml`, `deploy/journald-capali.conf` | **Corrigé** : Caddy `ef64ffc` (fichier quotidien, 89 jours, `token`/`code` retirés, cookies masqués) ; application (aucun secret, jeton ni cookie ; emails masqués) ; **mission 4** : conteneurs en pilote `journald`, rétention de 89 jours sur le serveur (PD-06) | Appliquer `deploy/journald-capali.conf` sur le serveur ([DEPLOYMENT.md](../DEPLOYMENT.md) §1) |
 | P3-5 | En-tête `x-powered-by: Nuxt` | `nuxt.config.ts`, `deploy/Caddyfile` | **Corrigé** `ef64ffc` (`x-powered-by` et `Server` retirés, vérifié derrière Caddy) | — |
 | P3-6 | Mots de passe | `server/utils/passwordPolicy.ts`, `pwnedPasswords.ts` | **Corrigé** `930636c` : 12 caractères minimum, 72 octets maximum, mots de passe compromis refusés (k-anonymat), à l'inscription, à la réinitialisation et pour les administrateurs ; comptes existants inchangés (aucune réinitialisation massive) | — |
-| P3-7 | Inscription : 409 pour une adresse déjà utilisée (énumération) | `server/api/auth/register.post.ts` | **Décision** (limité à 5 / 10 min / IP ; « mot de passe oublié » répond déjà de façon identique) | (A) garder le 409 (recommandé pour le lancement, ergonomie) ; (B) réponse identique et email au titulaire, au prix de la connexion automatique après inscription |
+| P3-7 | Inscription : adresse déjà utilisée (énumération) | `server/api/auth/register.post.ts`, `server/utils/registration.ts` | **Corrigé** `8ee1be7` (option B, PD-02) : réponse identique ; nouveau compte → email de confirmation ; compte existant → avis au titulaire (au plus 1 par 15 min) ; aucun mot de passe modifié ; 5 inscriptions / 10 min / IP ; tests `auth` | — |
 | P3-8 | Inscription invité écrasable par qui connaît l'adresse | `server/api/events/[id]/register.post.ts`, `resume.post.ts`, `server/utils/eventRegistration.ts` | **Corrigé** `d69cf7f` : une inscription existante n'est modifiée que par son titulaire ; sinon réponse identique et lien de reprise à usage unique (30 min) envoyé à l'adresse inscrite | — |
 | P3-9 | Remboursement Stripe non répercuté | `server/api/webhooks/stripe.post.ts`, `server/utils/payments.ts` | **Corrigé** `eef6f78` : remboursements total et partiel, échec de remboursement, doublons et désordre ; place libérée si remboursement total ; aucun remboursement émis par l'application | Ajouter les évènements de remboursement à l'endpoint Stripe ([DEPLOYMENT.md](../DEPLOYMENT.md) §9) |
-| P3-10 | Envois d'images par des comptes non confirmés ; fichiers orphelins | `server/api/upload/image.post.ts`, `server/scripts/storage-gc.ts` | **Corrigé** `703b3ff` : messagerie réservée aux adresses confirmées en relation de mentorat, quota quotidien, avatar d'autrui refusé, ancien avatar supprimé ; outil de nettoyage prudent (simulation, corbeille réversible, aucune suppression pendant la mission) | Avatars toujours permis aux comptes non confirmés (quota) : **décision** à confirmer |
+| P3-10 | Envois d'images par des comptes non confirmés ; fichiers orphelins | `server/api/upload/image.post.ts`, `server/scripts/storage-gc.ts` | **Corrigé** `703b3ff` (messagerie, quota, ancien avatar supprimé, outil de nettoyage prudent) et `8ee1be7` (**décision du propriétaire** : adresse confirmée exigée pour l'avatar ; initiales par défaut) | — |
 | P3-11 | Emails importants sans nouvel essai | `server/utils/emailOutbox.ts`, `server/plugins/cron.ts` | **Corrigé** `9a0f562`, `adf1891` : file durable, idempotence Resend, nouveaux essais, suivi admin | — |
-| P3-12 | Conversations : 2 requêtes par relation ; fil plafonné à 500 messages ; compteur de vues gonflable | `server/api/messages/*`, `server/api/forum/threads/[id].get.ts` | **Ouvert** | Agrégation MongoDB, pagination, compteur par visiteur |
+| P3-12 | Conversations : 2 requêtes par relation ; fil plafonné à 500 messages ; compteur de vues gonflable | `server/api/messages/*`, `server/api/forum/threads/[id].get.ts` | **Corrigé** `1e54890` (une agrégation, pagination par curseur, conversations clôturées en lecture seule) et `67e9454` (une vue par visiteur) ; tests `mentorship`, `forum` | — |
 | P3-13 | Actions GitHub sur Node 20 | `.github/workflows/ci.yml` | **Corrigé** `8f38ab7` (`checkout@v7` sans identifiants conservés, `setup-node@v7`) | — |
 | P3-14 | Couverture du serveur pendant les tests d'API non mesurée | `vitest.api.config.ts` | **Ouvert** | `NODE_V8_COVERAGE` et cartes de sources |
+
+## Ajouts de la mission 4
+
+| # | Sujet | Où | Statut | Action |
+|---|---|---|---|---|
+| M4-1 | Mentions légales : directeur de la publication et hébergeur inconnus | `.env` (`NUXT_PUBLIC_LEGAL_*`), `app/pages/mentions-legales.vue` | **Ouvert, P1** : affichés « à compléter » ; avertissement `config.legal_incomplete` au démarrage | Fournir les informations (obligation légale) ; compléter la politique de confidentialité (Resend, Google, hébergeur) |
+| M4-2 | Adresses de contact et de confidentialité | `NUXT_PUBLIC_CONTACT_EMAIL`, `NUXT_PUBLIC_PRIVACY_EMAIL` | **Non vérifiable** : valeurs par défaut `hello@capali.org`, `privacy@capali.org` | Vérifier que ces boîtes existent et sont lues, ou configurer les bonnes adresses |
+| M4-3 | Connexion Google | `NUXT_GOOGLE_CLIENT_ID/SECRET` | **Non vérifiable** : code testé contre un faux fournisseur ; désactivée sans identifiants | Créer le client OAuth, tester un vrai compte en préproduction ([GOOGLE_OAUTH.md](GOOGLE_OAUTH.md)) |
+| M4-4 | Mobile Money | Kkiapay | **Non validé pour le lancement (décision du propriétaire)** tant qu'un paiement réel en bac à sable n'a pas été fait | Vérification n° 2 ci-dessous |
+| M4-5 | Résumé hebdomadaire des notifications (§4, Should Have V1.5) | — | **Non implémenté** | Préférence, tâche hebdomadaire, modèle d'email (P3) |
+| M4-6 | Emails, textes juridiques, test d'orientation, éditeurs du back-office en français seulement | `server/emails/templates.ts`… | **Écart justifié** (§9.4 : anglais en V2 ; PD-19) | V2 ([I18N_REPORT.md](I18N_REPORT.md) §4) |
+| M4-7 | Performance et accessibilité à remesurer | — | **Ouvert, P3** | Lighthouse et test de charge en préproduction ; audit au lecteur d'écran (mission 5) |
 
 ## Vérifications qui vous reviennent (aucun accès depuis le dépôt)
 
@@ -67,3 +79,6 @@ Statuts : **Corrigé** (vérifié par test) · **Ouvert** · **Décision** (choi
 3. Stripe : évènements de remboursement ajoutés à l'endpoint ; un remboursement en mode test.
 4. Resend : domaine vérifié ; un email reçu depuis la préproduction.
 5. Historique des modifications de la description de la PR #89 : supprimer la révision qui citait le mot de passe.
+6. Google Cloud : client OAuth et URI de redirection de chaque environnement ([GOOGLE_OAUTH.md](GOOGLE_OAUTH.md) §2).
+7. Serveur : configuration journald de 89 jours appliquée ([DEPLOYMENT.md](../DEPLOYMENT.md) §1).
+8. Mentions légales et boîtes de contact (M4-1, M4-2).

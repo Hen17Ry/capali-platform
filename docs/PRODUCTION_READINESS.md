@@ -6,8 +6,9 @@ Constat initial détaillé : [`AUDIT.md`](./AUDIT.md). Chaque phase se termine p
 
 Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 
-> Le contre-audit de décembre 2026 a revérifié ces cases une par une ; la mission 3 a traité les risques résiduels :
-> voir [`qa/README.md`](./qa/README.md) et [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md) pour ce qui reste à
+> Le contre-audit de décembre 2026 a revérifié ces cases une par une ; la mission 3 a traité les risques résiduels ;
+> la mission 4 a finalisé les fonctions du cahier des charges (matrice : [`qa/REQUIREMENTS_TRACEABILITY.md`](./qa/REQUIREMENTS_TRACEABILITY.md)).
+> Voir [`qa/README.md`](./qa/README.md) et [`qa/RELEASE_BLOCKERS.md`](./qa/RELEASE_BLOCKERS.md) pour ce qui reste à
 > faire avant la mise en production.
 
 ## Phase 0 — Base
@@ -70,20 +71,28 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
 - [x] Navigation : menu, pied de page et lien d'évitement sur toutes les pages publiques (BUG-22)
 - [x] Accueil (contenu visible sans JS, animations composées : BUG-23), mentors (filtres, disponibilité, sujets lisibles), fiche mentor, forum, ressources, espace membre, back-office
 - [x] Mobile 375 px, WCAG 2.1 AA (Lighthouse accessibilité 96–100), skeletons, performance 3G (≈ 125 Ko de JS, polices locales, images allégées), SEO (meta, sitemap, robots, OG : Lighthouse 100)
-- [~] i18n : module en place, menu/pied de page/accueil traduits ; les autres pages restent en français (anglais complet : V2)
+- [x] i18n (mission 4) : interface publique, espace membre et l'essentiel du back-office en FR/EN, messages du serveur traduits, tests de parité ; restent en français : emails, textes juridiques, test d'orientation, éditeurs de contenu ([`qa/I18N_REPORT.md`](./qa/I18N_REPORT.md))
 - [x] Avant / après : captures mobile et bureau sur le build de production (données de démonstration)
 
 ## Phase 5 — Production
 
 - [x] `runtimeConfig` surchargeable au runtime (`NUXT_*`), devtools coupés en prod, plus d'`allowedHosts`/HMR, Kkiapay chargé à la demande
 - [x] `Dockerfile` : Node 22, utilisateur non root, healthcheck ; outils autonomes `ops/migrate.mjs` et `ops/seed-admin.mjs` (l'image ne contient ni `tsx` ni les sources)
-- [x] `docker-compose.prod.yml` : Caddy (HTTPS, compression), migrations au démarrage, bases sur réseau interne sans port publié, application en lecture seule, sauvegardes quotidiennes (30 j / 7 j), rotation des journaux
+- [x] `docker-compose.prod.yml` : Caddy (HTTPS, compression), migrations au démarrage, bases sur réseau interne sans port publié, application en lecture seule, sauvegardes quotidiennes (30 j / 7 j), journaux des conteneurs dans journald (89 jours, mission 4)
 - [x] `docs/DEPLOYMENT.md` (VPS pas à pas), `deploy/production.env.example`, runbook réécrit, README, ADR-0006 (sessions Redis, remplace l'ADR-0004) ; `.env.example` complet ; `docker-compose.yml` de dev limité à 127.0.0.1 et passé sur SeaweedFS (BUG-19)
 - [x] CI : job « Image et pile de production » (compose valide, build de l'image, contenu, utilisateur non root)
-- [ ] PR vers `develop`
+- [x] PR vers `develop` (#89, ouverte ; non fusionnée)
 
 ## Journal
 
+- 2026-12-18 — Mission 4 (finalisation fonctionnelle). Connexion Google OpenID Connect ; inscription sans
+  énumération (option B) ; changement de mot de passe ; avatar recadré et réservé aux adresses confirmées ; une seule
+  demande de mentorat active, coordonnées à l'acceptation, pause et capacité par le mentor ; forum : épingler, fermer,
+  catégories = thèmes, recherche, vues par visiteur, décisions de modération journalisées ; centre de notifications
+  (réponses, mentions, rappels d'événement compris) ; messagerie paginée ; tableau de bord et actions
+  d'administration, journal d'audit ; chiffres et partenaires fictifs retirés ; test d'orientation sans inscription
+  imposée ; état des inscriptions aux événements ; interface bilingue ; journaux des conteneurs à 89 jours. Décisions
+  et écarts : [`qa/PRODUCT_DECISIONS.md`](./qa/PRODUCT_DECISIONS.md), [`qa/FUNCTIONAL_AUDIT.md`](./qa/FUNCTIONAL_AUDIT.md).
 - 2026-12-18 — Mission 3 (risques résiduels). Rapprochement Kkiapay côté serveur (webhook authentifié, référence
   `PAY-…` par tentative, vérification serveur, tâche toutes les 2 minutes, journal financier, page Paiements de
   l'administration) et remboursements Stripe constatés ; mot de passe administrateur publié retiré et refusé, outil

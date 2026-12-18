@@ -41,6 +41,32 @@ Mission 3, image `capali-app:mission3` construite depuis la branche (`node:22-al
 Ces images sont des images officielles à étiquette flottante (`16-alpine`, `7-alpine`…) : `docker compose pull`
 avant chaque mise à jour (`DEPLOYMENT.md` §11) récupère les reconstructions amont.
 
+### 2 ter. Redis 7 et MongoDB 7 : fin de support et plan de migration (mission 4, décision : pas de version majeure sans nécessité)
+
+| Composant | Étiquette | Fin de support publiée (vérifiée le 18 décembre 2026) | Conséquence |
+|---|---|---|---|
+| Redis Open Source 7.2 / 7.4 | `redis:7-alpine` (suit la dernière 7.x) | 1er décembre 2029 (versions LTS, tableau de cycle de vie redis.io). Attention : les dates de **Redis Software** (produit commercial, 7.4 terminé le 30 novembre 2026) ne s'appliquent pas ici | Aucune migration nécessaire avant 2029. Les vulnérabilités signalées viennent de l'Alpine de l'image amont (réseau interne seulement) ; elles disparaissent quand l'image amont est reconstruite (`docker compose pull`) |
+| MongoDB 7.0 | `mongo:7` | **31 août 2027** (cycle de vie MongoDB, prolongé d'un an en 2026) | Migration vers 8.0 à **planifier avant juillet 2027** ; pas d'urgence au lancement |
+
+Licences : Redis 7.4 et suivantes sont sous RSALv2/SSPLv1 (Redis 8 ajoute l'AGPLv3) ; un usage interne par
+l'association, sans revente du service Redis, n'est pas concerné.
+
+**Plan de migration MongoDB 7 → 8 (à exécuter en préproduction d'abord)**
+1. Sauvegarde : `docker compose run --rm backup-mongo` (ou `mongodump` manuel), copie hors du serveur.
+2. Vérifier la compatibilité : `db.adminCommand({ getParameter: 1, featureCompatibilityVersion: 1 })` doit renvoyer `7.0`.
+3. Remplacer `mongo:7` par `mongo:8.0` dans `docker-compose.prod.yml` (service et sauvegarde), `docker compose pull mongodb`
+   puis `docker compose up -d mongodb app`.
+4. Contrôles : `/api/health` (`mongodb: ok`), forum (lecture, publication, signalement), messagerie (envoi, pagination),
+   tests d'API sur la pile de test passée en `mongo:8.0`.
+5. Après une semaine sans incident seulement : `db.adminCommand({ setFeatureCompatibilityVersion: "8.0", confirm: true })`.
+
+**Retour arrière** : tant que la compatibilité reste en `7.0`, remettre `mongo:7` et redémarrer suffit (mêmes
+fichiers de données). Après le passage en `8.0`, seule la restauration de la sauvegarde de l'étape 1 permet de revenir.
+
+Redis : aucune migration prévue. Si Redis 8 devenait nécessaire (fin de support, faille non corrigée en 7.x) :
+même démarche (préproduction, tests d'API, `/api/health`) ; retour arrière immédiat (les données Redis sont des
+sessions, compteurs et verrous : leur perte déconnecte les membres sans perte de données durables).
+
 ## 3. Ce qui part réellement en production
 
 Nitro copie dans `.output/server/node_modules` uniquement les modules importés à l'exécution. Parmi les paquets
@@ -54,13 +80,29 @@ déclarés en dépendances d'exécution.
 
 | Paquet | Gravité | Origine | En production | Exploitable | Décision (mission 3) |
 |---|---|---|---|---|---|
-| **`tar` 7.5.24** | Haute (22 avis : liens symboliques, déni de service à l'extraction) | `nuxt` → `nitropack` 2.14.0 → `@vercel/nft` 1.11.18 → `@mapbox/node-pre-gyp` 2.0.3 | **Non** (ni `.output` ni l'image) | Non : seul `node-pre-gyp` l'utilise, à l'installation, sur ses propres archives | **Conservé** : `tar` 8 essayé par `overrides` : `node-pre-gyp` 2.0.3 (dernière version) appelle `tar.extract({ cwd, strip, onentry })` en flux, qui échoue en `tar` 8 (« extract needs input or file ») : l'installation des modules natifs casserait. **Risque résiduel soumis à validation** ; à revoir à la sortie d'un `node-pre-gyp` compatible |
+| **`tar` 7.5.24** | Haute (22 avis : liens symboliques, déni de service à l'extraction) | `nuxt` → `nitropack` 2.14.0 → `@vercel/nft` 1.11.18 → `@mapbox/node-pre-gyp` 2.0.3 | **Non** (ni `.output` ni l'image) | Non : seul `node-pre-gyp` l'utilise, à l'installation, sur ses propres archives | **Conservé** (décision du propriétaire, mission 4 : tolérance **provisoire**, pas une acceptation définitive) : `tar` 8 essayé par `overrides` : `node-pre-gyp` 2.0.3 (dernière version) appelle `tar.extract({ cwd, strip, onentry })` en flux, qui échoue en `tar` 8 (« extract needs input or file ») : l'installation des modules natifs casserait. Voir §4 bis |
 | `css-what` 6.2.2 → **8.1.0** | Modérée (3 avis) | `cheerio` 1.2.0 → `css-select` 5 (exige `^6.1.0`) | Oui (récupération de page, admin) | Non (sélecteurs constants) | **Corrigé** `725694d` : `overrides` vers `^8.1.0`. Vérifié : 27 sélecteurs du code analysés à l'identique par 6.2.2 et 8.1.0 ; 8.1.0 est un module ESM, chargé par Node 22.24 en `require` comme en `import` ; tests de récupération de page verts |
 | `semver` 6.3.1 → **6.3.2** | Modérée (ReDoS) | Babel (build) | Non | Non | **Corrigé** `725694d` (`npm audit fix`, sans changement majeur) |
 | `cheerio` (analyse HTML) | — | direct | Oui | Déni de service : temps quadratique sur une page très imbriquée (10 000 niveaux : 1,3 s ; 180 000 : 85 s) | **Corrigé** `f9056f0` : page refusée au-delà de 512 niveaux (limite de Chromium), mesurée en temps linéaire avant l'analyse |
 | `esbuild` 0.18.20 / 0.27.7 | Modérée / basse | `drizzle-kit`, `vite` | Non | Non (serveur de développement) | Accepter |
 | `glob`, `minimatch`, `archiver`, `readdir-glob`, `workbox-build` | Modérée | build (PWA, Nitro) | Non | Non (motifs de fichiers du build) | Accepter : corrigés seulement dans des versions majeures |
 | `nuxt`, `@nuxt/nitro-server` 4.7.1 | Modérée (OSV) | direct | Oui | **Faux positif** : avis corrigés en 4.6.2 / 4.6.4, publiés avant 4.7.0 | Aucune action |
+
+### 4 bis. `tar` 7 : risque résiduel de build, surveillance et correction durable
+
+- **Où il agit** : uniquement pendant `npm ci` / `npm run build` (machine du développeur, CI, étape de build de
+  l'image). Absent de `.output` et de l'image de production (vérifié à chaque mission par Trivy et par
+  `ls .output/server/node_modules`).
+- **Risque résiduel** : une archive malveillante extraite par `node-pre-gyp` pendant l'installation pourrait écrire hors
+  de son dossier. Cela suppose une archive de module natif compromise chez son éditeur ; le verrouillage
+  (`package-lock.json`, `npm ci`, intégrité SHA-512) limite ce risque aux versions déjà publiées et verrouillées.
+- **Chaîne de build vérifiée** (mission 4) : `npm ci` reproductible, build Nuxt, image Docker multi-étapes dont l'étape
+  finale ne contient ni npm ni `tar`.
+- **Surveillance** : la CI exécute `npm audit --omit=dev --audit-level=critical` à chaque push ; revue mensuelle de
+  `npm outdated @mapbox/node-pre-gyp @vercel/nft nitropack` et des avis `tar`.
+- **Correction durable** : passer à `tar` 8 dès qu'une version de `@mapbox/node-pre-gyp` (ou de `@vercel/nft`) le
+  prend en charge ; retirer alors l'exception. Si aucune version compatible ne sort d'ici la prochaine version majeure
+  de Nuxt, isoler l'installation dans l'étape de build Docker uniquement (déjà le cas pour l'image).
 
 `npm audit fix --force` propose des rétrogradations (`nuxt@4.6.3`, `cheerio@0.22.0`, `drizzle-kit@0.18.1`) : refusées.
 La CI exécute `npm audit --omit=dev --audit-level=critical` : aucune alerte critique.
