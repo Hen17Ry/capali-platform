@@ -1,7 +1,7 @@
 <template>
   <div class="rich-editor">
     <!-- Toolbar -->
-    <div v-if="editor" class="editor-toolbar">
+    <div v-if="editor" class="editor-toolbar" role="toolbar" :aria-label="$t('admin.editor.toolbar')" :aria-controls="id">
       <div class="toolbar-group">
         <button type="button" class="toolbar-btn" :class="{ active: editor.isActive('bold') }" :title="$t('admin.editor.bold')" :aria-label="$t('admin.editor.bold')" :aria-pressed="editor.isActive('bold')" @click="editor.chain().focus().toggleBold().run()">
           <strong>B</strong>
@@ -100,7 +100,7 @@
       <EditorContent :editor="editor" class="editor-content" />
       <div v-if="uploading" class="editor-uploading">
         <div class="editor-uploading__spinner" />
-        <span>Upload en cours...</span>
+        <span>{{ $t('admin.upload.uploading') }}</span>
       </div>
     </div>
   </div>
@@ -121,6 +121,11 @@ import Highlight from '@tiptap/extension-highlight'
 const props = defineProps<{
   modelValue: string
   placeholder?: string
+  /** Nom accessible de la zone de saisie (le libellé visible du champ). */
+  label: string
+  /** Identifiant de la zone de saisie (cible du récapitulatif d'erreurs). */
+  id: string
+  invalid?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -131,8 +136,21 @@ const imageInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const currentColor = ref('#1e293b')
 
+const { t } = useI18n()
+
 const editor = useEditor({
-  content: props.modelValue || '',
+  // Texte brut (ancienne zone de texte) converti en paragraphes pour ne pas perdre les retours à la ligne.
+  content: plainTextToHtml(props.modelValue),
+  // Zone éditable annoncée comme un champ de saisie multiligne nommé (WCAG 4.1.2).
+  editorProps: {
+    attributes: {
+      'id': props.id,
+      'role': 'textbox',
+      'aria-multiline': 'true',
+      'aria-label': props.label,
+      ...(props.invalid ? { 'aria-invalid': 'true' } : {}),
+    },
+  },
   extensions: [
     StarterKit.configure({
       heading: { levels: [2, 3, 4] },
@@ -144,17 +162,26 @@ const editor = useEditor({
     TextStyle,
     Color,
     Highlight.configure({ multicolor: true }),
-    Placeholder.configure({ placeholder: props.placeholder || 'Commencez à rédiger votre ressource...' }),
+    Placeholder.configure({ placeholder: props.placeholder || t('admin.editor.placeholder') }),
   ],
-  onUpdate: ({ editor: ed }) => {
-    emit('update:modelValue', ed.getHTML())
+  // Contenu normalisé par le schéma de l'éditeur dès le chargement (l'aperçu n'affiche que ce HTML).
+  onCreate: ({ editor: ed }) => {
+    if (props.modelValue && ed.getHTML() !== props.modelValue) emit('update:modelValue', ed.getHTML())
   },
+  onUpdate: ({ editor: ed }) => {
+    emit('update:modelValue', ed.isEmpty ? '' : ed.getHTML())
+  },
+})
+
+watch(() => props.invalid, (invalid) => {
+  editor.value?.setOptions({ editorProps: { attributes: { 'id': props.id, 'role': 'textbox', 'aria-multiline': 'true', 'aria-label': props.label, ...(invalid ? { 'aria-invalid': 'true' } : {}) } } })
 })
 
 // Sync external changes
 watch(() => props.modelValue, (val) => {
-  if (editor.value && val !== editor.value.getHTML()) {
-    editor.value.commands.setContent(val || '', { emitUpdate: false })
+  if (editor.value && val !== editor.value.getHTML() && !(val === '' && editor.value.isEmpty)) {
+    // Contenu remplacé de l'extérieur (import d'un lien) : normalisé puis renvoyé au formulaire.
+    editor.value.commands.setContent(plainTextToHtml(val), { emitUpdate: true })
   }
 })
 
@@ -162,7 +189,6 @@ onBeforeUnmount(() => {
   editor.value?.destroy()
 })
 
-const { t } = useI18n()
 const confirm = useConfirm()
 const toast = useToast()
 
@@ -201,7 +227,16 @@ async function uploadImage(event: Event) {
       method: 'POST',
       body: formData,
     })
-    editor.value?.chain().focus().setImage({ src: response.data.url, alt: file.name }).run()
+    // Texte alternatif demandé à l'équipe (le nom du fichier n'en est pas un) ; vide si l'image est décorative.
+    const alt = await confirm.prompt({
+      title: t('admin.editor.alt_title'),
+      label: t('admin.editor.alt_label'),
+      hint: t('admin.editor.alt_hint'),
+      value: '',
+      maxlength: 250,
+      confirmLabel: t('admin.editor.alt_apply'),
+    })
+    editor.value?.chain().focus().setImage({ src: response.data.url, alt: alt?.trim() ?? '' }).run()
   } catch (err) {
     const error = err as { data?: { message?: string } }
     toast.error(error?.data?.message || t('admin.editor.upload_failed'))
@@ -220,7 +255,7 @@ function setColor(event: Event) {
 
 <style scoped>
 .rich-editor {
-  border: 1px solid var(--neutral-200);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--neutral-0);
@@ -313,6 +348,12 @@ function setColor(event: Event) {
 .editor-content-wrapper.is-uploading {
   pointer-events: none;
   opacity: 0.6;
+}
+
+/* Focus visible sur tout le cadre (la zone éditable elle-même n'a pas de contour propre). */
+.rich-editor:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .editor-content :deep(.tiptap) {

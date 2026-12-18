@@ -1,72 +1,53 @@
 <template>
   <div>
     <div class="admin-page-header">
-      <div>
-        <h1 class="admin-page-title">Messagerie (Vue 360°)</h1>
-        <p class="admin-page-desc">Consultez les conversations entre mentors et mentorés pour des raisons de sécurité.</p>
-      </div>
+      <h1 class="admin-page-title">{{ $t('admin.messages.title') }}</h1>
+      <p class="admin-page-desc">{{ $t('admin.messages.intro') }}</p>
     </div>
 
-    <div class="reports-list">
-      <div v-for="conv in conversations" :key="conv.id" class="report-card">
-        <div class="report-card__header">
-          <div class="report-card__user">
-            <div>
-              <span class="report-card__name">Mentor: {{ conv.mentorName }}</span>
-              <span class="report-card__email">Mentoré: {{ conv.menteeName }}</span>
-            </div>
-          </div>
-          <div class="report-card__meta">
-            <span class="badge" :class="conv.status === 'closed' ? 'badge--closed' : 'badge--active'">
-              {{ conv.status === 'closed' ? 'Fermée' : 'Active' }}
-            </span>
-            <span class="report-card__date">Modifié le {{ formatDate(conv.updatedAt) }}</span>
-          </div>
-        </div>
+    <p v-if="error" class="form-error" role="alert">{{ $t('admin.common.load_failed') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
-        <div class="report-card__actions">
-          <NuxtLinkLocale :to="`/admin/messages/${conv.id}`" class="btn btn--outline btn--sm">Voir la conversation</NuxtLinkLocale>
-        </div>
-      </div>
-
-      <div v-if="!conversations.length" class="empty-state">
-        <p>Aucune conversation trouvée.</p>
-      </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table" :aria-busy="pending ? 'true' : 'false'">
+        <caption class="sr-only">{{ $t('admin.messages.caption') }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ $t('admin.messages.columns.mentor') }}</th>
+            <th scope="col">{{ $t('admin.messages.columns.mentee') }}</th>
+            <th scope="col">{{ $t('admin.messages.columns.status') }}</th>
+            <th scope="col">{{ $t('admin.messages.columns.updated') }}</th>
+            <th scope="col"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="conversation in pageRows" :key="conversation.id">
+            <td :data-label="$t('admin.messages.columns.mentor')" class="cell-strong">{{ conversation.mentorName }}</td>
+            <td :data-label="$t('admin.messages.columns.mentee')">{{ conversation.menteeName }}</td>
+            <td :data-label="$t('admin.messages.columns.status')"><span class="status" :class="conversation.status === 'closed' ? 'status--neutral' : 'status--success'">{{ conversation.status === 'closed' ? $t('admin.messages.closed') : $t('admin.messages.active') }}</span></td>
+            <td :data-label="$t('admin.messages.columns.updated')" class="cell-muted"><time :datetime="conversation.updatedAt">{{ format.shortDate(conversation.updatedAt) }}</time></td>
+            <td :data-label="$t('admin.common.actions')">
+              <NuxtLinkLocale :to="`/admin/messages/${conversation.id}`" class="btn btn--ghost btn--sm">{{ $t('admin.messages.open') }}<span class="sr-only"> : {{ conversation.mentorName }} / {{ conversation.menteeName }}</span></NuxtLinkLocale>
+            </td>
+          </tr>
+          <tr v-if="!pending && !conversations.length"><td colspan="5" class="empty-row">{{ $t('admin.messages.empty') }}</td></tr>
+        </tbody>
+      </table>
     </div>
+    <UiPagination v-model:page="page" :total="totalPages" :label="$t('admin.messages.pagination')" />
   </div>
 </template>
 
 <script setup lang="ts">
+/** Conversations de mentorat (actives et clôturées). L'ouverture d'une conversation est tracée (PD-23). */
 definePageMeta({ layout: 'admin' })
-const { data } = await useFetch('/api/admin/messages')
-const conversations = computed(() => data.value?.data || [])
 
-function formatDate(d: string) { 
-  if (!d) return ''
-  return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) 
-}
+interface ConversationRow { id: string, mentorName: string, menteeName: string, status: string, updatedAt: string }
+const PER_PAGE = 25
+
+const format = useLocaleFormat()
+const { data, pending, error, refresh } = await useFetch<{ data: ConversationRow[] }>('/api/admin/messages')
+const conversations = computed(() => data.value?.data ?? [])
+const page = ref(1)
+const totalPages = computed(() => Math.max(1, Math.ceil(conversations.value.length / PER_PAGE)))
+const pageRows = computed(() => conversations.value.slice((page.value - 1) * PER_PAGE, page.value * PER_PAGE))
 </script>
-
-<style scoped>
-.admin-page-header { margin-bottom: var(--space-6); }
-.admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-1); }
-.admin-page-desc { font-size: var(--text-sm); color: var(--neutral-600); }
-
-.reports-list { display: flex; flex-direction: column; gap: var(--space-4); }
-.report-card { background: var(--neutral-0); border-radius: var(--radius-xl); padding: var(--space-6); border: 1px solid var(--neutral-100); border-left: 4px solid var(--neutral-400); }
-
-.report-card__header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4); }
-.report-card__user { display: flex; align-items: center; gap: var(--space-3); }
-.report-card__name { display: block; font-weight: 600; font-size: var(--text-sm); color: var(--neutral-900); }
-.report-card__email { display: block; font-size: var(--text-sm); color: var(--neutral-600); margin-top: 2px; }
-
-.report-card__meta { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 12px; }
-.badge--active { background: var(--green-100); color: var(--green-800); }
-.badge--closed { background: var(--red-100); color: var(--red-800); }
-.report-card__date { font-size: var(--text-xs); color: var(--neutral-500); }
-
-.report-card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-
-.empty-state { text-align: center; padding: var(--space-16); color: var(--neutral-500); }
-</style>

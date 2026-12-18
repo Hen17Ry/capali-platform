@@ -2,7 +2,7 @@
   <!-- Auth loading state -->
   <div v-if="isLoading" class="admin-loader">
     <div class="admin-loader__inner">
-      <img src="/logo-192.png" alt="CAP ALI" width="48" height="48" class="admin-loader__logo" >
+      <img src="/logo-192.png" alt="" width="48" height="48" class="admin-loader__logo" >
       <div class="admin-loader__spinner" />
       <span class="admin-loader__text">{{ $t('admin.nav.loading') }}</span>
     </div>
@@ -11,56 +11,56 @@
   <!-- Admin layout (only when auth is resolved) -->
   <div v-else class="admin-layout">
     <!-- Sidebar -->
-    <aside class="admin-sidebar" :class="{ 'admin-sidebar--collapsed': sidebarCollapsed, 'admin-sidebar--mobile-open': mobileOpen }">
+    <aside id="admin-sidebar" class="admin-sidebar" :class="{ 'admin-sidebar--collapsed': sidebarCollapsed, 'admin-sidebar--mobile-open': mobileOpen }" @keydown.esc="closeMobile(true)">
       <div class="admin-sidebar__header">
         <NuxtLinkLocale to="/admin" class="admin-sidebar__logo">
-          <img src="/logo-192.png" alt="CAP ALI" width="40" height="40" >
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__logo-text">CAP <strong>ALI</strong></span>
+          <img src="/logo-192.png" alt="" width="40" height="40" >
+          <span class="admin-sidebar__logo-text" :class="{ 'sr-only': sidebarCollapsed }">CAP <strong>ALI</strong></span>
         </NuxtLinkLocale>
-        <button class="admin-sidebar__toggle" :aria-label="$t('admin.nav.toggle')" @click="sidebarCollapsed = !sidebarCollapsed">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline :points="sidebarCollapsed ? '9 18 15 12 9 6' : '15 18 9 12 15 6'" /></svg>
+        <button type="button" class="admin-sidebar__toggle" :aria-label="$t('admin.nav.toggle')" :aria-expanded="sidebarCollapsed ? 'false' : 'true'" @click="sidebarCollapsed = !sidebarCollapsed">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline :points="sidebarCollapsed ? '9 18 15 12 9 6' : '15 18 9 12 15 6'" /></svg>
         </button>
       </div>
 
-      <nav class="admin-sidebar__nav">
+      <nav class="admin-sidebar__nav" :aria-label="$t('admin.nav.title')">
         <span v-show="!sidebarCollapsed" class="admin-sidebar__section-label">{{ $t('admin.nav.main') }}</span>
 
         <NuxtLinkLocale v-for="item in mainNav" :key="item.to" :to="item.to" class="admin-sidebar__link" active-class="admin-sidebar__link--active">
           <!-- eslint-disable-next-line vue/no-v-html -->
-          <span class="admin-sidebar__link-icon" v-html="item.icon" />
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ $t(`admin.nav.${item.key}`) }}</span>
+          <span class="admin-sidebar__link-icon" aria-hidden="true" v-html="item.icon" />
+          <span class="admin-sidebar__link-text" :class="{ 'sr-only': sidebarCollapsed }">{{ $t(`admin.nav.${item.key}`) }}</span>
         </NuxtLinkLocale>
 
         <span v-show="!sidebarCollapsed" class="admin-sidebar__section-label">{{ $t('admin.nav.content') }}</span>
 
         <NuxtLinkLocale v-for="item in contentNav" :key="item.to" :to="item.to" class="admin-sidebar__link" active-class="admin-sidebar__link--active">
           <!-- eslint-disable-next-line vue/no-v-html -->
-          <span class="admin-sidebar__link-icon" v-html="item.icon" />
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ $t(`admin.nav.${item.key}`) }}</span>
+          <span class="admin-sidebar__link-icon" aria-hidden="true" v-html="item.icon" />
+          <span class="admin-sidebar__link-text" :class="{ 'sr-only': sidebarCollapsed }">{{ $t(`admin.nav.${item.key}`) }}</span>
         </NuxtLinkLocale>
       </nav>
 
       <div class="admin-sidebar__footer">
         <NuxtLinkLocale to="/" class="admin-sidebar__link">
-          <span class="admin-sidebar__link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ $t('admin.nav.back_to_site') }}</span>
+          <span class="admin-sidebar__link-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+          <span class="admin-sidebar__link-text" :class="{ 'sr-only': sidebarCollapsed }">{{ $t('admin.nav.back_to_site') }}</span>
         </NuxtLinkLocale>
-        <button class="admin-sidebar__link" style="width:100%;text-align:left;" @click="handleLogout">
-          <span class="admin-sidebar__link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
-          <span v-show="!sidebarCollapsed" class="admin-sidebar__link-text">{{ $t('admin.nav.logout') }}</span>
+        <button type="button" class="admin-sidebar__link admin-sidebar__link--button" @click="handleLogout">
+          <span class="admin-sidebar__link-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
+          <span class="admin-sidebar__link-text" :class="{ 'sr-only': sidebarCollapsed }">{{ $t('admin.nav.logout') }}</span>
         </button>
       </div>
     </aside>
 
     <!-- Mobile overlay -->
-    <div v-if="mobileOpen" class="admin-overlay" @click="mobileOpen = false" />
+    <div v-if="mobileOpen" class="admin-overlay" @click="closeMobile()" />
 
     <!-- Main content area -->
     <div class="admin-main" :class="{ 'admin-main--collapsed': sidebarCollapsed }">
       <!-- Top bar -->
       <header class="admin-topbar">
-        <button class="admin-topbar__menu" :aria-label="$t('admin.nav.menu')" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <button ref="menuButton" type="button" class="admin-topbar__menu" :aria-label="$t('admin.nav.menu')" :aria-expanded="mobileOpen ? 'true' : 'false'" aria-controls="admin-sidebar" @click="toggleMobile">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
 
         <div class="admin-topbar__breadcrumb">
@@ -88,6 +88,23 @@
 <script setup lang="ts">
 const sidebarCollapsed = ref(false)
 const mobileOpen = ref(false)
+const menuButton = ref<HTMLButtonElement | null>(null)
+const route = useRoute()
+
+// Menu latéral sur mobile : le focus entre dans le menu à l'ouverture, Échap le referme et rend le focus au bouton.
+async function toggleMobile() {
+  mobileOpen.value = !mobileOpen.value
+  if (mobileOpen.value) {
+    await nextTick()
+    document.querySelector<HTMLElement>('#admin-sidebar .admin-sidebar__nav a')?.focus()
+  }
+}
+function closeMobile(returnFocus = false) {
+  if (!mobileOpen.value) return
+  mobileOpen.value = false
+  if (returnFocus) menuButton.value?.focus()
+}
+watch(() => route.fullPath, () => closeMobile())
 
 const { user, isLoading, logout } = useAuth()
 
@@ -114,10 +131,19 @@ const contentNav = [
   { to: '/admin/emails', key: 'emails', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>' },
 ]
 
-// Close mobile sidebar on route change
-const route = useRoute()
+// Titre de l'onglet propre à chaque rubrique (WCAG 2.4.2) : rubrique du menu dont l'adresse correspond le mieux.
 const { t } = useI18n()
-useSeoMeta({ title: () => (route.meta.title ? String(route.meta.title) : t('admin.nav.title')), robots: 'noindex, nofollow' })
+const sectionTitle = computed(() => {
+  const path = route.path.replace(/^\/en(?=\/|$)/, '')
+  const match = [...mainNav, ...contentNav]
+    .filter(item => path === item.to || path.startsWith(`${item.to}/`))
+    .sort((a, b) => b.to.length - a.to.length)[0]
+  return match ? t(`admin.nav.${match.key}`) : ''
+})
+useSeoMeta({
+  title: () => (sectionTitle.value ? `${sectionTitle.value} · ${t('admin.nav.title')}` : t('admin.nav.title')),
+  robots: 'noindex, nofollow',
+})
 watch(() => route.path, () => {
   mobileOpen.value = false
 })
@@ -139,7 +165,7 @@ watch(() => route.path, () => {
   color: var(--neutral-300);
   display: flex;
   flex-direction: column;
-  transition: all var(--transition-base);
+  transition: width var(--transition-base), min-width var(--transition-base), transform var(--transition-base);
   position: fixed;
   top: 0;
   left: 0;
@@ -189,7 +215,7 @@ watch(() => route.path, () => {
   color: var(--neutral-400);
   padding: var(--space-1);
   border-radius: var(--radius-md);
-  transition: all var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .admin-sidebar__toggle:hover {
@@ -219,13 +245,19 @@ watch(() => route.path, () => {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
-  color: var(--neutral-400);
-  transition: all var(--transition-fast);
+  color: #c9cdc9; /* 11:1 sur le fond de la barre */
+  transition: color var(--transition-fast), background-color var(--transition-fast);
   text-decoration: none;
   position: relative;
+}
+
+.admin-sidebar__link--button {
+  width: 100%;
+  text-align: left;
 }
 
 .admin-sidebar__link:hover {
@@ -272,6 +304,8 @@ watch(() => route.path, () => {
 /* ---- Main area ---- */
 .admin-main {
   flex: 1;
+  /* Sans min-width: 0, un tableau large élargissait toute la zone au-delà de l'écran (320 px). */
+  min-width: 0;
   margin-left: 260px;
   transition: margin-left var(--transition-base);
   display: flex;
@@ -299,11 +333,20 @@ watch(() => route.path, () => {
 .admin-topbar__menu {
   display: none;
   color: var(--neutral-600);
-  padding: var(--space-2);
-  margin-right: var(--space-3);
+  width: var(--control-height);
+  height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
 }
 
 .admin-topbar__breadcrumb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--neutral-500);
@@ -311,6 +354,7 @@ watch(() => route.path, () => {
 
 .admin-topbar__actions {
   margin-left: auto;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -357,12 +401,18 @@ watch(() => route.path, () => {
 
 /* ---- Mobile ---- */
 @media (max-width: 1024px) {
+  /* Fermé, le menu est masqué (visibility) et non seulement décalé : ses liens sortent de l'ordre de tabulation. */
   .admin-sidebar {
     transform: translateX(-100%);
+    visibility: hidden;
+    /* À la fermeture, « visibility » bascule après le glissement ; à l'ouverture, immédiatement (focus possible). */
+    transition: transform var(--duration-base) var(--ease-standard), visibility 0s linear var(--duration-base);
   }
 
   .admin-sidebar--mobile-open {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--duration-base) var(--ease-standard), visibility 0s;
   }
 
   .admin-main {
@@ -370,7 +420,7 @@ watch(() => route.path, () => {
   }
 
   .admin-topbar__menu {
-    display: block;
+    display: inline-flex;
   }
 }
 

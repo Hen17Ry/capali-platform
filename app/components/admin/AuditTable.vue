@@ -59,7 +59,7 @@ const props = defineProps<{ targetId?: string, compact?: boolean }>()
 interface AuditRow { id: string, action: string, targetType: string | null, targetId: string | null, actorId: string | null, actorName: string | null, createdAt: string }
 
 const GROUPS = ['admin', 'moderation', 'forum', 'account'] as const
-const { t, te } = useI18n()
+const { tm, rt } = useI18n()
 const format = useLocaleFormat()
 const action = ref('')
 const days = ref(0)
@@ -79,9 +79,14 @@ const { data, pending } = await useFetch<{ data: AuditRow[], meta: { totalPages:
 const rows = computed(() => data.value?.data ?? [])
 const totalPages = computed(() => data.value?.meta.totalPages ?? 1)
 
+/**
+ * Les codes d'action contiennent un point (« admin.user_deleted ») : t() les lirait comme un chemin imbriqué et
+ * ne les trouverait jamais. On lit donc la table des libellés telle quelle, avec le code brut en dernier recours.
+ */
+const actionLabels = computed(() => tm('admin.audit.actions') as Record<string, Parameters<typeof rt>[0]>)
 function actionLabel(value: string) {
-  const key = `admin.audit.actions.${value}`
-  return te(key) ? t(key) : value
+  const message = actionLabels.value?.[value]
+  return message ? rt(message) : value
 }
 </script>
 

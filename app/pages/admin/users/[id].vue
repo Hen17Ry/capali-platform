@@ -10,7 +10,9 @@
         <button type="button" class="btn btn--outline btn--sm" :disabled="busy" @click="warnModal.open = true">{{ $t('admin.users.warn') }}</button>
         <button v-if="!member.suspendedAt" type="button" class="btn btn--warm btn--sm" :disabled="busy" @click="setSuspended(true)">{{ $t('admin.users.suspend') }}</button>
         <button v-else type="button" class="btn btn--primary btn--sm" :disabled="busy" @click="setSuspended(false)">{{ $t('admin.users.unsuspend') }}</button>
-        <button type="button" class="btn btn--danger btn--sm" :disabled="busy" @click="openDelete">{{ $t('admin.users.delete') }}</button>
+        <!-- Un compte administrateur ne se supprime pas directement (PD-13) : retirer d'abord le rôle. -->
+        <button v-if="!member.isAdmin" type="button" class="btn btn--danger-outline btn--sm" :disabled="busy" @click="openDelete">{{ $t('admin.users.delete') }}</button>
+        <p v-else class="header-note">{{ $t('admin.users.admin_not_deletable') }}</p>
       </div>
     </div>
 
@@ -65,13 +67,31 @@
       </template>
     </UiBaseModal>
 
-    <UiBaseModal v-model="deleteModal.open" :title="$t('admin.users.delete_title')">
-      <p>{{ $t('admin.users.delete_intro', { name: member?.name ?? '' }) }}</p>
-      <label for="delete-word" class="modal-label">{{ $t('admin.users.delete_type', { word: deleteWord }) }}</label>
-      <input id="delete-word" v-model="deleteModal.word" class="form-input" autocomplete="off">
+    <UiBaseModal v-model="deleteModal.open" :title="$t('admin.users.delete_title')" describedby="delete-intro">
+      <form id="delete-form" class="delete-form" novalidate @submit.prevent="deleteAccount">
+        <p id="delete-intro">{{ $t('admin.users.delete_intro', { name: member?.name ?? '' }) }}</p>
+        <p class="delete-form__alt">{{ $t('admin.users.delete_alternative') }}</p>
+        <p v-if="deleteModal.error" class="form-error" role="alert">{{ deleteModal.error }}</p>
+
+        <div class="field">
+          <label for="delete-reason">{{ $t('admin.users.delete_reason') }}</label>
+          <textarea id="delete-reason" v-model="deleteModal.reason" class="form-textarea" rows="3" minlength="10" maxlength="500" required aria-describedby="delete-reason-hint" />
+          <p id="delete-reason-hint" class="form-hint">{{ $t('admin.users.delete_reason_hint') }}</p>
+        </div>
+        <div v-if="hasPassword" class="field">
+          <label for="delete-password">{{ $t('admin.users.delete_password') }}</label>
+          <input id="delete-password" v-model="deleteModal.password" type="password" class="form-input" autocomplete="current-password" required :aria-invalid="deleteModal.passwordInvalid ? 'true' : undefined" aria-describedby="delete-password-hint">
+          <p id="delete-password-hint" class="form-hint">{{ $t('admin.users.delete_password_hint') }}</p>
+        </div>
+        <p v-else class="form-hint">{{ $t('admin.users.delete_recent_login') }}</p>
+        <div class="field">
+          <label for="delete-word">{{ $t('admin.users.delete_type', { word: deleteWord }) }}</label>
+          <input id="delete-word" v-model="deleteModal.word" class="form-input" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        </div>
+      </form>
       <template #footer>
-        <button type="button" class="btn btn--outline" @click="deleteModal.open = false">{{ $t('common.actions.cancel') }}</button>
-        <button type="button" class="btn btn--danger" :disabled="busy || deleteModal.word.trim().toUpperCase() !== deleteWord" @click="deleteAccount">{{ $t('admin.users.delete_confirm') }}</button>
+        <button type="button" class="btn btn--secondary" @click="deleteModal.open = false">{{ $t('common.actions.cancel') }}</button>
+        <button type="submit" form="delete-form" class="btn btn--danger" :disabled="!canDelete" :aria-busy="busy ? 'true' : undefined">{{ $t('admin.users.delete_confirm') }}</button>
       </template>
     </UiBaseModal>
   </div>
@@ -107,6 +127,7 @@ interface AdminMember {
 
 const { t } = useI18n()
 const confirm = useConfirm()
+const toast = useToast()
 const route = useRoute()
 const localePath = useLocalePath()
 const format = useLocaleFormat()
@@ -170,17 +191,39 @@ async function sendWarning() {
   if (ok) Object.assign(warnModal, { open: false, message: '' })
 }
 
+// Suppression (PD-13) : motif, mot de passe de l'administrateur (ou connexion Google récente) et mot saisi.
 const deleteWord = computed(() => t('admin.users.delete_word'))
-const deleteModal = reactive({ open: false, word: '' })
+const { data: me } = await useFetch<{ data: { hasPassword?: boolean } }>('/api/user/profile', { key: 'admin-self-profile' })
+const hasPassword = computed(() => me.value?.data?.hasPassword !== false)
+const deleteModal = reactive({ open: false, word: '', reason: '', password: '', error: '', passwordInvalid: false })
+const canDelete = computed(() => !busy.value
+  && deleteModal.word.trim().toUpperCase() === deleteWord.value
+  && deleteModal.reason.trim().length >= 10
+  && (!hasPassword.value || deleteModal.password.length > 0))
 function openDelete() {
-  Object.assign(deleteModal, { open: true, word: '' })
+  Object.assign(deleteModal, { open: true, word: '', reason: '', password: '', error: '', passwordInvalid: false })
 }
 async function deleteAccount() {
-  const ok = await act(
-    () => $fetch(`/api/admin/users/${route.params.id}`, { method: 'DELETE', body: { confirmation: deleteModal.word.trim().toUpperCase() } }),
-    '',
-  )
-  if (ok) await navigateTo(localePath('/admin/users'))
+  if (!canDelete.value) return
+  busy.value = true
+  deleteModal.error = ''
+  deleteModal.passwordInvalid = false
+  try {
+    await $fetch(`/api/admin/users/${route.params.id}`, {
+      method: 'DELETE',
+      body: { confirmation: deleteModal.word.trim().toUpperCase(), reason: deleteModal.reason.trim(), password: deleteModal.password || undefined },
+    })
+    deleteModal.open = false
+    toast.success(t('admin.users.deleted'))
+    await navigateTo(localePath('/admin/users'))
+  }
+  catch (error) {
+    deleteModal.passwordInvalid = apiErrorField(error) === 'password'
+    deleteModal.error = apiErrorMessage(error, t('admin.common.action_failed'))
+  }
+  finally {
+    busy.value = false
+  }
 }
 </script>
 
@@ -193,7 +236,9 @@ async function deleteAccount() {
 .detail-link { display: inline-block; margin-top: var(--space-3); font-size: var(--text-sm); color: var(--green-700); text-decoration: underline; }
 .modal-label { display: block; margin: var(--space-3) 0 var(--space-2); font-size: var(--text-sm); font-weight: 600; }
 .form-textarea, .form-input { width: 100%; }
-.btn--danger { background: var(--red-600); color: var(--neutral-0); }
+.delete-form { display: grid; gap: var(--space-4); }
+.header-note { flex-basis: 100%; text-align: right; font-size: var(--text-xs); color: var(--color-text-muted); }
+.delete-form__alt { font-size: var(--text-sm); color: var(--color-text-muted); }
 .header-actions { flex-wrap: wrap; justify-content: flex-end; }
 .admin-page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-8); }
 .admin-page-title { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; color: var(--neutral-900); }

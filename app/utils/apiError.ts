@@ -56,3 +56,18 @@ export function apiErrorCode(error: unknown): string | undefined {
   const code = (error as { data?: { data?: { code?: unknown } } } | null)?.data?.data?.code
   return typeof code === 'string' ? code : undefined
 }
+
+/** Champ mis en cause par une erreur de validation (`password`, `email`…), s'il est indiqué par l'API. */
+export function apiErrorField(error: unknown): string | undefined {
+  const field = (error as { data?: { data?: { field?: unknown } } } | null)?.data?.data?.field
+  return typeof field === 'string' ? field : undefined
+}
+
+/** Erreurs de validation détaillées par champ (`issues` de server/utils/http.ts), messages traduits. */
+export function apiErrorIssues(error: unknown): Array<{ path: string, message: string }> {
+  const issues = (error as { data?: { data?: { issues?: unknown } } } | null)?.data?.data?.issues
+  if (!Array.isArray(issues)) return []
+  return issues
+    .filter((issue): issue is { path: string, message: string } => typeof issue?.path === 'string' && typeof issue?.message === 'string')
+    .map(issue => ({ path: issue.path, message: translateApiMessage(issue.message) }))
+}
