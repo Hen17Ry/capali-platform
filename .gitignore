@@ -36,3 +36,9 @@ backups/
 
 # Rapports de couverture (npm run test:coverage)
 coverage/
+
+# Tests de l'interface (npm run test:e2e) et preuves visuelles locales (npm run qa:visual)
+test-results/
+playwright-report/
+tests/e2e/.state/
+qa-evidence/
