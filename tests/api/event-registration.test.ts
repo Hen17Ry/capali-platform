@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ApiClient } from './client'
 import { createUser, db, schema, signedIn, uniqueEmail } from './db'
 import { TEST_ENV } from './env'
+import { findSession } from './payments-helpers'
 import { hashToken } from './tokens'
 
 /**
@@ -187,5 +188,65 @@ describe('lien de reprise', () => {
     const response = await new ApiClient().post(`/api/events/${evt.id}/resume`, { token, paymentProvider: 'stripe' })
     expect(response.body).toEqual({ success: true, status: 'already_registered' })
     expect((await attendees(evt.id, paid!.email))[0]!.paymentStatus).toBe('paid')
+  })
+})
+
+describe('état des inscriptions affiché aux visiteurs (§4.5)', () => {
+  it('liste et fiche indiquent ouvert, complet, clos ou terminé, avec les places restantes', async () => {
+    const open = await event({ isPaid: false, priceEur: 0, isLimited: true, maxAttendees: 3 })
+    const full = await event({ isPaid: false, priceEur: 0, isLimited: true, maxAttendees: 1 })
+    const closed = await event({ registrationDeadline: new Date(Date.now() - 3600_000) })
+    const past = await event({ eventDate: new Date(Date.now() - 24 * 3600_000) })
+    await db.insert(schema.eventAttendees).values([
+      { eventId: open.id, name: 'Inscrite', email: uniqueEmail('seat'), paymentStatus: 'free' },
+      { eventId: full.id, name: 'Inscrit', email: uniqueEmail('seat'), paymentStatus: 'free' },
+      // Paiement abandonné depuis longtemps : ne réserve plus de place.
+      { eventId: open.id, name: 'Ancien', email: uniqueEmail('seat'), paymentStatus: 'pending', registeredAt: new Date(Date.now() - 24 * 3600_000) },
+    ])
+
+    const list = await new ApiClient().get('/api/events')
+    expect(list.status).toBe(200)
+    const byId = new Map((list.body.data as Array<{ id: string, registration: unknown }>).map(row => [row.id, row.registration]))
+    expect(byId.get(open.id)).toEqual({ status: 'open', seatsLeft: 2 })
+    expect(byId.get(full.id)).toEqual({ status: 'full', seatsLeft: 0 })
+    expect(byId.get(closed.id)).toEqual({ status: 'closed', seatsLeft: null })
+    expect(byId.get(past.id)).toMatchObject({ status: 'past' })
+    // La jauge n'est pas exposée en tant que telle, seulement les places restantes.
+    expect(JSON.stringify(list.body)).not.toMatch(/maxAttendees|createdBy/)
+
+    const detail = await new ApiClient().get(`/api/events/${full.id}`)
+    expect(detail.body.data.registration).toEqual({ status: 'full', seatsLeft: 0 })
+
+    // Le serveur applique la même règle que celle affichée.
+    const refused = await new ApiClient().post(`/api/events/${full.id}/register`, { name: 'Tard', email: uniqueEmail('late') })
+    expect(refused.status).toBe(409)
+  })
+
+  it('le retour de paiement Stripe ramène à la page dans la langue du visiteur', async () => {
+    const evt = await event()
+    const english = new ApiClient()
+    english.setCookie('i18n_redirected', 'en')
+    const email = uniqueEmail('english')
+    expect((await english.post(`/api/events/${evt.id}/register`, guest(email))).status).toBe(200)
+    const [attendee] = await attendees(evt.id, email)
+    const session = await findSession(candidate => candidate.client_reference_id === attendee!.id)
+    expect(new URL(session.success_url.replace('{CHECKOUT_SESSION_ID}', 'x')).pathname).toBe(`/en/events/${evt.id}`)
+    expect(new URL(session.cancel_url).pathname).toBe(`/en/events/${evt.id}`)
+
+    const french = uniqueEmail('french')
+    expect((await new ApiClient().post(`/api/events/${evt.id}/register`, guest(french))).status).toBe(200)
+    const [frAttendee] = await attendees(evt.id, french)
+    const frSession = await findSession(candidate => candidate.client_reference_id === frAttendee!.id)
+    expect(new URL(frSession.cancel_url).pathname).toBe(`/events/${evt.id}`)
+  })
+})
+
+describe('moyens de paiement publics', () => {
+  it('indique seulement la présence des moyens configurés, sans aucune clé', async () => {
+    const res = await new ApiClient().get('/api/public/payment-methods')
+    expect(res.status).toBe(200)
+    expect(Object.keys(res.body.data).sort()).toEqual(['kkiapay', 'kkiapaySandbox', 'stripe'])
+    expect(res.body.data.stripe).toBe(true)
+    expect(JSON.stringify(res.body)).not.toMatch(/sk_|pk_|secret|key/i)
   })
 })

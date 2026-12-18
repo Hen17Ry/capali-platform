@@ -77,15 +77,6 @@ export function safeNextPath(value: unknown, fallback = '/dashboard'): string {
   return value
 }
 
-/**
- * Chemin de l'interface dans la langue du visiteur (cookie `i18n_redirected` posé par le sélecteur de langue) :
- * le français est sans préfixe, l'anglais sous /en.
- */
-export function localizedPath(event: H3Event, path: string): string {
-  if (getCookie(event, 'i18n_redirected') !== 'en' || path === '/en' || path.startsWith('/en/')) return path
-  return path === '/' ? '/en' : `/en${path}`
-}
-
 // ─── Découverte et clés publiques ─────────────────────────────────────────
 
 interface Discovery {

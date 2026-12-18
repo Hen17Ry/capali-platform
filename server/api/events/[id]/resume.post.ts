@@ -7,6 +7,7 @@ import { httpError, idParamSchema, validateBody, validateParams } from '~~/serve
 import { logger } from '~~/server/utils/logger'
 import { getStripe, kkiapayWidgetConfig } from '~~/server/utils/payments'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
+import { requestLocale } from '~~/server/utils/locale'
 
 const resumeSchema = z.object({
   token: z.string().min(20).max(200),
@@ -46,5 +47,5 @@ export default defineEventHandler(async (event) => {
 
   if (result.kind === 'settled') return { success: true, status: 'already_registered' }
   logger.info('event.registration_resumed', { eventId: id, attendeeId })
-  return startTicketPayment(result.evt, result.attendee, paymentProvider, result.previousStripeSession)
+  return startTicketPayment(result.evt, result.attendee, paymentProvider, result.previousStripeSession, requestLocale(event))
 })

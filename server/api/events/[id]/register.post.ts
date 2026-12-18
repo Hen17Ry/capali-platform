@@ -17,6 +17,7 @@ import { emailSchema, httpError, idParamSchema, validateBody, validateParams } f
 import { logger } from '~~/server/utils/logger'
 import { confirmStripeTicket, getStripe, kkiapayWidgetConfig } from '~~/server/utils/payments'
 import { checkKeyRateLimit, checkRateLimit } from '~~/server/utils/rateLimit'
+import { requestLocale } from '~~/server/utils/locale'
 
 const optionalText = (max: number) => z.string().trim().max(max).optional().transform(value => value || null)
 
@@ -128,5 +129,5 @@ export default defineEventHandler(async (event) => {
     return { success: true, status: 'free', attendeeId: attendee.id }
   }
 
-  return startTicketPayment(evt, attendee, input.paymentProvider!, result.previousStripeSession)
+  return startTicketPayment(evt, attendee, input.paymentProvider!, result.previousStripeSession, requestLocale(event))
 })

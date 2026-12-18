@@ -7,6 +7,7 @@ import { getConfig } from './config'
 import { emailService } from './email'
 import { formatEventDate } from './eventFormat'
 import { httpError } from './http'
+import { type AppLocale, pathForLocale } from './locale'
 import { logger } from './logger'
 import { createPaymentAttempt } from './paymentAttempts'
 import { eurToCents, eurToXof, getStripe, kkiapayWidgetConfig, PENDING_PAYMENT_TTL_MS, recordStripeCheckout, stripeCheckoutExpiresAt } from './payments'
@@ -32,28 +33,50 @@ export function ownsRegistration(user: AuthUser | null, attendee: AttendeeRow): 
   return Boolean(user.emailVerifiedAt) && user.email.toLowerCase() === attendee.email.toLowerCase()
 }
 
+/** Places occupées : inscriptions confirmées et paiements encore en cours (ils réservent leur place). */
+const seatHoldingAttendee = (now: Date) => or(
+  inArray(eventAttendees.paymentStatus, ['paid', 'free']),
+  and(eq(eventAttendees.paymentStatus, 'pending'), gt(eventAttendees.registeredAt, new Date(now.getTime() - PENDING_PAYMENT_TTL_MS))),
+)
+
+type RegistrationEvent = Pick<EventRow, 'eventDate' | 'registrationDeadline' | 'isLimited' | 'maxAttendees'>
+export type RegistrationStatus = 'open' | 'closed' | 'full' | 'past'
+
+/** État des inscriptions affiché aux visiteurs ; même règle que celle appliquée à l'inscription. */
+export function registrationStatus(evt: RegistrationEvent, reservedSeats: number, now = new Date()): { status: RegistrationStatus, seatsLeft: number | null } {
+  const seatsLeft = evt.isLimited && evt.maxAttendees ? Math.max(0, evt.maxAttendees - reservedSeats) : null
+  if (evt.eventDate < now) return { status: 'past', seatsLeft }
+  if (evt.registrationDeadline && evt.registrationDeadline < now) return { status: 'closed', seatsLeft }
+  if (seatsLeft === 0) return { status: 'full', seatsLeft }
+  return { status: 'open', seatsLeft }
+}
+
+/** Places occupées par événement (événements à jauge uniquement), en une requête. */
+export async function reservedSeatsByEvent(eventIds: string[], now = new Date()): Promise<Map<string, number>> {
+  if (eventIds.length === 0) return new Map()
+  const rows = await db.select({ eventId: eventAttendees.eventId, count: sql<number>`count(*)::int` }).from(eventAttendees)
+    .where(and(inArray(eventAttendees.eventId, eventIds), seatHoldingAttendee(now)))
+    .groupBy(eventAttendees.eventId)
+  return new Map(rows.map(row => [row.eventId, row.count]))
+}
+
 /** Date limite, événement passé et jauge (paiements en cours compris), dans la transaction qui verrouille l'événement. */
 export async function assertRegistrationOpen(tx: Tx, evt: EventRow, excludeAttendeeId?: string): Promise<void> {
   const now = new Date()
   if (evt.eventDate < now) throw httpError(400, 'Cet événement est terminé.')
   if (evt.registrationDeadline && evt.registrationDeadline < now) throw httpError(400, 'Les inscriptions sont closes.')
   if (!evt.isLimited || !evt.maxAttendees) return
-  // Les paiements en cours réservent leur place pendant la durée de validité du paiement.
-  const reservedSince = new Date(now.getTime() - PENDING_PAYMENT_TTL_MS)
   const [row] = await tx.select({ count: sql<number>`count(*)::int` }).from(eventAttendees)
     .where(and(
       eq(eventAttendees.eventId, evt.id),
       excludeAttendeeId ? ne(eventAttendees.id, excludeAttendeeId) : undefined,
-      or(
-        inArray(eventAttendees.paymentStatus, ['paid', 'free']),
-        and(eq(eventAttendees.paymentStatus, 'pending'), gt(eventAttendees.registeredAt, reservedSince)),
-      ),
+      seatHoldingAttendee(now),
     ))
   if ((row?.count ?? 0) >= evt.maxAttendees) throw httpError(409, 'Cet événement est complet.', 'CONFLICT')
 }
 
 /** Lance le paiement d'un billet (Stripe Checkout ou widget Kkiapay) pour une inscription en attente. */
-export async function startTicketPayment(evt: EventRow, attendee: AttendeeRow, provider: 'stripe' | 'kkiapay', previousStripeSession: string | null) {
+export async function startTicketPayment(evt: EventRow, attendee: AttendeeRow, provider: 'stripe' | 'kkiapay', previousStripeSession: string | null, locale: AppLocale = 'fr') {
   const price = attendee.amountDueEur ?? evt.priceEur ?? 0
   if (provider === 'kkiapay') {
     const amountXof = eurToXof(price)
@@ -95,8 +118,8 @@ export async function startTicketPayment(evt: EventRow, attendee: AttendeeRow, p
           },
         },
       }],
-      success_url: `${appUrl}/events/${evt.id}?payment=success&session_id={CHECKOUT_SESSION_ID}&attendeeId=${attendee.id}`,
-      cancel_url: `${appUrl}/events/${evt.id}?payment=canceled`,
+      success_url: `${appUrl}${pathForLocale(locale, `/events/${evt.id}`)}?payment=success&session_id={CHECKOUT_SESSION_ID}&attendeeId=${attendee.id}`,
+      cancel_url: `${appUrl}${pathForLocale(locale, `/events/${evt.id}`)}?payment=canceled`,
     })
     await db.update(eventAttendees).set({ transactionId: session.id }).where(eq(eventAttendees.id, attendee.id))
     await recordStripeCheckout(session, { attendeeId: attendee.id, amountCents: eurToCents(price) })

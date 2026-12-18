@@ -11,6 +11,8 @@ export interface MockSession {
   amount_total: number
   payment_status: string
   url: string
+  success_url: string
+  cancel_url: string
 }
 
 export async function mockSessions(): Promise<MockSession[]> {

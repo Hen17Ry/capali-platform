@@ -6,6 +6,7 @@ import { httpError, validateBody } from '~~/server/utils/http'
 import { logger } from '~~/server/utils/logger'
 import { donationRequestSchema, eurToCents, getStripe, recordStripeCheckout, stripeCheckoutExpiresAt } from '~~/server/utils/payments'
 import { checkRateLimit } from '~~/server/utils/rateLimit'
+import { localizedPath } from '~~/server/utils/locale'
 
 export default defineEventHandler(async (event) => {
   await checkRateLimit(event, 'donate', { windowSeconds: 600, maxRequests: 10 })
@@ -38,8 +39,8 @@ export default defineEventHandler(async (event) => {
           },
         },
       }],
-      success_url: `${appUrl}/donate/success?method=stripe&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${appUrl}/?donate_cancelled=true`,
+      success_url: `${appUrl}${localizedPath(event, '/donate/success')}?method=stripe&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${appUrl}${localizedPath(event, '/')}?donate_cancelled=true`,
     })
     await db.update(donations).set({ transactionId: session.id }).where(eq(donations.id, donation.id))
     await recordStripeCheckout(session, { donationId: donation.id, amountCents: eurToCents(input.amount) })

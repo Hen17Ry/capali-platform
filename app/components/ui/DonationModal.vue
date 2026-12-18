@@ -1,267 +1,200 @@
 <template>
-  <div v-if="isOpen" class="donation-modal-overlay" @click.self="close">
-    <div class="donation-modal">
-      <button class="donation-modal__close" aria-label="Fermer" @click="close">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+  <UiBaseModal :model-value="isOpen" :title="$t('content.donation.title')" max-width="520px" @update:model-value="value => !value && close()">
+    <p class="donation-modal__subtitle">{{ $t('content.donation.subtitle') }}</p>
+    <p v-if="notice" class="donation-notice" role="status">{{ notice }}</p>
 
-      <div class="donation-modal__header">
-        <h2 class="donation-modal__title">Faire un don</h2>
-        <p class="donation-modal__subtitle">Soutenez la communauté CAP ALI et aidez-nous à accompagner plus de jeunes dans leur parcours.</p>
-      </div>
-
-      <!-- Étape 1 : Choix du moyen de paiement -->
-      <div v-if="step === 'method'" class="donation-modal__step">
-        <h3 class="step-title">Choisissez votre moyen de paiement</h3>
-        <div class="payment-methods">
-          <button class="payment-method-btn stripe" @click="selectMethod('stripe')">
-            <span class="method-icon">💳</span>
-            <div class="method-info">
-              <span class="method-name">Carte bancaire (Stripe)</span>
-              <span class="method-desc">Paiement sécurisé international</span>
-            </div>
-          </button>
-          <button class="payment-method-btn kkiapay" @click="selectMethod('kkiapay')">
-            <span class="method-icon">📱</span>
-            <div class="method-info">
-              <span class="method-name">Mobile Money (Kkiapay)</span>
-              <span class="method-desc">MTN, Moov, Celtiis</span>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      <!-- Étape 2 : Formulaire de détails -->
-      <div v-if="step === 'details'" class="donation-modal__step">
-        <button class="back-btn" @click="step = 'method'">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-          Retour
+    <!-- Étape 1 : moyen de paiement (seuls ceux configurés sur le serveur sont proposés) -->
+    <div v-if="step === 'method'" class="donation-modal__step">
+      <h3 class="step-title">{{ $t('content.donation.method_title') }}</h3>
+      <p v-if="!methods" class="donation-muted" role="status">{{ $t('content.donation.loading_methods') }}</p>
+      <p v-else-if="!methods.stripe && !methods.kkiapay" class="donation-error" role="alert">{{ $t('content.donation.no_method') }}</p>
+      <div v-else class="payment-methods">
+        <button v-if="methods.stripe" type="button" class="payment-method-btn stripe" @click="selectMethod('stripe')">
+          <span class="method-icon" aria-hidden="true">💳</span>
+          <span class="method-info">
+            <span class="method-name">{{ $t('content.donation.card') }}</span>
+            <span class="method-desc">{{ $t('content.donation.card_desc') }}</span>
+          </span>
         </button>
+        <button v-if="methods.kkiapay" type="button" class="payment-method-btn kkiapay" @click="selectMethod('kkiapay')">
+          <span class="method-icon" aria-hidden="true">📱</span>
+          <span class="method-info">
+            <span class="method-name">{{ $t('content.donation.mobile') }}</span>
+            <span class="method-desc">{{ $t('content.donation.mobile_desc') }}</span>
+            <span v-if="methods.kkiapaySandbox" class="method-desc method-desc--sandbox">{{ $t('content.donation.sandbox') }}</span>
+          </span>
+        </button>
+      </div>
+    </div>
 
-        <form class="donation-form" @submit.prevent="submitDonation">
-          <div class="form-row">
-            <div class="form-group">
-              <label for="firstName">Prénom</label>
-              <input id="firstName" v-model="form.firstName" type="text" required placeholder="Votre prénom" >
-            </div>
-            <div class="form-group">
-              <label for="lastName">Nom</label>
-              <input id="lastName" v-model="form.lastName" type="text" required placeholder="Votre nom" >
-            </div>
+    <!-- Étape 2 : coordonnées et montant -->
+    <div v-else class="donation-modal__step">
+      <button type="button" class="back-btn" @click="step = 'method'"><span aria-hidden="true">&larr;</span> {{ $t('content.donation.back') }}</button>
+      <form id="donation-form" class="donation-form" novalidate @submit.prevent="submitDonation">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="donation-first-name">{{ $t('content.donation.first_name') }}</label>
+            <input id="donation-first-name" v-model.trim="form.firstName" type="text" required maxlength="100" autocomplete="given-name">
           </div>
           <div class="form-group">
-            <label for="email">Adresse email</label>
-            <input id="email" v-model="form.email" type="email" required placeholder="votre@email.com" >
+            <label for="donation-last-name">{{ $t('content.donation.last_name') }}</label>
+            <input id="donation-last-name" v-model.trim="form.lastName" type="text" required maxlength="100" autocomplete="family-name">
           </div>
-
-          <div class="form-group mt-4">
-            <label>Montant de votre don (€)</label>
-            <div class="amount-grid">
-              <button 
-                v-for="amt in predefinedAmounts" 
-                :key="amt" 
-                type="button" 
-                class="amount-btn" 
-                :class="{ 'amount-btn--active': !isCustomAmount && form.amount === amt }"
-                @click="selectAmount(amt)"
-              >
-                {{ amt }} €
-              </button>
-              <button 
-                type="button" 
-                class="amount-btn amount-btn--custom"
-                :class="{ 'amount-btn--active': isCustomAmount }"
-                @click="isCustomAmount = true"
-              >
-                Autre
-              </button>
-            </div>
-            
-            <div v-if="isCustomAmount" class="custom-amount-wrapper mt-3">
-              <span class="currency-symbol">€</span>
-              <input 
-                v-model="form.amount" 
-                type="number" 
-                min="1" 
-                step="1" 
-                class="custom-amount-input" 
-                placeholder="Montant libre"
-                required
-              >
-            </div>
+        </div>
+        <div class="form-group">
+          <label for="donation-email">{{ $t('content.donation.email') }}</label>
+          <input id="donation-email" v-model.trim="form.email" type="email" required autocomplete="email" aria-describedby="donation-email-hint">
+          <p id="donation-email-hint" class="donation-muted">{{ $t('content.donation.email_hint') }}</p>
+        </div>
+        <fieldset class="form-group mt-4">
+          <legend class="amount-legend">{{ $t('content.donation.amount') }}</legend>
+          <div class="amount-grid">
+            <button
+              v-for="amount in predefinedAmounts"
+              :key="amount"
+              type="button"
+              class="amount-btn"
+              :class="{ 'amount-btn--active': !isCustomAmount && form.amount === amount }"
+              :aria-pressed="!isCustomAmount && form.amount === amount"
+              @click="selectAmount(amount)"
+            >
+              {{ format.money(amount, 'EUR') }}
+            </button>
+            <button type="button" class="amount-btn amount-btn--custom" :class="{ 'amount-btn--active': isCustomAmount }" :aria-pressed="isCustomAmount" @click="isCustomAmount = true">
+              {{ $t('content.donation.other') }}
+            </button>
           </div>
-
-          <button type="submit" class="btn btn--primary btn--full mt-6" :disabled="isLoading">
-            <span v-if="isLoading">Préparation du paiement...</span>
-            <span v-else>Valider et payer {{ form.amount }} €</span>
-          </button>
-        </form>
-      </div>
-
-
-
+          <div v-if="isCustomAmount" class="custom-amount-wrapper mt-3">
+            <label for="donation-custom" class="donation-muted">{{ $t('content.donation.custom_label') }}</label>
+            <input id="donation-custom" v-model.number="form.amount" type="number" min="1" max="10000" step="1" class="custom-amount-input" required>
+          </div>
+        </fieldset>
+        <p v-if="error" class="donation-error" role="alert">{{ error }}</p>
+      </form>
     </div>
-  </div>
+
+    <template v-if="step === 'details'" #footer>
+      <button type="submit" form="donation-form" class="btn btn--primary btn--full" :disabled="isLoading">
+        {{ isLoading ? $t('content.donation.preparing') : $t('content.donation.submit', { amount: format.money(validAmount ? form.amount : 0, 'EUR') }) }}
+      </button>
+    </template>
+  </UiBaseModal>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue'
-
-const { isOpen, close } = useDonationModal()
+/**
+ * Don (cahier des charges §4.7) : carte bancaire (Stripe Checkout) ou Mobile Money (Kkiapay). Le montant est
+ * enregistré et vérifié par le serveur ; la page de retour n'affiche un don confirmé qu'après cette vérification.
+ */
+const { isOpen, open, close } = useDonationModal()
+const { t } = useI18n()
+const format = useLocaleFormat()
+const localePath = useLocalePath()
+const route = useRoute()
+const router = useRouter()
+const { methods, load: loadMethods } = usePaymentMethods()
 
 const step = ref<'method' | 'details'>('method')
 const selectedMethod = ref<'stripe' | 'kkiapay' | null>(null)
 const isLoading = ref(false)
-
+const error = ref('')
+const notice = ref('')
 const predefinedAmounts = [2, 5, 10, 20, 50]
 const isCustomAmount = ref(false)
+const form = reactive({ firstName: '', lastName: '', email: '', amount: 10 })
+const validAmount = computed(() => Number.isInteger(form.amount) && form.amount >= 1 && form.amount <= 10_000)
 
-const form = reactive({
-  firstName: '',
-  lastName: '',
-  email: '',
-  amount: 10
-})
-
-watch(isOpen, (val) => {
-  if (val) {
-    step.value = 'method'
-    isLoading.value = false
-    document.body.style.overflow = 'hidden'
-  } else {
-    document.body.style.overflow = ''
+watch(isOpen, (value) => {
+  if (!value) {
+    notice.value = ''
+    return
   }
+  step.value = 'method'
+  isLoading.value = false
+  error.value = ''
+  loadMethods()
 })
 
-function selectMethod(m: 'stripe' | 'kkiapay') {
-  selectedMethod.value = m
+// Retour d'un paiement Stripe annulé : on le dit, sans rien enregistrer.
+onMounted(() => {
+  if (route.query.donate_cancelled !== 'true') return
+  notice.value = t('content.donation.cancelled')
+  open()
+  const { donate_cancelled: _cancelled, ...query } = route.query
+  router.replace({ query })
+})
+
+function selectMethod(method: 'stripe' | 'kkiapay') {
+  selectedMethod.value = method
   step.value = 'details'
 }
 
-function selectAmount(amt: number) {
+function selectAmount(amount: number) {
   isCustomAmount.value = false
-  form.amount = amt
+  form.amount = amount
 }
 
 async function submitDonation() {
-  if (!form.firstName || !form.lastName || !form.email || form.amount <= 0) return
-  
-  if (selectedMethod.value === 'stripe') {
-    await submitStripe()
-  } else if (selectedMethod.value === 'kkiapay') {
-    await submitKkiapay()
+  error.value = ''
+  if (!validAmount.value) {
+    error.value = t('content.donation.invalid_amount')
+    return
   }
-}
-
-async function submitStripe() {
+  const formElement = document.getElementById('donation-form') as HTMLFormElement | null
+  if (formElement && !formElement.reportValidity()) return
   isLoading.value = true
   try {
-    const res = await $fetch<{ url: string | null }>('/api/donate/stripe', { method: 'POST', body: form })
-    if (!res.url) throw new Error('Session de paiement indisponible.')
-    window.location.href = res.url
+    if (selectedMethod.value === 'stripe') await submitStripe()
+    else if (selectedMethod.value === 'kkiapay') await submitKkiapay()
   }
-  catch (err: any) {
-    alert(err?.data?.message || 'Une erreur est survenue lors de l\'initialisation du paiement.')
-    isLoading.value = false
-  }
-}
-
-const { openWidget } = useKkiapay()
-
-async function submitKkiapay() {
-  isLoading.value = true
-  try {
-    // Le serveur enregistre le don en attente et calcule le montant en XOF.
-    const res = await $fetch<{ id: string, amountXof: number, partnerId: string, publicKey: string, sandbox: boolean }>('/api/donate/kkiapay', {
-      method: 'POST',
-      body: form,
-    })
-    await openWidget({
-      amount: res.amountXof,
-      key: res.publicKey,
-      sandbox: res.sandbox,
-      email: form.email,
-      name: `${form.firstName} ${form.lastName}`,
-      data: res.id,
-      partnerId: res.partnerId,
-      callback: `${window.location.origin}/donate/success?method=kkiapay&donation_id=${res.id}`,
-    })
-    close()
-  }
-  catch (err: any) {
-    alert(err?.data?.message || err?.message || 'Erreur avec le paiement Mobile Money.')
+  catch (err) {
+    error.value = apiErrorMessage(err, t('content.donation.failed'))
   }
   finally {
     isLoading.value = false
   }
 }
+
+async function submitStripe() {
+  const res = await $fetch<{ url: string | null }>('/api/donate/stripe', { method: 'POST', body: form })
+  if (!res.url) throw new Error('checkout_unavailable')
+  window.location.href = res.url
+}
+
+const { openWidget } = useKkiapay()
+async function submitKkiapay() {
+  // Le serveur enregistre le don en attente et calcule le montant en XOF.
+  const res = await $fetch<{ id: string, amountXof: number, partnerId: string, publicKey: string, sandbox: boolean }>('/api/donate/kkiapay', { method: 'POST', body: form })
+  await openWidget({
+    amount: res.amountXof,
+    key: res.publicKey,
+    sandbox: res.sandbox,
+    email: form.email,
+    name: `${form.firstName} ${form.lastName}`,
+    data: res.id,
+    partnerId: res.partnerId,
+    callback: `${window.location.origin}${localePath('/donate/success')}?method=kkiapay&donation_id=${res.id}`,
+  })
+  close()
+}
 </script>
 
 <style scoped>
-.donation-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  padding: var(--space-4);
-}
+.donation-notice { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--gold-50, #fdf8e8); color: var(--neutral-800); font-size: var(--text-sm); }
+.donation-error { margin-top: var(--space-3); color: var(--red-600); font-size: var(--text-sm); }
+.donation-muted { margin-top: var(--space-1); font-size: 12px; color: var(--neutral-500); }
+.method-desc--sandbox { color: var(--gold-800, #8a6d1a); }
+.amount-legend { font-size: var(--text-sm); font-weight: 600; color: var(--neutral-700); margin-bottom: var(--space-2); }
+fieldset.form-group { border: none; padding: 0; margin-left: 0; margin-right: 0; }
 
-.donation-modal {
-  background: var(--neutral-0);
-  width: 100%;
-  max-width: 500px;
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-2xl);
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  max-height: 90vh;
-  animation: modal-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
 
 @keyframes modal-up {
   from { opacity: 0; transform: translateY(40px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.donation-modal__close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--neutral-100);
-  color: var(--neutral-500);
-  transition: all 0.2s;
-  z-index: 10;
-}
-.donation-modal__close:hover {
-  background: var(--neutral-200);
-  color: var(--neutral-900);
-}
 
-.donation-modal__header {
-  padding: var(--space-8) var(--space-8) var(--space-6);
-  text-align: center;
-  background: linear-gradient(135deg, var(--green-800), var(--green-600));
-  color: white;
-}
 
-.donation-modal__title {
-  font-family: var(--font-serif);
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  margin-bottom: var(--space-2);
-}
 
 .donation-modal__subtitle {
   font-size: var(--text-sm);

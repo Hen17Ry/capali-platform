@@ -1,41 +1,32 @@
 <template>
   <div class="event-detail-page">
-    <div v-if="pending" class="container loading-state">
-      Chargement des informations de l'événement...
-    </div>
+    <div v-if="pending" class="container loading-state" role="status">{{ $t('content.event.loading') }}</div>
+
     <div v-else-if="!event" class="container empty-state">
-      <h2>Événement introuvable</h2>
-      <p>Cet événement n'existe pas ou a été supprimé.</p>
-      <NuxtLinkLocale to="/events" class="btn btn--primary mt-4">Retour aux événements</NuxtLinkLocale>
+      <h1>{{ $t('content.event.not_found_title') }}</h1>
+      <p>{{ $t('content.event.not_found') }}</p>
+      <NuxtLinkLocale to="/events" class="btn btn--primary mt-4">{{ $t('content.event.back') }}</NuxtLinkLocale>
     </div>
+
     <div v-else>
       <section class="event-hero" :style="event.coverImage ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.8)), url(${event.coverImage})` } : {}">
         <div class="container event-hero__container">
           <div class="event-hero__content">
-            <span class="event-type-badge">{{ getTypeLabel(event.type) }}</span>
+            <span class="event-type-badge">{{ typeEmoji(event.type) }} {{ $t(`content.event_types.${event.type}`) }}</span>
             <h1 class="event-title">{{ event.title }}</h1>
-            
             <div class="event-meta">
               <div class="meta-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <span>{{ formatDate(event.eventDate) }} à {{ formatTime(event.eventDate) }}</span>
+                <time :datetime="event.eventDate">{{ $t('content.event.at', { date: format.longDate(event.eventDate), time: format.time(event.eventDate) }) }}</time>
               </div>
               <div v-if="event.city || event.type === 'online'" class="meta-item">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                <span>{{ event.type === 'online' ? 'Événement en ligne' : event.city }}</span>
+                <span>{{ event.type === 'online' ? $t('content.event.online_event') : event.city }}</span>
               </div>
             </div>
-            
             <div class="event-actions mt-8">
-              <NuxtLinkLocale v-if="gallery" :to="`/galleries/${gallery.id}`" class="btn btn--primary btn--lg" style="background: var(--gold-600); border-color: var(--gold-600);">
-                Voir la galerie photo
-              </NuxtLinkLocale>
-              <button v-else-if="!isPastEvent" class="btn btn--primary btn--lg" @click="showRegistrationModal = true">
-                S'inscrire à l'événement
-              </button>
-              <button v-else class="btn btn--outline btn--lg" style="background: rgba(255,255,255,0.1); color: white; border-color: rgba(255,255,255,0.2);" disabled>
-                Événement terminé
-              </button>
+              <NuxtLinkLocale v-if="gallery" :to="`/galleries/${gallery.id}`" class="btn btn--primary btn--lg btn--gold">{{ $t('content.events.gallery') }}</NuxtLinkLocale>
+              <a v-else-if="canRegister && event.registrationUrl" :href="event.registrationUrl" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--lg">{{ $t('content.events.external') }}</a>
+              <button v-else-if="canRegister" type="button" class="btn btn--primary btn--lg" @click="showRegistrationModal = true">{{ $t('content.event.register') }}</button>
+              <p v-else class="event-status-pill">{{ $t(`content.events.status.${status}`) }}</p>
             </div>
           </div>
         </div>
@@ -44,134 +35,128 @@
       <section class="event-content-section container">
         <div class="event-content-layout">
           <div class="event-main-content">
-            <h2>À propos de l'événement</h2>
+            <h2>{{ $t('content.event.about') }}</h2>
             <!-- Texte brut : les retours à la ligne sont conservés par CSS, aucun HTML n'est interprété. -->
             <div v-if="event.description" class="event-description prose event-description--text">{{ event.description }}</div>
-            <p v-else class="text-neutral-500 italic">Aucune description fournie pour cet événement.</p>
+            <p v-else class="text-neutral-500 italic">{{ $t('content.event.no_description') }}</p>
           </div>
-          
-          <div class="event-sidebar">
+
+          <aside class="event-sidebar">
             <div class="sidebar-card">
-              <h3>Détails</h3>
-              <ul class="sidebar-list">
-                <li>
-                  <span class="label">Date :</span>
-                  <span class="value">{{ formatDate(event.eventDate) }}</span>
-                </li>
-                <li>
-                  <span class="label">Heure :</span>
-                  <span class="value">{{ formatTime(event.eventDate) }}</span>
-                </li>
-                <li>
-                  <span class="label">Lieu :</span>
-                  <span class="value">{{ event.type === 'online' ? 'En ligne' : event.city || 'Non spécifié' }}</span>
-                </li>
-                <li v-if="event.registrationDeadline">
-                  <span class="label">Date limite d'inscription :</span>
-                  <span class="value">{{ formatDate(event.registrationDeadline) }}</span>
-                </li>
-                <li v-if="event.isPaid">
-                  <span class="label">Tarif :</span>
-                  <span class="value price-highlight">{{ event.priceEur }} €</span>
-                </li>
-                <li v-else>
-                  <span class="label">Tarif :</span>
-                  <span class="value price-highlight text-green-600">Gratuit</span>
-                </li>
-              </ul>
-              
+              <h2 class="sidebar-card__title">{{ $t('content.event.details') }}</h2>
+              <dl class="sidebar-list">
+                <div><dt class="label">{{ $t('content.event.date') }}</dt><dd class="value">{{ format.longDate(event.eventDate) }}</dd></div>
+                <div><dt class="label">{{ $t('content.event.time') }}</dt><dd class="value">{{ format.time(event.eventDate) }}</dd></div>
+                <div><dt class="label">{{ $t('content.event.place') }}</dt><dd class="value">{{ event.type === 'online' ? $t('content.events.online') : event.city || $t('content.event.unspecified') }}</dd></div>
+                <div v-if="event.registrationDeadline"><dt class="label">{{ $t('content.event.deadline') }}</dt><dd class="value">{{ format.dateTime(event.registrationDeadline) }}</dd></div>
+                <div>
+                  <dt class="label">{{ $t('content.event.price') }}</dt>
+                  <dd class="value price-highlight" :class="{ 'text-green-600': !isPaid }">{{ isPaid ? format.money(event.priceEur ?? 0, 'EUR') : $t('content.events.free') }}</dd>
+                </div>
+                <div v-if="event.registration.seatsLeft !== null && status !== 'past'">
+                  <dt class="label">{{ $t('content.event.seats') }}</dt>
+                  <dd class="value">{{ $t('content.events.seats_left', { n: event.registration.seatsLeft }, event.registration.seatsLeft) }}</dd>
+                </div>
+              </dl>
               <div class="sidebar-actions">
-                <NuxtLinkLocale v-if="gallery" :to="`/galleries/${gallery.id}`" class="btn btn--primary btn--full" style="background: var(--gold-600); border-color: var(--gold-600);">
-                  Voir la galerie
-                </NuxtLinkLocale>
-                <button v-else-if="!isPastEvent" class="btn btn--primary btn--full" @click="showRegistrationModal = true">
-                  S'inscrire
-                </button>
-                <button v-else class="btn btn--outline btn--full" disabled>
-                  Terminé
-                </button>
+                <NuxtLinkLocale v-if="gallery" :to="`/galleries/${gallery.id}`" class="btn btn--primary btn--full btn--gold">{{ $t('content.events.gallery') }}</NuxtLinkLocale>
+                <a v-else-if="canRegister && event.registrationUrl" :href="event.registrationUrl" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--full">{{ $t('content.events.external') }}</a>
+                <button v-else-if="canRegister" type="button" class="btn btn--primary btn--full" @click="showRegistrationModal = true">{{ $t('content.events.status.open') }}</button>
+                <p v-else class="sidebar-status">{{ $t(`content.events.status.${status}`) }}</p>
               </div>
             </div>
-            
             <div class="mt-6 text-center">
-              <NuxtLinkLocale to="/events" class="text-green-600 hover:underline font-medium">
-                &larr; Voir tous les événements
-              </NuxtLinkLocale>
+              <NuxtLinkLocale to="/events" class="text-green-600 hover:underline font-medium"><span aria-hidden="true">&larr;</span> {{ $t('content.event.back') }}</NuxtLinkLocale>
             </div>
-          </div>
+          </aside>
         </div>
       </section>
     </div>
-    
+
     <ClientOnly>
-      <EventsEventRegistrationModal 
+      <EventsEventRegistrationModal
         v-if="event"
-        v-model="showRegistrationModal" 
+        v-model="showRegistrationModal"
         :event="event"
         :resume-token="resumeToken || undefined"
-        @success="handleRegistrationSuccess"
+        @success="refresh()"
         @resumed="resumeToken = ''"
       />
-      
-      <UiBaseModal
-        v-model="paymentStatusModal.show"
-        :title="paymentStatusModal.title"
-        max-width="400px"
-      >
-        <div class="text-center py-4">
-          <div v-if="paymentStatusModal.type === 'success'" class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-          </div>
-          <div v-else class="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-          </div>
-          
-          <p class="text-neutral-700 text-lg">{{ paymentStatusModal.message }}</p>
-          
-          <button class="btn btn--primary mt-6 w-full" @click="paymentStatusModal.show = false">
-            Fermer
-          </button>
-        </div>
+
+      <UiBaseModal v-model="paymentStatus.show" :title="paymentStatus.title" max-width="420px">
+        <p class="payment-status" :class="`payment-status--${paymentStatus.type}`" role="status">{{ paymentStatus.message }}</p>
+        <template #footer>
+          <button type="button" class="btn btn--primary" @click="paymentStatus.show = false">{{ $t('common.actions.close') }}</button>
+        </template>
       </UiBaseModal>
     </ClientOnly>
   </div>
 </template>
 
 <script setup lang="ts">
+interface EventDetail {
+  id: string
+  title: string
+  description: string | null
+  coverImage: string | null
+  type: 'france' | 'benin' | 'online'
+  city: string | null
+  eventDate: string
+  registrationDeadline: string | null
+  registrationUrl: string | null
+  isPaid: boolean
+  priceEur: number | null
+  registration: { status: 'open' | 'closed' | 'full' | 'past', seatsLeft: number | null }
+}
+
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
+const format = useLocaleFormat()
 const eventId = route.params.id as string
 
-const { data: response, pending, refresh } = await useFetch<{ data: any }>(`/api/events/${eventId}`)
+const { data: response, pending, refresh } = await useFetch<{ data: EventDetail }>(`/api/events/${eventId}`)
 const event = computed(() => response.value?.data)
-
-const { data: galleryRes } = await useFetch<{ data: any }>(`/api/galleries/by-event/${eventId}`)
+const { data: galleryRes } = await useFetch<{ data: { id: string } | null }>(`/api/galleries/by-event/${eventId}`)
 const gallery = computed(() => galleryRes.value?.data)
 
-const isPastEvent = computed(() => {
-  if (!event.value) return false
-  return new Date(event.value.eventDate) < new Date()
-})
+const status = computed(() => event.value?.registration.status ?? 'past')
+const canRegister = computed(() => status.value === 'open')
+const isPaid = computed(() => Boolean(event.value?.isPaid && (event.value.priceEur ?? 0) > 0))
 
 const showRegistrationModal = ref(false)
 // Lien de reprise reçu par email (#resume=…) : lu dans le fragment, jamais envoyé au serveur avec la page.
 const resumeToken = ref('')
+const paymentStatus = reactive({ show: false, title: '', message: '', type: 'success' as 'success' | 'info' | 'error' })
 
-const paymentStatusModal = reactive({
-  show: false,
-  title: '',
-  message: '',
-  type: 'success' as 'success' | 'error'
-})
-
-function showAlert(title: string, message: string, type: 'success' | 'error' = 'success') {
-  paymentStatusModal.title = title
-  paymentStatusModal.message = message
-  paymentStatusModal.type = type
-  paymentStatusModal.show = true
+function showStatus(kind: 'success' | 'pending' | 'unknown' | 'failed' | 'cancelled') {
+  const titles = { success: 'success_title', pending: 'pending_title', unknown: 'pending_title', failed: 'failed_title', cancelled: 'cancelled_title' } as const
+  paymentStatus.title = t(`content.event.payment.${titles[kind]}`)
+  paymentStatus.message = t(`content.event.payment.${kind}`)
+  paymentStatus.type = kind === 'success' ? 'success' : kind === 'pending' || kind === 'unknown' ? 'info' : 'error'
+  paymentStatus.show = true
 }
 
-// Si l'utilisateur revient après un paiement Stripe ou Kkiapay
+interface VerifyResponse { success: boolean, status?: string }
+
+async function verify(body: Record<string, string>) {
+  try {
+    const res = await $fetch<VerifyResponse>(`/api/events/${eventId}/verify`, { method: 'POST', body })
+    // Paiement pas encore définitif chez l'opérateur : le serveur le confirmera de lui-même (rapprochement).
+    if (res.success && (res.status === 'pending' || res.status === 'needs_review')) showStatus('pending')
+    else if (res.success) {
+      showStatus('success')
+      refresh()
+    }
+    else showStatus('failed')
+  }
+  catch (error) {
+    const code = (error as { statusCode?: number }).statusCode
+    showStatus(!code || code >= 500 ? 'unknown' : 'failed')
+  }
+}
+
+// Retour après un paiement Stripe ou Kkiapay : la place n'est confirmée qu'après vérification par le serveur.
 onMounted(async () => {
   const resume = new URLSearchParams(window.location.hash.slice(1)).get('resume')
   if (resume) {
@@ -180,102 +165,39 @@ onMounted(async () => {
     showRegistrationModal.value = true
   }
 
-  if (route.query.payment === 'success') {
-    const sessionId = route.query.session_id as string
-    const attendeeId = route.query.attendeeId as string
-    
-    if (sessionId && attendeeId) {
-      try {
-        const res = await $fetch(`/api/events/${eventId}/verify`, {
-          method: 'POST',
-          body: {
-            attendeeId,
-            provider: 'stripe',
-            sessionId
-          }
-        })
-        if (res.success) {
-          showAlert('Paiement réussi', 'Paiement Stripe réussi ! Vous êtes bien inscrit. Un mail de confirmation vous a été envoyé.')
-          handleRegistrationSuccess()
-        } else {
-          showAlert('Échec du paiement', 'Le paiement Stripe n\'a pas pu être validé.', 'error')
-        }
-      } catch(e: any) {
-        showAlert('Erreur', 'Erreur lors de la validation Stripe : ' + (e?.data?.message || e?.message), 'error')
-      }
-    }
-    router.replace({ query: {} }) // Nettoyer l'URL
-  } else if (route.query.payment === 'canceled') {
-    showAlert('Paiement annulé', 'Le paiement Stripe a été annulé.', 'error')
-    router.replace({ query: {} })
-  } else if (route.query.payment === 'kkiapay_success') {
-    // Vérification du paiement Kkiapay après redirection
-    const transactionId = route.query.transaction_id as string
-    const attendeeId = route.query.attendeeId as string
-    
-    if (transactionId && attendeeId) {
-      try {
-        const res = await $fetch(`/api/events/${eventId}/verify`, {
-          method: 'POST',
-          body: {
-            attendeeId,
-            provider: 'kkiapay',
-            transactionId
-          }
-        })
-        if (res.success && (res.status === 'pending' || res.status === 'needs_review')) {
-          // Opérateur Mobile Money pas encore définitif : le serveur confirmera de lui-même (rapprochement).
-          showAlert('Paiement en cours de confirmation', 'Votre paiement est en cours de confirmation auprès de l\'opérateur. Vous recevrez un email dès qu\'il sera confirmé : inutile de payer à nouveau.')
-        } else if (res.success) {
-          showAlert('Inscription confirmée', 'Paiement Kkiapay réussi ! Vous êtes bien inscrit. Un mail de confirmation vous a été envoyé.')
-          handleRegistrationSuccess()
-        } else {
-          showAlert('Échec de validation', 'Le paiement Kkiapay n\'a pas pu être validé.', 'error')
-        }
-      } catch(e: any) {
-        const status = e?.statusCode ?? e?.response?.status
-        if (!status || status >= 500) {
-          showAlert('Paiement en cours de confirmation', 'La confirmation n\'a pas pu être obtenue depuis cette page. Si votre compte a été débité, le paiement sera confirmé automatiquement et vous recevrez un email : inutile de payer à nouveau.')
-        } else {
-          showAlert('Erreur', 'Erreur lors de la validation Kkiapay : ' + (e?.data?.message || e?.message), 'error')
-        }
-      }
-    }
-    router.replace({ query: {} }) // Nettoyer l'URL
-  }
+  const payment = route.query.payment
+  const attendeeId = typeof route.query.attendeeId === 'string' ? route.query.attendeeId : ''
+  const sessionId = typeof route.query.session_id === 'string' ? route.query.session_id : ''
+  const transactionId = typeof route.query.transaction_id === 'string' ? route.query.transaction_id : ''
+  if (payment === 'canceled') showStatus('cancelled')
+  else if (payment === 'success' && sessionId && attendeeId) await verify({ attendeeId, provider: 'stripe', sessionId })
+  else if (payment === 'kkiapay_success' && transactionId && attendeeId) await verify({ attendeeId, provider: 'kkiapay', transactionId })
+  if (payment) router.replace({ query: {} })
 })
 
-function handleRegistrationSuccess() {
-  refresh() // Rafraîchir les données (utile si places limitées)
+function typeEmoji(type: string) {
+  return ({ france: '🇫🇷', benin: '🇧🇯', online: '🌐' } as Record<string, string>)[type] ?? '📅'
 }
 
 const absoluteUrl = useAbsoluteUrl()
 useSeoMeta({
-  title: () => event.value?.title ? `${event.value.title} · Événements` : 'Événement',
-  description: () => (event.value?.description || 'Détails de l\'événement CAP ALI').slice(0, 300),
+  title: () => event.value?.title ? t('content.event.seo_suffix', { title: event.value.title }) : t('content.event.seo_default'),
+  description: () => (event.value?.description || t('content.event.seo_description')).slice(0, 300),
   ogImage: () => absoluteUrl(event.value?.coverImage),
 })
-
-function getTypeLabel(type: string) {
-  const labels: Record<string, string> = {
-    france: '🇫🇷 France',
-    benin: '🇧🇯 Bénin',
-    online: '🌐 En ligne'
-  }
-  return labels[type] || type
-}
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
-}
-
-function formatTime(dateStr: string) {
-  return new Date(dateStr).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-}
-
 </script>
 
 <style scoped>
+.btn--gold { background: var(--gold-600); border-color: var(--gold-600); }
+.event-status-pill { display: inline-block; padding: var(--space-2) var(--space-5); border-radius: var(--radius-full); background: rgba(255,255,255,0.12); color: white; font-weight: 600; }
+.sidebar-status { text-align: center; font-weight: 600; color: var(--neutral-600); }
+.sidebar-card__title { font-size: var(--text-lg); margin-bottom: var(--space-4); }
+.sidebar-list > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.sidebar-list dd { margin: 0; text-align: right; }
+.payment-status { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); }
+.payment-status--success { background: var(--green-50); color: var(--green-800); }
+.payment-status--info { background: var(--gold-50, #fdf8e8); color: var(--neutral-800); }
+.payment-status--error { background: var(--red-50); color: var(--red-700, #b91c1c); }
 .event-description--text { white-space: pre-line; }
 .loading-state, .empty-state {
   padding: var(--space-24) 0;
@@ -372,7 +294,7 @@ function formatTime(dateStr: string) {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
 
-.sidebar-card h3 {
+.sidebar-card h2 {
   font-size: var(--text-lg);
   font-weight: 700;
   margin-bottom: var(--space-4);
@@ -387,7 +309,7 @@ function formatTime(dateStr: string) {
   margin: 0 0 var(--space-6) 0;
 }
 
-.sidebar-list li {
+.sidebar-list > div {
   margin-bottom: var(--space-4);
   display: flex;
   flex-direction: column;

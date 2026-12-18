@@ -2,165 +2,122 @@
   <div class="events-page">
     <section class="events-hero">
       <div class="events-hero__inner">
-        <h1 class="events-hero__title">Événements <strong>CAP ALI</strong></h1>
-        <p class="events-hero__desc">Participez à nos ateliers, rencontres et webinaires pour faciliter votre intégration.</p>
+        <h1 class="events-hero__title">{{ $t('content.events.title') }}</h1>
+        <p class="events-hero__desc">{{ $t('content.events.intro') }}</p>
       </div>
     </section>
 
     <div class="container events-container">
-      <UiSkeletonList v-if="pending" :count="3" label="Chargement des événements…" />
-      
+      <UiSkeletonList v-if="pending" :count="3" :label="$t('content.events.loading')" />
       <div v-else class="events-sections">
-        <!-- Événements à venir -->
-        <div v-if="upcomingEvents.length" class="events-section mb-16">
-          <h2 class="section-title">Événements à venir</h2>
-          <div class="events-grid">
-            <div v-for="event in upcomingEvents" :key="event.id" class="event-card" @click="navigateTo(localePath(`/events/${event.id}`))">
+        <section v-if="upcomingEvents.length" class="events-section mb-16" aria-labelledby="upcoming-title">
+          <h2 id="upcoming-title" class="section-title">{{ $t('content.events.upcoming') }}</h2>
+          <ul class="events-grid">
+            <li v-for="event in upcomingEvents" :key="event.id" class="event-card">
               <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
-                <div class="event-card__overlay"/>
-                <span v-if="!event.coverImage" class="event-card__cover-placeholder">
-                  {{ getTypeEmoji(event.type) }}
-                </span>
-                <div class="event-card__date-badge">
-                  <span class="date-badge__month">{{ getMonth(event.eventDate) }}</span>
-                  <span class="date-badge__day">{{ getDay(event.eventDate) }}</span>
+                <div class="event-card__overlay" />
+                <span v-if="!event.coverImage" class="event-card__cover-placeholder" aria-hidden="true">{{ typeEmoji(event.type) }}</span>
+                <div class="event-card__date-badge" aria-hidden="true">
+                  <span class="date-badge__month">{{ format.monthShort(event.eventDate) }}</span>
+                  <span class="date-badge__day">{{ format.day(event.eventDate) }}</span>
                 </div>
-                <span class="event-card__type-badge">{{ getTypeLabel(event.type) }}</span>
+                <span class="event-card__type-badge">{{ $t(`content.event_types.${event.type}`) }}</span>
               </div>
-              
               <div class="event-card__body">
-                <h3 class="event-card__title"><NuxtLinkLocale :to="`/events/${event.id}`" class="event-card__title-link" @click.stop>{{ event.title }}</NuxtLinkLocale></h3>
+                <h3 class="event-card__title"><NuxtLinkLocale :to="`/events/${event.id}`" class="event-card__title-link">{{ event.title }}</NuxtLinkLocale></h3>
                 <p v-if="event.description" class="event-card__desc">{{ event.description }}</p>
-                
-                <div class="event-card__details">
-                  <div class="event-card__detail-item">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    {{ formatTime(event.eventDate) }}
-                  </div>
-                  <div v-if="event.city || event.type === 'online'" class="event-card__detail-item">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    {{ event.type === 'online' ? 'En ligne' : event.city }}
-                  </div>
-                  <div v-if="event.registrationDeadline" class="event-card__detail-item alert-text">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    Limite: {{ formatDateCustom(event.registrationDeadline) }}
-                  </div>
-                </div>
+                <ul class="event-card__details">
+                  <li class="event-card__detail-item"><time :datetime="event.eventDate">{{ format.dateTime(event.eventDate) }}</time></li>
+                  <li v-if="event.city || event.type === 'online'" class="event-card__detail-item">{{ event.type === 'online' ? $t('content.events.online') : event.city }}</li>
+                  <li class="event-card__detail-item">{{ event.isPaid && event.priceEur ? format.money(event.priceEur, 'EUR') : $t('content.events.free') }}</li>
+                  <li v-if="event.registration.status === 'open' && event.registrationDeadline" class="event-card__detail-item alert-text">{{ $t('content.events.deadline', { date: format.shortDate(event.registrationDeadline) }) }}</li>
+                  <li v-if="event.registration.status === 'open' && event.registration.seatsLeft !== null" class="event-card__detail-item alert-text">{{ $t('content.events.seats_left', { n: event.registration.seatsLeft }, event.registration.seatsLeft) }}</li>
+                </ul>
               </div>
-              
               <div class="event-card__footer">
-                <NuxtLinkLocale v-if="event.registrationUrl" :to="`/events/${event.id}`" :href="event.registrationUrl" rel="noopener noreferrer" class="btn-register" @click.stop>
-                  S'inscrire maintenant
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                </NuxtLinkLocale>
-                <button v-else class="btn-register btn-disabled" disabled @click.stop>
-                  Bientôt disponible
-                </button>
+                <a v-if="event.registrationUrl && event.registration.status === 'open'" :href="event.registrationUrl" target="_blank" rel="noopener noreferrer" class="btn-register">{{ $t('content.events.external') }}</a>
+                <NuxtLinkLocale v-else-if="event.registration.status === 'open'" :to="`/events/${event.id}`" class="btn-register">{{ $t('content.events.status.open') }}<span class="sr-only"> : {{ event.title }}</span></NuxtLinkLocale>
+                <NuxtLinkLocale v-else :to="`/events/${event.id}`" class="btn-register btn-outline-primary">{{ $t(`content.events.status.${event.registration.status}`) }} · {{ $t('content.events.details') }}</NuxtLinkLocale>
               </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Événements passés -->
-        <div v-if="pastEvents.length" class="events-section">
-          <h2 class="section-title">Événements passés</h2>
-          <div class="events-grid past-events-grid">
-            <div v-for="event in pastEvents" :key="event.id" class="event-card event-card--past" @click="navigateTo(localePath(`/events/${event.id}`))">
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="pastEvents.length" class="events-section" aria-labelledby="past-title">
+          <h2 id="past-title" class="section-title">{{ $t('content.events.past') }}</h2>
+          <ul class="events-grid past-events-grid">
+            <li v-for="event in pastEvents" :key="event.id" class="event-card event-card--past">
               <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
-                <div class="event-card__overlay"/>
-                <span v-if="!event.coverImage" class="event-card__cover-placeholder">
-                  {{ getTypeEmoji(event.type) }}
-                </span>
-                <div class="event-card__date-badge">
-                  <span class="date-badge__month">{{ getMonth(event.eventDate) }}</span>
-                  <span class="date-badge__day">{{ getDay(event.eventDate) }}</span>
+                <div class="event-card__overlay" />
+                <span v-if="!event.coverImage" class="event-card__cover-placeholder" aria-hidden="true">{{ typeEmoji(event.type) }}</span>
+                <div class="event-card__date-badge" aria-hidden="true">
+                  <span class="date-badge__month">{{ format.monthShort(event.eventDate) }}</span>
+                  <span class="date-badge__day">{{ format.day(event.eventDate) }}</span>
                 </div>
-                <span class="event-card__type-badge">{{ getTypeLabel(event.type) }}</span>
+                <span class="event-card__type-badge">{{ $t(`content.event_types.${event.type}`) }}</span>
               </div>
-              
               <div class="event-card__body">
-                <h3 class="event-card__title">{{ event.title }}</h3>
+                <h3 class="event-card__title"><NuxtLinkLocale :to="`/events/${event.id}`" class="event-card__title-link">{{ event.title }}</NuxtLinkLocale></h3>
                 <p v-if="event.description" class="event-card__desc">{{ event.description }}</p>
+                <ul class="event-card__details">
+                  <li class="event-card__detail-item"><time :datetime="event.eventDate">{{ format.dateTime(event.eventDate) }}</time></li>
+                  <li v-if="event.city || event.type === 'online'" class="event-card__detail-item">{{ event.type === 'online' ? $t('content.events.online') : event.city }}</li>
+                  <li class="event-card__detail-item">{{ event.isPaid && event.priceEur ? format.money(event.priceEur, 'EUR') : $t('content.events.free') }}</li>
+                </ul>
               </div>
-              
               <div class="event-card__footer">
-                <NuxtLinkLocale :to="`/events/${event.id}`" class="btn-register btn-outline-primary" @click.stop>
-                  Voir les détails
-                </NuxtLinkLocale>
+                <NuxtLinkLocale :to="`/events/${event.id}`" class="btn-register btn-outline-primary">{{ $t('content.events.details') }}<span class="sr-only"> : {{ event.title }}</span></NuxtLinkLocale>
               </div>
-            </div>
-          </div>
-        </div>
+            </li>
+          </ul>
+        </section>
       </div>
-      
+
       <div v-if="!pending && !upcomingEvents.length && !pastEvents.length" class="events-empty">
-        <div class="empty-icon-wrap">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        </div>
-        <h3>Aucun événement prévu</h3>
-        <p>Revenez bientôt pour découvrir nos prochains ateliers et rencontres !</p>
+        <h2>{{ $t('content.events.empty_title') }}</h2>
+        <p>{{ $t('content.events.empty') }}</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-const localePath = useLocalePath()
-useHead({
-  title: 'Événements',
-  meta: [{ name: 'description', content: 'Découvrez les événements organisés par CAP ALI : rencontres, ateliers et webinaires.' }]
+interface EventSummary {
+  id: string
+  title: string
+  description: string | null
+  coverImage: string | null
+  type: 'france' | 'benin' | 'online'
+  city: string | null
+  eventDate: string
+  registrationDeadline: string | null
+  registrationUrl: string | null
+  isPaid: boolean
+  priceEur: number | null
+  registration: { status: 'open' | 'closed' | 'full' | 'past', seatsLeft: number | null }
+}
+
+const { t } = useI18n()
+const format = useLocaleFormat()
+useSeoMeta({
+  title: () => t('content.events.title'),
+  description: () => t('content.events.seo_description'),
 })
 
-const { data: response, pending } = await useFetch<{ data: any[] }>('/api/events')
-const eventsList = computed(() => response.value?.data || [])
+const { data: response, pending } = await useFetch<{ data: EventSummary[] }>('/api/events')
+const eventsList = computed(() => response.value?.data ?? [])
+// Les prochains d'abord, par date croissante ; les événements passés, du plus récent au plus ancien.
+const upcomingEvents = computed(() => eventsList.value.filter(e => e.registration.status !== 'past').sort((a, b) => a.eventDate.localeCompare(b.eventDate)))
+const pastEvents = computed(() => eventsList.value.filter(e => e.registration.status === 'past'))
 
-const upcomingEvents = computed(() => {
-  const now = new Date()
-  return eventsList.value.filter(e => new Date(e.eventDate) >= now)
-})
-
-const pastEvents = computed(() => {
-  const now = new Date()
-  return eventsList.value.filter(e => new Date(e.eventDate) < now)
-})
-
-function getTypeLabel(type: string) {
-  const labels: Record<string, string> = {
-    france: '🇫🇷 France',
-    benin: '🇧🇯 Bénin',
-    online: '🌐 En ligne'
-  }
-  return labels[type] || type
-}
-
-function getTypeEmoji(type: string) {
-  const emojis: Record<string, string> = {
-    france: '🇫🇷',
-    benin: '🇧🇯',
-    online: '🌐'
-  }
-  return emojis[type] || '📅'
-}
-
-function getDay(dateStr: string) {
-  return new Date(dateStr).getDate().toString().padStart(2, '0')
-}
-
-function getMonth(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('fr-FR', { month: 'short' }).toUpperCase()
-}
-
-function formatTime(dateStr: string) {
-  const date = new Date(dateStr)
-  return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-}
-
-function formatDateCustom(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+function typeEmoji(type: string) {
+  return ({ france: '🇫🇷', benin: '🇧🇯', online: '🌐' } as Record<string, string>)[type] ?? '📅'
 }
 </script>
 
 <style scoped>
+.events-grid, .event-card__details { list-style: none; margin: 0; padding: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 .events-hero { 
   background: linear-gradient(135deg, #133a28 0%, #1a523a 100%); 
   padding: 80px 24px 64px; 
@@ -198,7 +155,6 @@ function formatDateCustom(dateStr: string) {
   display: flex; 
   flex-direction: column; 
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
-  cursor: pointer;
   position: relative;
 }
 .event-card:hover { 

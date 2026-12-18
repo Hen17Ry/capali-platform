@@ -1,19 +1,14 @@
 <template>
   <div class="donate-success">
     <div class="container text-center py-20">
-      <div class="icon-wrapper">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-500"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <div class="icon-wrapper" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
       </div>
-      <h1 class="text-4xl font-serif font-bold text-neutral-900 mb-4">Merci pour votre don !</h1>
-      <p class="text-lg text-neutral-600 mb-8 max-w-lg mx-auto">
-        Votre générosité nous permet de continuer à accompagner la jeunesse africaine. Vous recevrez très bientôt un reçu de votre paiement par email.
+      <h1 class="text-4xl font-serif font-bold text-neutral-900 mb-4">{{ $t(`content.donation_result.title.${verification}`) }}</h1>
+      <p class="payment-status mb-8 max-w-lg mx-auto" :class="`payment-status--${verification}`" role="status">
+        {{ $t(`content.donation_result.text.${verification}`) }}
       </p>
-      <p v-if="statusMessage" class="payment-status mb-8 max-w-lg mx-auto" :class="`payment-status--${verification}`" role="status">
-        {{ statusMessage }}
-      </p>
-      <NuxtLinkLocale to="/" class="btn btn--primary">
-        Retour à l'accueil
-      </NuxtLinkLocale>
+      <NuxtLinkLocale to="/" class="btn btn--primary">{{ $t('common.misc.back_home') }}</NuxtLinkLocale>
     </div>
   </div>
 </template>
@@ -21,9 +16,8 @@
 <script setup lang="ts">
 const route = useRoute()
 
-useHead({
-  title: 'Merci pour votre don !'
-})
+const { t } = useI18n()
+useSeoMeta({ title: () => t('content.donation_result.seo'), robots: 'noindex' })
 
 /**
  * La confirmation par le navigateur accélère l'affichage mais n'est pas nécessaire : le serveur confirme le
@@ -31,14 +25,6 @@ useHead({
  */
 type Verification = 'idle' | 'checking' | 'confirmed' | 'pending' | 'error'
 const verification = ref<Verification>('idle')
-const statusMessage = computed(() => ({
-  idle: '',
-  checking: 'Vérification de votre paiement…',
-  confirmed: 'Paiement confirmé.',
-  pending: 'Votre paiement est en cours de confirmation auprès de l\'opérateur. Vous recevrez votre reçu par email dès qu\'il sera confirmé : inutile de payer à nouveau.',
-  error: 'Nous n\'avons pas pu confirmer ce paiement depuis cette page. S\'il a bien été débité, il sera confirmé automatiquement et vous recevrez votre reçu par email.',
-})[verification.value])
-
 const RETRY_DELAYS_MS = [3000, 10_000, 30_000]
 
 async function verifyWithRetry(url: string, body: Record<string, unknown>) {
@@ -49,8 +35,8 @@ async function verifyWithRetry(url: string, body: Record<string, unknown>) {
       verification.value = res.status === 'completed' || res.status === 'already_completed' ? 'confirmed' : 'pending'
       if (verification.value === 'confirmed' || attempt >= RETRY_DELAYS_MS.length) return
     }
-    catch (err: any) {
-      const status = err?.statusCode ?? err?.response?.status
+    catch (err) {
+      const status = (err as { statusCode?: number }).statusCode
       // Erreur définitive (paiement refusé, transaction invalide) : inutile de réessayer.
       if ((status && status < 500 && status !== 429) || attempt >= RETRY_DELAYS_MS.length) {
         verification.value = 'error'
