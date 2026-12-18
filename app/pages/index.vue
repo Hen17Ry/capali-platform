@@ -16,8 +16,6 @@
  * (mentorat, ressources, événements, forum), l'association et l'invitation finale. Les chiffres publics apparaissent
  * dans le bandeau dès qu'ils dépassent le seuil de publication ; aucune section n'est affichée sans contenu réel.
  */
-useScrollReveal()
-
 // Titre et description par défaut (app.vue).
 useSeoMeta({ title: '' })
 </script>

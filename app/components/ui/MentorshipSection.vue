@@ -3,7 +3,7 @@
     <div class="container">
       <div class="mentorship__layout">
         <!-- Left: content -->
-        <div class="mentorship__content reveal--left reveal">
+        <div class="mentorship__content">
           <span class="section__overtitle">{{ $t('mentorship.overtitle') }}</span>
           <h2 class="section__title">{{ $t('mentorship.title') }}</h2>
           <p class="section__description">{{ $t('mentorship.description') }}</p>
@@ -40,7 +40,7 @@
         </div>
 
         <!-- Right: image card -->
-        <div class="mentorship__visual reveal--right reveal">
+        <div class="mentorship__visual">
           <div class="mentorship__image-wrapper">
             <NuxtImg format="webp" src="/mentorship-scene.jpg" :alt="$t('mentorship.image_alt')" loading="lazy" sizes="100vw md:600px" />
             <div class="mentorship__badge">
