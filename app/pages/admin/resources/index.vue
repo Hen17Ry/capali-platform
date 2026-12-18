@@ -41,31 +41,31 @@
     <p v-if="error" class="form-error" role="alert">{{ $t('admin.common.load_failed') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
     <div class="admin-table-wrap">
-      <table class="admin-table" :aria-busy="pending ? 'true' : 'false'">
+      <table class="admin-table" role="table" :aria-busy="pending ? 'true' : 'false'">
         <caption class="sr-only">{{ $t('admin.resources.caption') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.resources.columns.title') }}</th>
-            <th scope="col">{{ $t('admin.resources.columns.theme') }}</th>
-            <th scope="col">{{ $t('admin.resources.columns.level') }}</th>
-            <th scope="col">{{ $t('admin.resources.columns.status') }}</th>
-            <th scope="col">{{ $t('admin.resources.columns.created') }}</th>
-            <th scope="col"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.resources.columns.title') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.resources.columns.theme') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.resources.columns.level') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.resources.columns.status') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.resources.columns.created') }}</th>
+            <th scope="col" role="columnheader"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="item in resourcesList" :key="item.id">
-            <td :data-label="$t('admin.resources.columns.title')">
+        <tbody role="rowgroup">
+          <tr v-for="item in resourcesList" :key="item.id" role="row">
+            <td role="cell" :data-label="$t('admin.resources.columns.title')">
               <span class="cell-strong">{{ item.title }}</span>
               <span class="resource-type">{{ resourceTypeLabel(item.type) }}</span>
             </td>
-            <td :data-label="$t('admin.resources.columns.theme')">{{ themeLabel(item.theme) }}</td>
-            <td :data-label="$t('admin.resources.columns.level')">{{ resourceLevelLabel(item.targetLevel) }}</td>
-            <td :data-label="$t('admin.resources.columns.status')">
+            <td role="cell" :data-label="$t('admin.resources.columns.theme')">{{ themeLabel(item.theme) }}</td>
+            <td role="cell" :data-label="$t('admin.resources.columns.level')">{{ resourceLevelLabel(item.targetLevel) }}</td>
+            <td role="cell" :data-label="$t('admin.resources.columns.status')">
               <span class="status" :class="item.isDraft ? 'status--neutral' : 'status--success'">{{ item.isDraft ? $t('admin.resources.draft') : $t('admin.resources.published') }}</span>
             </td>
-            <td :data-label="$t('admin.resources.columns.created')" class="cell-muted"><time :datetime="item.createdAt">{{ format.shortDate(item.createdAt) }}</time></td>
-            <td :data-label="$t('admin.common.actions')">
+            <td role="cell" :data-label="$t('admin.resources.columns.created')" class="cell-muted"><time :datetime="item.createdAt">{{ format.shortDate(item.createdAt) }}</time></td>
+            <td role="cell" :data-label="$t('admin.common.actions')">
               <span class="row-actions">
                 <NuxtLinkLocale v-if="!item.isDraft" :to="`/resources/${item.id}`" class="btn btn--ghost btn--sm">{{ $t('admin.common.view') }}<span class="sr-only"> : {{ item.title }}</span></NuxtLinkLocale>
                 <NuxtLinkLocale :to="`/admin/resources/${item.id}/edit`" class="btn btn--ghost btn--sm">{{ $t('admin.common.edit') }}<span class="sr-only"> : {{ item.title }}</span></NuxtLinkLocale>
@@ -76,8 +76,8 @@
               </span>
             </td>
           </tr>
-          <tr v-if="!pending && !resourcesList.length">
-            <td colspan="6" class="empty-row">{{ hasFilters ? $t('admin.resources.empty_filtered') : $t('admin.resources.empty') }}</td>
+          <tr v-if="!pending && !resourcesList.length" role="row">
+            <td role="cell" colspan="6" class="empty-row">{{ hasFilters ? $t('admin.resources.empty_filtered') : $t('admin.resources.empty') }}</td>
           </tr>
         </tbody>
       </table>

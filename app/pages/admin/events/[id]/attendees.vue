@@ -13,29 +13,29 @@
     <p v-else-if="!attendees.length" class="empty-state">{{ $t('admin.events.attendees_page.empty') }}</p>
 
     <div v-else class="admin-table-wrap">
-      <table class="admin-table">
+      <table class="admin-table" role="table">
         <caption class="sr-only">{{ $t('admin.events.attendees_page.caption') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.events.attendees_page.columns.name') }}</th>
-            <th scope="col">{{ $t('admin.events.attendees_page.columns.contact') }}</th>
-            <th scope="col">{{ $t('admin.events.attendees_page.columns.profession') }}</th>
-            <th scope="col">{{ $t('admin.events.attendees_page.columns.registered') }}</th>
-            <th scope="col">{{ $t('admin.events.attendees_page.columns.payment') }}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.events.attendees_page.columns.name') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.events.attendees_page.columns.contact') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.events.attendees_page.columns.profession') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.events.attendees_page.columns.registered') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.events.attendees_page.columns.payment') }}</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="attendee in attendees" :key="attendee.id">
-            <td :data-label="$t('admin.events.attendees_page.columns.name')" class="cell-strong">{{ attendee.name }}</td>
-            <td :data-label="$t('admin.events.attendees_page.columns.contact')">
+        <tbody role="rowgroup">
+          <tr v-for="attendee in attendees" :key="attendee.id" role="row">
+            <td role="cell" :data-label="$t('admin.events.attendees_page.columns.name')" class="cell-strong">{{ attendee.name }}</td>
+            <td role="cell" :data-label="$t('admin.events.attendees_page.columns.contact')">
               <span class="contact">
                 <a :href="`mailto:${attendee.email}`" class="link">{{ attendee.email }}</a>
                 <a v-if="attendee.phone" :href="`tel:${attendee.phone}`" class="link">{{ attendee.phone }}</a>
               </span>
             </td>
-            <td :data-label="$t('admin.events.attendees_page.columns.profession')" class="cell-muted">{{ attendee.profession || '—' }}</td>
-            <td :data-label="$t('admin.events.attendees_page.columns.registered')" class="cell-muted"><time :datetime="attendee.registeredAt">{{ format.dateTime(attendee.registeredAt) }}</time></td>
-            <td :data-label="$t('admin.events.attendees_page.columns.payment')">
+            <td role="cell" :data-label="$t('admin.events.attendees_page.columns.profession')" class="cell-muted">{{ attendee.profession || '—' }}</td>
+            <td role="cell" :data-label="$t('admin.events.attendees_page.columns.registered')" class="cell-muted"><time :datetime="attendee.registeredAt">{{ format.dateTime(attendee.registeredAt) }}</time></td>
+            <td role="cell" :data-label="$t('admin.events.attendees_page.columns.payment')">
               <span class="status" :class="`status--${PAYMENT_TONE[attendee.paymentStatus] ?? 'neutral'}`">{{ $t(`admin.events.payment_status.${attendee.paymentStatus}`) }}</span>
               <span v-if="attendee.paymentProvider" class="provider">{{ $t('admin.events.attendees_page.via', { provider: providerName(attendee.paymentProvider) }) }}</span>
             </td>

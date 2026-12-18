@@ -12,24 +12,24 @@
     <p v-if="error" class="form-error" role="alert">{{ $t('admin.common.load_failed') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
     <div class="admin-table-wrap">
-      <table class="admin-table">
+      <table class="admin-table" role="table">
         <caption class="sr-only">{{ $t('admin.newsletter.caption') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.newsletter.columns.name') }}</th>
-            <th scope="col">{{ $t('admin.newsletter.columns.email') }}</th>
-            <th scope="col">{{ $t('admin.newsletter.columns.source') }}</th>
-            <th scope="col">{{ $t('admin.newsletter.columns.date') }}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.newsletter.columns.name') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.newsletter.columns.email') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.newsletter.columns.source') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.newsletter.columns.date') }}</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="subscriber in pageItems" :key="subscriber.email">
-            <td :data-label="$t('admin.newsletter.columns.name')" class="cell-strong">{{ fullName(subscriber) || '—' }}</td>
-            <td :data-label="$t('admin.newsletter.columns.email')">{{ subscriber.email }}</td>
-            <td :data-label="$t('admin.newsletter.columns.source')">{{ sourceLabel(subscriber.source) }}</td>
-            <td :data-label="$t('admin.newsletter.columns.date')" class="cell-muted">{{ subscriber.createdAt ? format.shortDate(subscriber.createdAt) : '—' }}</td>
+        <tbody role="rowgroup">
+          <tr v-for="subscriber in pageItems" :key="subscriber.email" role="row">
+            <td role="cell" :data-label="$t('admin.newsletter.columns.name')" class="cell-strong">{{ fullName(subscriber) || '—' }}</td>
+            <td role="cell" :data-label="$t('admin.newsletter.columns.email')">{{ subscriber.email }}</td>
+            <td role="cell" :data-label="$t('admin.newsletter.columns.source')">{{ sourceLabel(subscriber.source) }}</td>
+            <td role="cell" :data-label="$t('admin.newsletter.columns.date')" class="cell-muted">{{ subscriber.createdAt ? format.shortDate(subscriber.createdAt) : '—' }}</td>
           </tr>
-          <tr v-if="!pending && !total"><td colspan="4" class="empty-row">{{ $t('admin.newsletter.empty') }}</td></tr>
+          <tr v-if="!pending && !total" role="row"><td role="cell" colspan="4" class="empty-row">{{ $t('admin.newsletter.empty') }}</td></tr>
         </tbody>
       </table>
     </div>

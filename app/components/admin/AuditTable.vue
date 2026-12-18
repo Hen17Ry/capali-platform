@@ -19,7 +19,7 @@
 
     <UiSkeletonList v-if="pending && !rows.length" variant="text" :count="3" :label="$t('common.states.loading')" />
     <p v-else-if="!rows.length" class="audit__empty">{{ $t('admin.audit.empty') }}</p>
-    <div v-else class="audit__scroll">
+    <div v-else class="audit__scroll" tabindex="0" role="region" :aria-label="$t('admin.nav.audit')">
       <table class="audit__table">
         <thead>
           <tr>

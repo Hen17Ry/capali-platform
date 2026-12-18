@@ -41,51 +41,51 @@
     <p v-if="error" class="form-error" role="alert">{{ $t('admin.common.load_failed') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
     <div class="admin-table-wrap">
-      <table class="admin-table" :aria-busy="pending ? 'true' : 'false'">
+      <table class="admin-table" role="table" :aria-busy="pending ? 'true' : 'false'">
         <caption class="sr-only">{{ $t('admin.payments.caption') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.payments.columns.reference') }}</th>
-            <th scope="col">{{ $t('admin.payments.columns.purpose') }}</th>
-            <th scope="col">{{ $t('admin.payments.columns.amount') }}</th>
-            <th scope="col">{{ $t('admin.payments.columns.status') }}</th>
-            <th scope="col">{{ $t('admin.payments.columns.created') }}</th>
-            <th scope="col">{{ $t('admin.payments.columns.checked') }}</th>
-            <th scope="col">{{ $t('admin.payments.columns.confirmed') }}</th>
-            <th scope="col"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.payments.columns.reference') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.payments.columns.purpose') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.payments.columns.amount') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.payments.columns.status') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.payments.columns.created') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.payments.columns.checked') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.payments.columns.confirmed') }}</th>
+            <th scope="col" role="columnheader"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           <template v-for="attempt in attempts" :key="attempt.id">
-            <tr>
-              <td :data-label="$t('admin.payments.columns.reference')">
+            <tr role="row">
+              <td role="cell" :data-label="$t('admin.payments.columns.reference')">
                 <span class="mono">{{ attempt.reference }}</span>
                 <span class="cell-sub mono">{{ $t(`admin.payments.providers_short.${attempt.provider}`) }} · {{ attempt.providerReference || $t('admin.payments.no_transaction') }}</span>
               </td>
-              <td :data-label="$t('admin.payments.columns.purpose')">{{ $t(`admin.payments.purpose.${attempt.purpose}`) }}</td>
-              <td :data-label="$t('admin.payments.columns.amount')" class="nowrap">
+              <td role="cell" :data-label="$t('admin.payments.columns.purpose')">{{ $t(`admin.payments.purpose.${attempt.purpose}`) }}</td>
+              <td role="cell" :data-label="$t('admin.payments.columns.amount')" class="nowrap">
                 {{ formatAmount(attempt.amount, attempt.currency) }}
                 <span v-if="attempt.amountRefunded" class="cell-sub">{{ $t('admin.payments.refunded_amount', { amount: formatAmount(attempt.amountRefunded, attempt.currency) }) }}</span>
               </td>
-              <td :data-label="$t('admin.payments.columns.status')">
+              <td role="cell" :data-label="$t('admin.payments.columns.status')">
                 <span class="status" :class="`status--${STATUS_TONE[attempt.status] ?? 'neutral'}`">{{ $t(`admin.payments.status.${attempt.status}`) }}</span>
                 <span v-if="attempt.failureReason" class="cell-sub">{{ attempt.failureReason }}</span>
               </td>
-              <td :data-label="$t('admin.payments.columns.created')" class="nowrap cell-muted">{{ format.dateTime(attempt.createdAt) }}</td>
-              <td :data-label="$t('admin.payments.columns.checked')" class="nowrap cell-muted">
+              <td role="cell" :data-label="$t('admin.payments.columns.created')" class="nowrap cell-muted">{{ format.dateTime(attempt.createdAt) }}</td>
+              <td role="cell" :data-label="$t('admin.payments.columns.checked')" class="nowrap cell-muted">
                 {{ attempt.lastCheckedAt ? format.dateTime(attempt.lastCheckedAt) : '—' }}
                 <span v-if="attempt.checkCount" class="cell-sub">{{ $t('admin.payments.checks', { count: attempt.checkCount }, attempt.checkCount) }}</span>
               </td>
-              <td :data-label="$t('admin.payments.columns.confirmed')" class="nowrap cell-muted">{{ attempt.confirmedAt ? format.dateTime(attempt.confirmedAt) : '—' }}</td>
-              <td :data-label="$t('admin.common.actions')">
+              <td role="cell" :data-label="$t('admin.payments.columns.confirmed')" class="nowrap cell-muted">{{ attempt.confirmedAt ? format.dateTime(attempt.confirmedAt) : '—' }}</td>
+              <td role="cell" :data-label="$t('admin.common.actions')">
                 <span class="row-actions">
                   <button type="button" class="btn btn--secondary btn--sm" :disabled="busy === attempt.id" :aria-busy="busy === attempt.id ? 'true' : undefined" @click="verify(attempt.id)">{{ $t('admin.payments.verify') }}<span class="sr-only"> : {{ attempt.reference }}</span></button>
                   <button type="button" class="btn btn--ghost btn--sm" :aria-expanded="openId === attempt.id ? 'true' : 'false'" :aria-controls="`history-${attempt.id}`" @click="toggleHistory(attempt.id)">{{ $t('admin.payments.history') }}<span class="sr-only"> : {{ attempt.reference }}</span></button>
                 </span>
               </td>
             </tr>
-            <tr v-if="openId === attempt.id" :id="`history-${attempt.id}`" class="history-row">
-              <td colspan="8">
+            <tr v-if="openId === attempt.id" :id="`history-${attempt.id}`" role="row" class="history-row">
+              <td role="cell" colspan="8">
                 <p v-if="!history" class="cell-muted">{{ $t('admin.common.loading') }}</p>
                 <ol v-else class="history">
                   <li v-for="entry in history" :key="entry.id">
@@ -99,7 +99,7 @@
               </td>
             </tr>
           </template>
-          <tr v-if="!pending && !attempts.length"><td colspan="8" class="empty-row">{{ $t('admin.payments.empty') }}</td></tr>
+          <tr v-if="!pending && !attempts.length" role="row"><td role="cell" colspan="8" class="empty-row">{{ $t('admin.payments.empty') }}</td></tr>
         </tbody>
       </table>
     </div>

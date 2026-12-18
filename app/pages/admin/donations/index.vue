@@ -34,29 +34,29 @@
     </form>
 
     <div class="admin-table-wrap">
-      <table class="admin-table" :aria-busy="pending ? 'true' : 'false'">
+      <table class="admin-table" role="table" :aria-busy="pending ? 'true' : 'false'">
         <caption class="sr-only">{{ $t('admin.donations.caption') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.donations.columns.date') }}</th>
-            <th scope="col">{{ $t('admin.donations.columns.donor') }}</th>
-            <th scope="col">{{ $t('admin.donations.columns.amount') }}</th>
-            <th scope="col">{{ $t('admin.donations.columns.method') }}</th>
-            <th scope="col">{{ $t('admin.donations.columns.status') }}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.date') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.donor') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.amount') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.method') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.status') }}</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="donation in pageRows" :key="donation.id">
-            <td :data-label="$t('admin.donations.columns.date')" class="cell-muted"><time :datetime="donation.createdAt">{{ format.dateTime(donation.createdAt) }}</time></td>
-            <td :data-label="$t('admin.donations.columns.donor')">
+        <tbody role="rowgroup">
+          <tr v-for="donation in pageRows" :key="donation.id" role="row">
+            <td role="cell" :data-label="$t('admin.donations.columns.date')" class="cell-muted"><time :datetime="donation.createdAt">{{ format.dateTime(donation.createdAt) }}</time></td>
+            <td role="cell" :data-label="$t('admin.donations.columns.donor')">
               <span class="cell-strong">{{ donation.firstName }} {{ donation.lastName }}</span>
               <span class="donor-email">{{ donation.email }}</span>
             </td>
-            <td :data-label="$t('admin.donations.columns.amount')" class="cell-strong">{{ format.money(donation.amount, 'EUR') }}</td>
-            <td :data-label="$t('admin.donations.columns.method')">{{ METHOD_NAMES[donation.method] ?? donation.method }}</td>
-            <td :data-label="$t('admin.donations.columns.status')"><span class="status" :class="`status--${STATUS_TONE[donation.status] ?? 'neutral'}`">{{ $t(`admin.donations.status.${donation.status}`) }}</span></td>
+            <td role="cell" :data-label="$t('admin.donations.columns.amount')" class="cell-strong">{{ format.money(donation.amount, 'EUR') }}</td>
+            <td role="cell" :data-label="$t('admin.donations.columns.method')">{{ METHOD_NAMES[donation.method] ?? donation.method }}</td>
+            <td role="cell" :data-label="$t('admin.donations.columns.status')"><span class="status" :class="`status--${STATUS_TONE[donation.status] ?? 'neutral'}`">{{ $t(`admin.donations.status.${donation.status}`) }}</span></td>
           </tr>
-          <tr v-if="!pending && !filtered.length"><td colspan="5" class="empty-row">{{ status ? $t('admin.donations.empty_filtered') : $t('admin.donations.empty') }}</td></tr>
+          <tr v-if="!pending && !filtered.length" role="row"><td role="cell" colspan="5" class="empty-row">{{ status ? $t('admin.donations.empty_filtered') : $t('admin.donations.empty') }}</td></tr>
         </tbody>
       </table>
     </div>

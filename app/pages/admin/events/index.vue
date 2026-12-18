@@ -11,40 +11,40 @@
     <p v-if="error" class="form-error" role="alert">{{ $t('admin.common.load_failed') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
     <div class="admin-table-wrap">
-      <table class="admin-table">
+      <table class="admin-table" role="table">
         <caption class="sr-only">{{ $t('admin.events.caption') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.events.columns.title') }}</th>
-            <th scope="col">{{ $t('admin.events.columns.date') }}</th>
-            <th scope="col">{{ $t('admin.events.columns.place') }}</th>
-            <th scope="col">{{ $t('admin.events.columns.attendees') }}</th>
-            <th scope="col">{{ $t('admin.events.columns.price') }}</th>
-            <th scope="col"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.events.columns.title') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.events.columns.date') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.events.columns.place') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.events.columns.attendees') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.events.columns.price') }}</th>
+            <th scope="col" role="columnheader"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="item in eventsList" :key="item.id">
-            <td :data-label="$t('admin.events.columns.title')">
+        <tbody role="rowgroup">
+          <tr v-for="item in eventsList" :key="item.id" role="row">
+            <td role="cell" :data-label="$t('admin.events.columns.title')">
               <span class="cell-strong">{{ item.title }}</span>
               <span v-if="isPast(item.eventDate)" class="status status--neutral event-past">{{ $t('admin.events.past') }}</span>
             </td>
-            <td :data-label="$t('admin.events.columns.date')" class="cell-muted"><time :datetime="item.eventDate">{{ format.dateTime(item.eventDate) }}</time></td>
-            <td :data-label="$t('admin.events.columns.place')">{{ $t(`content.event_types.${item.type}`) }}<template v-if="item.city"> · {{ item.city }}</template></td>
-            <td :data-label="$t('admin.events.columns.attendees')">
+            <td role="cell" :data-label="$t('admin.events.columns.date')" class="cell-muted"><time :datetime="item.eventDate">{{ format.dateTime(item.eventDate) }}</time></td>
+            <td role="cell" :data-label="$t('admin.events.columns.place')">{{ $t(`content.event_types.${item.type}`) }}<template v-if="item.city"> · {{ item.city }}</template></td>
+            <td role="cell" :data-label="$t('admin.events.columns.attendees')">
               <NuxtLinkLocale :to="`/admin/events/${item.id}/attendees`" class="link">
                 {{ item.isLimited && item.maxAttendees ? $t('admin.events.attendees_of', { count: item.attendeesCount ?? 0, max: item.maxAttendees }) : $t('admin.events.attendees', { count: item.attendeesCount ?? 0 }, item.attendeesCount ?? 0) }}<span class="sr-only"> : {{ item.title }}</span>
               </NuxtLinkLocale>
             </td>
-            <td :data-label="$t('admin.events.columns.price')">{{ item.isPaid && item.priceEur ? format.money(item.priceEur, 'EUR') : $t('content.events.free') }}</td>
-            <td :data-label="$t('admin.common.actions')">
+            <td role="cell" :data-label="$t('admin.events.columns.price')">{{ item.isPaid && item.priceEur ? format.money(item.priceEur, 'EUR') : $t('content.events.free') }}</td>
+            <td role="cell" :data-label="$t('admin.common.actions')">
               <span class="row-actions">
                 <NuxtLinkLocale :to="`/admin/events/${item.id}/edit`" class="btn btn--ghost btn--sm">{{ $t('admin.common.edit') }}<span class="sr-only"> : {{ item.title }}</span></NuxtLinkLocale>
                 <button type="button" class="btn btn--danger-outline btn--sm" :disabled="busyId === item.id" @click="deleteEvent(item)">{{ $t('admin.common.delete') }}<span class="sr-only"> : {{ item.title }}</span></button>
               </span>
             </td>
           </tr>
-          <tr v-if="!pending && !eventsList.length"><td colspan="6" class="empty-row">{{ $t('admin.events.empty') }}</td></tr>
+          <tr v-if="!pending && !eventsList.length" role="row"><td role="cell" colspan="6" class="empty-row">{{ $t('admin.events.empty') }}</td></tr>
         </tbody>
       </table>
     </div>

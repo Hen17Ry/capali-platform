@@ -8,28 +8,28 @@
     <p v-if="error" class="form-error" role="alert">{{ $t('admin.common.load_failed') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
     <div class="admin-table-wrap">
-      <table class="admin-table" :aria-busy="pending ? 'true' : 'false'">
+      <table class="admin-table" role="table" :aria-busy="pending ? 'true' : 'false'">
         <caption class="sr-only">{{ $t('admin.messages.caption') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.messages.columns.mentor') }}</th>
-            <th scope="col">{{ $t('admin.messages.columns.mentee') }}</th>
-            <th scope="col">{{ $t('admin.messages.columns.status') }}</th>
-            <th scope="col">{{ $t('admin.messages.columns.updated') }}</th>
-            <th scope="col"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.messages.columns.mentor') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.messages.columns.mentee') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.messages.columns.status') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.messages.columns.updated') }}</th>
+            <th scope="col" role="columnheader"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="conversation in pageRows" :key="conversation.id">
-            <td :data-label="$t('admin.messages.columns.mentor')" class="cell-strong">{{ conversation.mentorName }}</td>
-            <td :data-label="$t('admin.messages.columns.mentee')">{{ conversation.menteeName }}</td>
-            <td :data-label="$t('admin.messages.columns.status')"><span class="status" :class="conversation.status === 'closed' ? 'status--neutral' : 'status--success'">{{ conversation.status === 'closed' ? $t('admin.messages.closed') : $t('admin.messages.active') }}</span></td>
-            <td :data-label="$t('admin.messages.columns.updated')" class="cell-muted"><time :datetime="conversation.updatedAt">{{ format.shortDate(conversation.updatedAt) }}</time></td>
-            <td :data-label="$t('admin.common.actions')">
+        <tbody role="rowgroup">
+          <tr v-for="conversation in pageRows" :key="conversation.id" role="row">
+            <td role="cell" :data-label="$t('admin.messages.columns.mentor')" class="cell-strong">{{ conversation.mentorName }}</td>
+            <td role="cell" :data-label="$t('admin.messages.columns.mentee')">{{ conversation.menteeName }}</td>
+            <td role="cell" :data-label="$t('admin.messages.columns.status')"><span class="status" :class="conversation.status === 'closed' ? 'status--neutral' : 'status--success'">{{ conversation.status === 'closed' ? $t('admin.messages.closed') : $t('admin.messages.active') }}</span></td>
+            <td role="cell" :data-label="$t('admin.messages.columns.updated')" class="cell-muted"><time :datetime="conversation.updatedAt">{{ format.shortDate(conversation.updatedAt) }}</time></td>
+            <td role="cell" :data-label="$t('admin.common.actions')">
               <NuxtLinkLocale :to="`/admin/messages/${conversation.id}`" class="btn btn--ghost btn--sm">{{ $t('admin.messages.open') }}<span class="sr-only"> : {{ conversation.mentorName }} / {{ conversation.menteeName }}</span></NuxtLinkLocale>
             </td>
           </tr>
-          <tr v-if="!pending && !conversations.length"><td colspan="5" class="empty-row">{{ $t('admin.messages.empty') }}</td></tr>
+          <tr v-if="!pending && !conversations.length" role="row"><td role="cell" colspan="5" class="empty-row">{{ $t('admin.messages.empty') }}</td></tr>
         </tbody>
       </table>
     </div>

@@ -23,36 +23,36 @@
 
     <h2 class="section-heading">{{ $t('admin.emails.problems') }}</h2>
     <div class="admin-table-wrap">
-      <table class="admin-table">
+      <table class="admin-table" role="table">
         <caption class="sr-only">{{ $t('admin.emails.problems') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.emails.columns.email') }}</th>
-            <th scope="col">{{ $t('admin.emails.columns.recipient') }}</th>
-            <th scope="col">{{ $t('admin.emails.columns.status') }}</th>
-            <th scope="col">{{ $t('admin.emails.columns.attempts') }}</th>
-            <th scope="col">{{ $t('admin.emails.columns.error') }}</th>
-            <th scope="col"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.emails.columns.email') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.emails.columns.recipient') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.emails.columns.status') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.emails.columns.attempts') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.emails.columns.error') }}</th>
+            <th scope="col" role="columnheader"><span class="sr-only">{{ $t('admin.common.actions') }}</span></th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="row in overview?.problems ?? []" :key="row.id">
-            <td :data-label="$t('admin.emails.columns.email')">
+        <tbody role="rowgroup">
+          <tr v-for="row in overview?.problems ?? []" :key="row.id" role="row">
+            <td role="cell" :data-label="$t('admin.emails.columns.email')">
               <span class="cell-strong">{{ templateLabel(row.template) }}</span>
               <span class="cell-sub"><time :datetime="row.createdAt">{{ format.dateTime(row.createdAt) }}</time></span>
             </td>
-            <td :data-label="$t('admin.emails.columns.recipient')" class="mono">{{ row.recipient }}</td>
-            <td :data-label="$t('admin.emails.columns.status')">
+            <td role="cell" :data-label="$t('admin.emails.columns.recipient')" class="mono">{{ row.recipient }}</td>
+            <td role="cell" :data-label="$t('admin.emails.columns.status')">
               <span class="status" :class="row.status === 'failed' ? 'status--danger' : 'status--warning'">{{ $t(`admin.emails.status.${row.status}`) }}</span>
               <span v-if="row.status === 'pending'" class="cell-sub">{{ $t('admin.emails.next_attempt', { date: format.dateTime(row.nextAttemptAt) }) }}</span>
             </td>
-            <td :data-label="$t('admin.emails.columns.attempts')">{{ row.attempts }}</td>
-            <td :data-label="$t('admin.emails.columns.error')" class="mono">{{ row.lastError || '—' }}</td>
-            <td :data-label="$t('admin.common.actions')">
+            <td role="cell" :data-label="$t('admin.emails.columns.attempts')">{{ row.attempts }}</td>
+            <td role="cell" :data-label="$t('admin.emails.columns.error')" class="mono">{{ row.lastError || '—' }}</td>
+            <td role="cell" :data-label="$t('admin.common.actions')">
               <button v-if="row.status === 'failed'" type="button" class="btn btn--secondary btn--sm" :disabled="retrying === row.id" @click="retry(row.id)">{{ $t('admin.emails.retry') }}</button>
             </td>
           </tr>
-          <tr v-if="!overview?.problems.length"><td colspan="6" class="empty-row">{{ $t('admin.emails.no_problems') }}</td></tr>
+          <tr v-if="!overview?.problems.length" role="row"><td role="cell" colspan="6" class="empty-row">{{ $t('admin.emails.no_problems') }}</td></tr>
         </tbody>
       </table>
     </div>

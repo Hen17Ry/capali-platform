@@ -888,6 +888,7 @@ input[type='radio'] {
   .admin-table td > *,
   .data-table td > * {
     grid-column: 2;
+    justify-self: start; /* pastilles et boutons à leur taille, sans s'étirer sur la colonne */
   }
 
   .admin-table td:last-child,

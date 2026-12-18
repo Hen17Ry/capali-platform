@@ -44,35 +44,35 @@
     <p v-if="error" class="form-error" role="alert">{{ $t('admin.users.list.load_error') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
     <div class="admin-table-wrap" :aria-busy="pending ? 'true' : 'false'">
-      <table class="admin-table">
+      <table class="admin-table" role="table">
         <caption class="sr-only">{{ $t('admin.users.list.caption') }}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ $t('admin.users.list.columns.member') }}</th>
-            <th scope="col">{{ $t('admin.users.email') }}</th>
-            <th scope="col">{{ $t('admin.users.status') }}</th>
-            <th scope="col">{{ $t('admin.users.list.state') }}</th>
-            <th scope="col">{{ $t('admin.users.list.columns.joined') }}</th>
-            <th scope="col"><span class="sr-only">{{ $t('admin.users.list.columns.actions') }}</span></th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.users.list.columns.member') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.users.email') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.users.status') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.users.list.state') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.users.list.columns.joined') }}</th>
+            <th scope="col" role="columnheader"><span class="sr-only">{{ $t('admin.users.list.columns.actions') }}</span></th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="user in usersList" :key="user.id">
-            <td :data-label="$t('admin.users.list.columns.member')">
+        <tbody role="rowgroup">
+          <tr v-for="user in usersList" :key="user.id" role="row">
+            <td role="cell" :data-label="$t('admin.users.list.columns.member')">
               <span class="user-cell">
                 <NuxtLinkLocale :to="`/admin/users/${user.id}`" class="user-cell__name">{{ user.name || $t('admin.users.fallback_name') }}</NuxtLinkLocale>
                 <span v-if="user.isAdmin" class="status status--info">{{ $t('admin.users.list.roles.admin') }}</span>
               </span>
             </td>
-            <td :data-label="$t('admin.users.email')" class="cell-muted cell-email">{{ user.email }}</td>
-            <td :data-label="$t('admin.users.status')">{{ statusLabel(user.status) }}</td>
-            <td :data-label="$t('admin.users.list.state')">
+            <td role="cell" :data-label="$t('admin.users.email')" class="cell-muted cell-email">{{ user.email }}</td>
+            <td role="cell" :data-label="$t('admin.users.status')">{{ statusLabel(user.status) }}</td>
+            <td role="cell" :data-label="$t('admin.users.list.state')">
               <span v-if="user.suspendedAt" class="status status--danger">{{ $t('admin.users.list.states.suspended') }}</span>
               <span v-else-if="!user.emailVerifiedAt" class="status status--warning">{{ $t('admin.users.list.states.unverified') }}</span>
               <span v-else class="status status--success">{{ $t('admin.users.list.states.active') }}</span>
             </td>
-            <td :data-label="$t('admin.users.list.columns.joined')" class="cell-muted"><time :datetime="user.createdAt">{{ format.shortDate(user.createdAt) }}</time></td>
-            <td :data-label="$t('admin.users.list.columns.actions')">
+            <td role="cell" :data-label="$t('admin.users.list.columns.joined')" class="cell-muted"><time :datetime="user.createdAt">{{ format.shortDate(user.createdAt) }}</time></td>
+            <td role="cell" :data-label="$t('admin.users.list.columns.actions')">
               <span class="row-actions">
                 <NuxtLinkLocale :to="`/admin/users/${user.id}`" class="btn btn--ghost btn--sm">{{ $t('admin.users.list.open') }}<span class="sr-only"> : {{ user.name }}</span></NuxtLinkLocale>
                 <template v-if="!user.isAdmin">
@@ -86,8 +86,8 @@
               </span>
             </td>
           </tr>
-          <tr v-if="!pending && !usersList.length">
-            <td colspan="6" class="empty-row">{{ hasFilters ? $t('admin.users.list.empty_filtered') : $t('admin.users.list.empty') }}</td>
+          <tr v-if="!pending && !usersList.length" role="row">
+            <td role="cell" colspan="6" class="empty-row">{{ hasFilters ? $t('admin.users.list.empty_filtered') : $t('admin.users.list.empty') }}</td>
           </tr>
         </tbody>
       </table>
