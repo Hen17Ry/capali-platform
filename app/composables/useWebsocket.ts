@@ -13,6 +13,17 @@ let wantedOpen = false
  */
 export const useWebsocket = () => {
   const { isAuthenticated } = useAuth()
+  const notifications = useNotifications()
+
+  /** Compteurs relus auprès du serveur (connexion et reconnexion). */
+  const refreshCounts = async () => {
+    await Promise.all([
+      notifications.refresh(),
+      $fetch<{ data: Array<{ unreadCount: number }> }>('/api/messages/conversations')
+        .then((response) => { unreadMessagesCount.value = response.data.reduce((sum, item) => sum + item.unreadCount, 0) })
+        .catch(() => undefined),
+    ])
+  }
 
   const scheduleReconnect = () => {
     if (!wantedOpen || reconnectTimer) return
@@ -34,12 +45,18 @@ export const useWebsocket = () => {
 
     socket.onopen = () => {
       reconnectAttempts = 0
+      // Après une coupure : les messages et notifications arrivés entre-temps sont recomptés.
+      void refreshCounts()
     }
 
     socket.onmessage = (event) => {
       if (event.data === 'pong') return
       try {
         const payload = JSON.parse(event.data)
+        if (payload.type === 'notification' && payload.data?.id) {
+          notifications.receive(payload.data)
+          return
+        }
         if (payload.type === 'new_message') {
           lastMessage.value = payload.data
           // Incrémente seulement si on n'est pas déjà sur la conversation concernée
@@ -71,5 +88,5 @@ export const useWebsocket = () => {
     unreadMessagesCount.value = 0
   }
 
-  return { connect, disconnect, unreadMessagesCount, lastMessage, resetUnreadCount }
+  return { connect, disconnect, unreadMessagesCount, lastMessage, resetUnreadCount, refreshCounts }
 }

@@ -1,4 +1,7 @@
+import { inArray } from 'drizzle-orm'
 import { z } from 'zod'
+import { db } from '~~/server/db'
+import { users } from '~~/server/db/schema'
 import { Message } from '~~/server/models/Message'
 import { requireUser } from '~~/server/utils/auth'
 import { httpError, idParamSchema, validateParams, validateQuery } from '~~/server/utils/http'
@@ -33,9 +36,18 @@ export default defineEventHandler(async (event) => {
   if (isParticipant && !before) {
     await Message.updateMany({ mentorshipId: id, senderId: { $ne: user.id }, isRead: false }, { $set: { isRead: true } })
   }
+  // Nom et photo des deux participants (en-tête de la conversation) ; un compte supprimé est déjà anonymisé.
+  const people = await db.select({ id: users.id, name: users.name, avatarUrl: users.avatarUrl }).from(users)
+    .where(inArray(users.id, [mentorship.mentorId, mentorship.menteeId]))
   return {
     data: messages,
-    mentorship: { status: mentorship.status, closedAt: mentorship.closedAt, closeReason: mentorship.closeReason },
+    mentorship: {
+      status: mentorship.status,
+      closedAt: mentorship.closedAt,
+      closeReason: mentorship.closeReason,
+      mentor: people.find(person => person.id === mentorship.mentorId) ?? null,
+      mentee: people.find(person => person.id === mentorship.menteeId) ?? null,
+    },
     meta: { hasMore, oldest: messages[0]?.createdAt ?? null },
   }
 })

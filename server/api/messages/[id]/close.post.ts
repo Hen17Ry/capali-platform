@@ -36,7 +36,8 @@ export default defineEventHandler(async (event) => {
     void notifyUser(person.id, { type: 'conversation_closed', data: { mentorshipId: id } })
   }
   void createNotification(people.filter(person => !person.deletedAt).map(person => person.id), 'mentorship_closed', {
-    link: '/dashboard/requests',
+    // Historique en lecture seule, pour le mentor comme pour le mentoré.
+    link: `/dashboard/messages/${id}`,
     params: { name: closedByName },
   })
 

@@ -1,32 +1,27 @@
 <template>
   <div class="requests-page">
     <header class="page-header">
-      <h1 class="page-title">Mes demandes de mentorat</h1>
-      <p class="page-subtitle">
-        Un mentor a {{ BUSINESS_DAYS }} jours ouvrés pour répondre ; sans réponse, la demande est annulée et vous pouvez en
-        solliciter un autre.
-      </p>
+      <h1 class="page-title">{{ $t('mentoring.requests.title') }}</h1>
+      <p class="page-subtitle">{{ $t('mentoring.requests.intro', { days: BUSINESS_DAYS }) }}</p>
+      <p class="page-subtitle">{{ $t('mentoring.requests.rule') }}</p>
     </header>
 
-    <UiSkeletonList v-if="pending" :count="2" label="Chargement de vos demandes…" />
-
+    <UiSkeletonList v-if="pending" :count="2" :label="$t('mentoring.requests.loading')" />
     <div v-else-if="error" class="state state--error" role="alert">
-      {{ apiErrorMessage(error, 'Impossible de charger vos demandes.') }}
-      <button type="button" class="btn btn--outline btn--sm" @click="refresh()">Réessayer</button>
+      {{ apiErrorMessage(error, $t('mentoring.requests.load_failed')) }}
+      <button type="button" class="btn btn--outline btn--sm" @click="refresh()">{{ $t('common.actions.retry') }}</button>
     </div>
-
     <div v-else-if="requests.length === 0" class="state state--empty">
-      <p>Vous n'avez encore envoyé aucune demande.</p>
-      <NuxtLink to="/dashboard/mentors" class="btn btn--primary">Trouver un mentor</NuxtLink>
+      <p>{{ $t('mentoring.requests.empty') }}</p>
+      <NuxtLinkLocale to="/dashboard/mentors" class="btn btn--primary">{{ $t('mentoring.requests.find') }}</NuxtLinkLocale>
     </div>
 
     <ul v-else class="requests-list">
       <li v-for="request in requests" :key="request.id" class="request-card">
         <div class="request-card__header">
-          <img v-if="request.mentor.avatarUrl" :src="request.mentor.avatarUrl" alt="" class="avatar" width="48" height="48" >
-          <div v-else class="avatar avatar--placeholder" aria-hidden="true">{{ request.mentor.name[0] }}</div>
+          <UiUserAvatar :src="request.mentor.avatarUrl" :name="request.mentor.name" :size="48" decorative />
           <div class="request-card__who">
-            <NuxtLink :to="`/dashboard/mentors/${request.mentor.id}`" class="mentor-name">{{ request.mentor.name }}</NuxtLink>
+            <NuxtLinkLocale :to="`/dashboard/mentors/${request.mentor.id}`" class="mentor-name">{{ request.mentor.name }}</NuxtLinkLocale>
             <p v-if="request.mentor.currentProfession || request.mentor.cityInFrance" class="mentor-meta">
               {{ [request.mentor.currentProfession, request.mentor.cityInFrance].filter(Boolean).join(' · ') }}
             </p>
@@ -35,30 +30,33 @@
         </div>
 
         <p class="request-card__dates">
-          Envoyée le {{ formatDate(request.createdAt) }}
-          <template v-if="request.status === 'pending'"> · réponse attendue avant le {{ formatDate(request.expiresAt) }}</template>
-          <template v-else-if="request.closedAt"> · terminée le {{ formatDate(request.closedAt) }}</template>
+          {{ $t('mentoring.requests.sent_on', { date: format.longDate(request.createdAt) }) }}
+          <template v-if="request.status === 'pending'"> · {{ $t('mentoring.requests.answer_before', { date: format.longDate(request.expiresAt) }) }}</template>
+          <template v-else-if="request.status === 'accepted' && request.acceptedAt"> · {{ $t('mentoring.requests.accepted_on', { date: format.longDate(request.acceptedAt) }) }}</template>
+          <template v-else-if="request.closedAt"> · {{ $t('mentoring.requests.ended_on', { date: format.longDate(request.closedAt) }) }}</template>
         </p>
 
         <details class="request-card__message">
-          <summary>Mon message</summary>
+          <summary>{{ $t('mentoring.requests.my_message') }}</summary>
           <p>{{ request.message }}</p>
         </details>
 
         <p v-if="request.mentorNote && request.status !== 'pending'" class="request-card__note">
-          <strong>{{ request.status === 'refused' ? 'Réponse du mentor' : 'Note' }} :</strong> {{ request.mentorNote }}
+          <strong>{{ request.status === 'refused' ? $t('mentoring.requests.mentor_answer') : $t('mentoring.requests.note') }}</strong> {{ request.mentorNote }}
         </p>
         <p v-if="request.closeReason" class="request-card__note">
-          <strong>Motif de clôture{{ request.closedByMe ? ' (vous)' : '' }} :</strong> {{ request.closeReason }}
+          <strong>{{ request.closedByMe ? $t('mentoring.requests.close_reason_me') : $t('mentoring.requests.close_reason') }}</strong> {{ request.closeReason }}
         </p>
 
+        <MentoringContactCard v-if="request.contact" :title="$t('mentoring.requests.contact_title')" :contact="request.contact" />
+
         <div class="request-card__actions">
-          <NuxtLink v-if="request.status === 'accepted'" :to="`/dashboard/messages/${request.id}`" class="btn btn--primary btn--sm">
-            Ouvrir la conversation
-          </NuxtLink>
-          <NuxtLink v-else-if="request.status === 'closed'" :to="`/dashboard/messages/${request.id}`" class="btn btn--outline btn--sm">
-            Relire la conversation
-          </NuxtLink>
+          <NuxtLinkLocale v-if="request.status === 'accepted'" :to="`/dashboard/messages/${request.id}`" class="btn btn--primary btn--sm">
+            {{ $t('mentoring.requests.open_chat') }}
+          </NuxtLinkLocale>
+          <NuxtLinkLocale v-else-if="request.status === 'closed'" :to="`/dashboard/messages/${request.id}`" class="btn btn--outline btn--sm">
+            {{ $t('mentoring.requests.reread_chat') }}
+          </NuxtLinkLocale>
           <button
             v-if="request.status === 'pending'"
             type="button"
@@ -66,17 +64,20 @@
             :disabled="cancelling === request.id"
             @click="cancelRequest(request.id)"
           >
-            {{ cancelling === request.id ? 'Annulation…' : 'Annuler la demande' }}
+            {{ cancelling === request.id ? $t('mentoring.requests.cancelling') : $t('mentoring.requests.cancel') }}
           </button>
         </div>
+        <p v-if="cancelError?.id === request.id" class="request-card__error" role="alert">{{ cancelError.message }}</p>
       </li>
     </ul>
   </div>
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: 'dashboard', title: 'Mes demandes' } as any)
-useSeoMeta({ title: 'Mes demandes de mentorat · CAP ALI', robots: 'noindex' })
+definePageMeta({ layout: 'dashboard', titleKey: 'common.layout.requests' })
+const { t } = useI18n()
+const format = useLocaleFormat()
+useSeoMeta({ title: () => t('mentoring.requests.title') })
 
 const BUSINESS_DAYS = 5
 
@@ -88,43 +89,35 @@ interface MyRequest {
   expiresAt: string
   createdAt: string
   updatedAt: string
+  acceptedAt: string | null
   closedAt: string | null
   closeReason: string | null
   closedByMe: boolean
+  contact: { email: string, whatsapp: string | null } | null
   mentor: { id: string, name: string, avatarUrl: string | null, currentProfession: string | null, cityInFrance: string | null }
 }
 
 const { data, pending, error, refresh } = await useFetch<{ data: MyRequest[] }>('/api/mentorships/my-requests')
 const requests = computed(() => data.value?.data ?? [])
 const cancelling = ref<string | null>(null)
-
-const labels: Record<MyRequest['status'], string> = {
-  pending: 'En attente',
-  accepted: 'Acceptée',
-  refused: 'Refusée',
-  cancelled: 'Annulée',
-  closed: 'Terminée',
-}
+const cancelError = ref<{ id: string, message: string } | null>(null)
 
 /** Une demande annulée après sa date limite l'a été par la tâche d'expiration, pas par le membre. */
 function statusLabel(request: MyRequest) {
-  if (request.status === 'cancelled' && new Date(request.updatedAt) >= new Date(request.expiresAt)) return 'Expirée'
-  return labels[request.status]
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  if (request.status === 'cancelled' && new Date(request.updatedAt) >= new Date(request.expiresAt)) return t('mentoring.status.expired')
+  return t(`mentoring.status.${request.status}`)
 }
 
 async function cancelRequest(id: string) {
-  if (!confirm('Annuler cette demande ? Le mentor ne pourra plus y répondre.')) return
+  if (!window.confirm(t('mentoring.requests.cancel_confirm'))) return
   cancelling.value = id
+  cancelError.value = null
   try {
     await $fetch(`/api/mentorships/${id}/cancel`, { method: 'POST' })
     await refresh()
   }
   catch (err) {
-    alert(apiErrorMessage(err, 'Annulation impossible.'))
+    cancelError.value = { id, message: apiErrorMessage(err, t('mentoring.requests.cancel_failed')) }
   }
   finally {
     cancelling.value = null
@@ -133,6 +126,7 @@ async function cancelRequest(id: string) {
 </script>
 
 <style scoped>
+.request-card__error { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--red-600); }
 .page-header { margin-bottom: var(--space-6); }
 .page-title { font-family: var(--font-serif); font-size: var(--text-2xl); color: var(--neutral-900); margin-bottom: var(--space-2); }
 .page-subtitle { color: var(--neutral-600); font-size: var(--text-sm); line-height: 1.5; max-width: 60ch; }

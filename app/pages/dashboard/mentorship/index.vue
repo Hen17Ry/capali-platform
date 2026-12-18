@@ -1,244 +1,281 @@
 <template>
   <div class="mentorship-page">
     <div class="page-header">
-      <h1 class="page-title">Mes Mentorés & Demandes</h1>
-      <p class="page-subtitle">Gérez vos demandes de mentorat et suivez vos mentorés actuels.</p>
+      <h1 class="page-title">{{ $t('mentoring.mentor_side.title') }}</h1>
+      <p class="page-subtitle">{{ $t('mentoring.mentor_side.intro') }}</p>
+      <p v-if="maxMentees" class="page-subtitle">{{ $t('mentoring.mentor_side.capacity', { active: acceptedRequests.length, max: maxMentees }) }}</p>
     </div>
 
-    <!-- Tabs -->
-    <div class="tabs">
-      <button 
-        class="tab-btn" 
-        :class="{ active: currentTab === 'pending' }" 
-        @click="currentTab = 'pending'"
-      >
-        Demandes en attente ({{ pendingRequests.length }})
-      </button>
-      <button 
-        class="tab-btn" 
-        :class="{ active: currentTab === 'accepted' }" 
-        @click="currentTab = 'accepted'"
-      >
-        Mes mentorés actifs ({{ acceptedRequests.length }})
-      </button>
+    <div class="tabs" role="tablist" :aria-label="$t('mentoring.mentor_side.tabs_label')">
       <button
+        v-for="tab in tabs"
+        :id="`tab-${tab.key}`"
+        :key="tab.key"
+        type="button"
+        role="tab"
         class="tab-btn"
-        :class="{ active: currentTab === 'history' }"
-        @click="currentTab = 'history'"
+        :class="{ active: currentTab === tab.key }"
+        :aria-selected="currentTab === tab.key"
+        aria-controls="mentorship-panel"
+        @click="currentTab = tab.key"
       >
-        Historique ({{ historyRequests.length }})
+        {{ tab.label }}
       </button>
     </div>
 
-    <div v-if="pending" class="loading-state">Chargement...</div>
+    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    <p v-if="actionError" class="notice notice--error" role="alert">{{ actionError }}</p>
 
-    <!-- Requests List -->
-    <div v-else class="requests-list">
+    <UiSkeletonList v-if="pending" :count="2" :label="$t('common.states.loading')" />
+
+    <div v-else id="mentorship-panel" class="requests-list" role="tabpanel" :aria-labelledby="`tab-${currentTab}`">
       <template v-if="currentTab === 'pending'">
-        <div v-if="pendingRequests.length === 0" class="empty-state">
-          Aucune demande en attente.
-        </div>
+        <div v-if="pendingRequests.length === 0" class="empty-state">{{ $t('mentoring.mentor_side.empty_pending') }}</div>
         <div v-for="req in pendingRequests" v-else :key="req.id" class="request-card">
           <div class="card-header">
             <div class="user-info">
-              <img v-if="req.mentee.avatarUrl" :src="req.mentee.avatarUrl" class="avatar" >
-              <div v-else class="avatar-placeholder">{{ req.mentee.name[0] }}</div>
+              <UiUserAvatar :src="req.mentee.avatarUrl" :name="req.mentee.name" :size="48" decorative />
               <div>
                 <h3 class="mentee-name">{{ req.mentee.name }}</h3>
                 <p v-if="req.studentProfile?.educationLevel" class="mentee-school">
-                  {{ req.studentProfile.educationLevel }} 
-                  <span v-if="req.studentProfile.schoolName">à {{ req.studentProfile.schoolName }}</span>
+                  {{ req.studentProfile.schoolName ? $t('mentoring.mentor_side.level_school', { level: levelLabel(req.studentProfile.educationLevel), school: req.studentProfile.schoolName }) : levelLabel(req.studentProfile.educationLevel) }}
                 </p>
               </div>
             </div>
             <div class="request-date">
-              Il y a {{ Math.round((new Date().getTime() - new Date(req.createdAt).getTime()) / (1000 * 3600 * 24)) }} jours
+              <span>{{ $t('mentoring.mentor_side.received', { when: format.relative(req.createdAt) }) }}</span>
+              <strong>{{ $t('mentoring.mentor_side.answer_before', { date: format.longDate(req.expiresAt) }) }}</strong>
             </div>
           </div>
-          
           <div class="card-body">
-            <p class="section-label">Message de motivation :</p>
+            <p class="section-label">{{ $t('mentoring.mentor_side.motivation') }}</p>
             <p class="text-content request-message">{{ req.message }}</p>
-
-            <p class="section-label mt-3">Projet / Villes ciblées :</p>
-            <p class="text-content">
-              Arrivée prévue : {{ req.studentProfile?.arrivalDate }} <br >
-              <span v-if="req.studentProfile?.targetedCities?.length">
-                Villes : {{ req.studentProfile.targetedCities.join(', ') }}
-              </span>
-            </p>
-            
-            <p class="section-label mt-3">Besoins :</p>
-            <div class="tags">
-              <span v-for="need in req.studentProfile?.needsHelp" :key="need" class="tag">{{ need }}</span>
-            </div>
+            <template v-if="req.studentProfile?.arrivalDate || req.studentProfile?.targetedCities?.length">
+              <p class="section-label mt-3">{{ $t('mentoring.mentor_side.project') }}</p>
+              <p class="text-content">
+                <template v-if="req.studentProfile?.arrivalDate">{{ $t('mentoring.mentor_side.arrival', { date: format.longDate(req.studentProfile.arrivalDate) }) }}<br></template>
+                <template v-if="req.studentProfile?.targetedCities?.length">{{ $t('mentoring.mentor_side.cities', { cities: req.studentProfile.targetedCities.join(', ') }) }}</template>
+              </p>
+            </template>
+            <template v-if="req.studentProfile?.needsHelp?.length">
+              <p class="section-label mt-3">{{ $t('mentoring.mentor_side.needs') }}</p>
+              <div class="tags">
+                <span v-for="need in req.studentProfile.needsHelp" :key="need" class="tag">{{ topicLabel(need) }}</span>
+              </div>
+            </template>
           </div>
-          
           <div class="card-footer">
-            <button class="btn btn--outline btn--sm" @click="viewDetails(req)">Consulter le profil complet</button>
+            <button type="button" class="btn btn--outline btn--sm" @click="viewDetails(req)">{{ $t('mentoring.mentor_side.view_profile') }}</button>
             <div class="actions">
-              <button class="btn btn--danger btn--sm" @click="openRefuseModal(req)">Refuser</button>
-              <button class="btn btn--primary btn--sm" @click="acceptRequest(req.id)">Accepter</button>
+              <button type="button" class="btn btn--danger btn--sm" :disabled="isUpdating" @click="openRefuseModal(req)">{{ $t('mentoring.mentor_side.refuse') }}</button>
+              <button type="button" class="btn btn--primary btn--sm" :disabled="isUpdating" @click="acceptRequest(req.id)">{{ $t('mentoring.mentor_side.accept') }}</button>
             </div>
           </div>
         </div>
       </template>
 
       <template v-if="currentTab === 'accepted'">
-        <div v-if="acceptedRequests.length === 0" class="empty-state">
-          Vous n'avez aucun mentoré actif pour le moment.
-        </div>
+        <div v-if="acceptedRequests.length === 0" class="empty-state">{{ $t('mentoring.mentor_side.empty_active') }}</div>
         <div v-for="req in acceptedRequests" v-else :key="req.id" class="request-card">
           <div class="card-header">
             <div class="user-info">
-              <img v-if="req.mentee.avatarUrl" :src="req.mentee.avatarUrl" class="avatar" >
-              <div v-else class="avatar-placeholder">{{ req.mentee.name[0] }}</div>
+              <UiUserAvatar :src="req.mentee.avatarUrl" :name="req.mentee.name" :size="48" decorative />
               <div>
                 <h3 class="mentee-name">{{ req.mentee.name }}</h3>
-                <span class="badge badge--success">Mentoré actif</span>
+                <span class="badge badge--success">{{ $t('mentoring.mentor_side.active_badge') }}</span>
               </div>
             </div>
+            <div v-if="req.acceptedAt" class="request-date">{{ $t('mentoring.requests.accepted_on', { date: format.longDate(req.acceptedAt) }) }}</div>
           </div>
-          <div class="card-footer" style="justify-content: flex-start;">
-            <button class="btn btn--outline btn--sm" @click="viewDetails(req)">Consulter le profil</button>
-            <NuxtLink :to="`/dashboard/messages/${req.id}`" class="btn btn--primary btn--sm">Ouvrir la conversation</NuxtLink>
+          <div v-if="req.contact" class="card-body">
+            <MentoringContactCard :title="$t('mentoring.mentor_side.contact_title')" :contact="req.contact" />
+          </div>
+          <div class="card-footer card-footer--start">
+            <button type="button" class="btn btn--outline btn--sm" @click="viewDetails(req)">{{ $t('mentoring.mentor_side.view_profile') }}</button>
+            <NuxtLinkLocale :to="`/dashboard/messages/${req.id}`" class="btn btn--primary btn--sm">{{ $t('mentoring.mentor_side.open_chat') }}</NuxtLinkLocale>
           </div>
         </div>
       </template>
 
       <template v-if="currentTab === 'history'">
-        <div v-if="historyRequests.length === 0" class="empty-state">
-          Aucune relation terminée, demande refusée ou expirée pour le moment.
-        </div>
+        <div v-if="historyRequests.length === 0" class="empty-state">{{ $t('mentoring.mentor_side.empty_history') }}</div>
         <div v-for="req in historyRequests" v-else :key="req.id" class="request-card">
           <div class="card-header">
             <div class="user-info">
-              <img v-if="req.mentee.avatarUrl" :src="req.mentee.avatarUrl" class="avatar" alt="" >
-              <div v-else class="avatar-placeholder">{{ req.mentee.name[0] }}</div>
+              <UiUserAvatar :src="req.mentee.avatarUrl" :name="req.mentee.name" :size="48" decorative />
               <div>
                 <h3 class="mentee-name">{{ req.mentee.name }}</h3>
-                <span class="badge" :class="`badge--${req.status}`">{{ historyLabels[req.status] }}</span>
+                <span class="badge" :class="`badge--${req.status}`">{{ $t(`mentoring.mentor_side.history.${req.status}`) }}</span>
               </div>
             </div>
-            <div class="request-date">{{ formatDate(req.closedAt || req.createdAt) }}</div>
+            <div class="request-date">{{ format.longDate(req.closedAt || req.updatedAt || req.createdAt) }}</div>
           </div>
           <div v-if="req.closeReason" class="card-body">
-            <p class="section-label">Motif de clôture :</p>
+            <p class="section-label">{{ $t('mentoring.mentor_side.close_reason') }}</p>
             <p class="text-content">{{ req.closeReason }}</p>
           </div>
-          <div v-if="req.status === 'closed'" class="card-footer" style="justify-content: flex-start;">
-            <NuxtLink :to="`/dashboard/messages/${req.id}`" class="btn btn--outline btn--sm">Relire la conversation</NuxtLink>
+          <div v-if="req.status === 'closed'" class="card-footer card-footer--start">
+            <NuxtLinkLocale :to="`/dashboard/messages/${req.id}`" class="btn btn--outline btn--sm">{{ $t('mentoring.mentor_side.reread_chat') }}</NuxtLinkLocale>
           </div>
         </div>
       </template>
     </div>
 
-    <!-- Modals -->
-    <UiBaseModal v-model="showDetailsModal" :title="'Profil de ' + selectedReq?.mentee.name">
+    <UiBaseModal v-model="showDetailsModal" :title="$t('mentoring.mentor_side.details_title', { name: selectedReq?.mentee.name ?? '' })">
       <div v-if="selectedReq" class="profile-details">
-        <h4 class="detail-title">À propos</h4>
-        <p class="detail-text">{{ selectedReq.studentProfile?.presentation }}</p>
-        
-        <h4 class="detail-title mt-4">Projet Académique</h4>
+        <h4 class="detail-title">{{ $t('mentoring.mentor_side.about') }}</h4>
+        <p class="detail-text">{{ selectedReq.studentProfile?.presentation || $t('common.states.none') }}</p>
+        <h4 class="detail-title mt-4">{{ $t('mentoring.mentor_side.academic') }}</h4>
         <ul class="detail-list">
-          <li><strong>Niveau :</strong> {{ selectedReq.studentProfile?.educationLevel }}</li>
-          <li><strong>École :</strong> {{ selectedReq.studentProfile?.schoolName || 'Non précisé' }}</li>
-          <li><strong>Date d'arrivée :</strong> {{ selectedReq.studentProfile?.arrivalDate }}</li>
+          <li><strong>{{ $t('mentoring.mentor_side.level') }}</strong> {{ levelLabel(selectedReq.studentProfile?.educationLevel) || $t('mentoring.mentor_side.not_specified') }}</li>
+          <li><strong>{{ $t('mentoring.mentor_side.school') }}</strong> {{ selectedReq.studentProfile?.schoolName || $t('mentoring.mentor_side.not_specified') }}</li>
+          <li><strong>{{ $t('mentoring.mentor_side.arrival_label') }}</strong> {{ selectedReq.studentProfile?.arrivalDate ? format.longDate(selectedReq.studentProfile.arrivalDate) : $t('mentoring.mentor_side.not_specified') }}</li>
         </ul>
-        
-        <h4 class="detail-title mt-4">Besoins spécifiques</h4>
-        <div class="tags">
-          <span v-for="need in selectedReq.studentProfile?.needsHelp" :key="need" class="tag">{{ need }}</span>
-        </div>
+        <template v-if="selectedReq.studentProfile?.needsHelp?.length">
+          <h4 class="detail-title mt-4">{{ $t('mentoring.mentor_side.specific_needs') }}</h4>
+          <div class="tags">
+            <span v-for="need in selectedReq.studentProfile.needsHelp" :key="need" class="tag">{{ topicLabel(need) }}</span>
+          </div>
+        </template>
       </div>
       <template #footer>
-        <button class="btn btn--outline" @click="showDetailsModal = false">Fermer</button>
+        <button type="button" class="btn btn--outline" @click="showDetailsModal = false">{{ $t('common.actions.close') }}</button>
         <template v-if="selectedReq?.status === 'pending'">
-          <button class="btn btn--danger" @click="showDetailsModal = false; openRefuseModal(selectedReq)">Refuser</button>
-          <button class="btn btn--primary" @click="showDetailsModal = false; acceptRequest(selectedReq.id)">Accepter</button>
+          <button type="button" class="btn btn--danger" @click="showDetailsModal = false; openRefuseModal(selectedReq)">{{ $t('mentoring.mentor_side.refuse') }}</button>
+          <button type="button" class="btn btn--primary" @click="showDetailsModal = false; acceptRequest(selectedReq.id)">{{ $t('mentoring.mentor_side.accept') }}</button>
         </template>
       </template>
     </UiBaseModal>
 
-    <UiBaseModal v-model="showRefuseModal" title="Refuser la demande">
-      <p>Vous êtes sur le point de refuser la demande de <strong>{{ selectedReq?.mentee.name }}</strong>.</p>
-      <p class="text-sm mt-2 text-neutral-500">Vous pouvez ajouter un mot d'explication (optionnel) :</p>
-      <textarea v-model="mentorNote" class="form-textarea mt-2" rows="3" placeholder="Ex: Désolé, je n'ai plus de disponibilité actuellement..."/>
-      
+    <UiBaseModal v-model="showRefuseModal" :title="$t('mentoring.mentor_side.refuse_title')">
+      <p>{{ $t('mentoring.mentor_side.refuse_intro', { name: selectedReq?.mentee.name ?? '' }) }}</p>
+      <label for="refuse-note" class="text-sm mt-2 text-neutral-500 refuse-label">{{ $t('mentoring.mentor_side.refuse_note') }}</label>
+      <textarea id="refuse-note" v-model="mentorNote" class="form-textarea mt-2" rows="3" maxlength="1000" :placeholder="$t('mentoring.mentor_side.refuse_placeholder')" />
       <template #footer>
-        <button class="btn btn--outline" @click="showRefuseModal = false">Annuler</button>
-        <button class="btn btn--danger" :disabled="isUpdating" @click="refuseRequest">Confirmer le refus</button>
+        <button type="button" class="btn btn--outline" @click="showRefuseModal = false">{{ $t('common.actions.cancel') }}</button>
+        <button type="button" class="btn btn--danger" :disabled="isUpdating" @click="refuseRequest">{{ $t('mentoring.mentor_side.refuse_confirm') }}</button>
       </template>
     </UiBaseModal>
   </div>
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: 'dashboard', title: 'Mes Mentorés' } as any)
+definePageMeta({ layout: 'dashboard', titleKey: 'common.layout.mentees' })
+const { t, te } = useI18n()
+const format = useLocaleFormat()
+const { topicLabel } = useLabels()
+useSeoMeta({ title: () => t('mentoring.mentor_side.title') })
 
-const currentTab = ref('pending')
-const { data: response, pending, refresh } = await useFetch<{ data: any[] }>('/api/mentorships/mentor-requests')
+interface MentorRequest {
+  id: string
+  status: 'pending' | 'accepted' | 'refused' | 'cancelled' | 'closed'
+  message: string
+  createdAt: string
+  updatedAt?: string
+  expiresAt: string
+  acceptedAt: string | null
+  closedAt: string | null
+  closeReason: string | null
+  contact: { email: string, whatsapp: string | null } | null
+  mentee: { id: string, name: string, avatarUrl: string | null }
+  studentProfile: {
+    educationLevel: string | null
+    schoolName: string | null
+    arrivalDate: string | null
+    needsHelp: string[] | null
+    targetedCities: string[] | null
+    presentation: string | null
+  } | null
+}
+
+type Tab = 'pending' | 'accepted' | 'history'
+const currentTab = ref<Tab>('pending')
+const { data: response, pending, refresh } = await useFetch<{ data: MentorRequest[] }>('/api/mentorships/mentor-requests')
+const { data: profile } = await useFetch<{ data: { mentorProfile: { maxMentees: number } | null } }>('/api/user/profile', { key: 'mentor-capacity' })
+const maxMentees = computed(() => profile.value?.data.mentorProfile?.maxMentees ?? null)
+
 const requests = computed(() => response.value?.data || [])
-
 const pendingRequests = computed(() => requests.value.filter(r => r.status === 'pending'))
 const acceptedRequests = computed(() => requests.value.filter(r => r.status === 'accepted'))
 const historyRequests = computed(() => requests.value.filter(r => ['closed', 'refused', 'cancelled'].includes(r.status)))
-const historyLabels: Record<string, string> = { closed: 'Relation terminée', refused: 'Demande refusée', cancelled: 'Annulée ou expirée' }
+const tabs = computed<Array<{ key: Tab, label: string }>>(() => [
+  { key: 'pending', label: t('mentoring.mentor_side.tab_pending', { n: pendingRequests.value.length }) },
+  { key: 'accepted', label: t('mentoring.mentor_side.tab_active', { n: acceptedRequests.value.length }) },
+  { key: 'history', label: t('mentoring.mentor_side.tab_history', { n: historyRequests.value.length }) },
+])
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+/** Niveaux d'études enregistrés en français (valeurs historiques) : libellé traduit si connu. */
+function levelLabel(value?: string | null) {
+  if (!value) return ''
+  return te(`account.student.levels.${value}`) ? t(`account.student.levels.${value}`) : value
 }
 
-const selectedReq = ref<any>(null)
+const selectedReq = ref<MentorRequest | null>(null)
 const showDetailsModal = ref(false)
 const showRefuseModal = ref(false)
 const mentorNote = ref('')
 const isUpdating = ref(false)
+const notice = ref('')
+const actionError = ref('')
 
-function viewDetails(req: any) {
+function viewDetails(req: MentorRequest) {
   selectedReq.value = req
   showDetailsModal.value = true
 }
 
-function openRefuseModal(req: any) {
+function openRefuseModal(req: MentorRequest) {
   selectedReq.value = req
   mentorNote.value = ''
   showRefuseModal.value = true
 }
 
 async function acceptRequest(id: string) {
+  isUpdating.value = true
+  notice.value = ''
+  actionError.value = ''
   try {
-    await $fetch(`/api/mentorships/${id}/status`, {
-      method: 'PATCH',
-      body: { status: 'accepted' }
-    })
-    alert('Demande acceptée avec succès !')
+    await $fetch(`/api/mentorships/${id}/status`, { method: 'PATCH', body: { status: 'accepted' } })
+    notice.value = t('mentoring.mentor_side.accepted_toast')
     await refresh()
-  } catch (err: any) {
-    alert(err?.data?.message || 'Erreur lors de l\'acceptation.')
+    currentTab.value = 'accepted'
+  }
+  catch (err) {
+    actionError.value = apiErrorMessage(err, t('mentoring.mentor_side.accept_failed'))
+  }
+  finally {
+    isUpdating.value = false
   }
 }
 
 async function refuseRequest() {
   if (!selectedReq.value) return
   isUpdating.value = true
+  notice.value = ''
+  actionError.value = ''
   try {
     await $fetch(`/api/mentorships/${selectedReq.value.id}/status`, {
       method: 'PATCH',
-      body: { status: 'refused', mentorNote: mentorNote.value }
+      body: { status: 'refused', mentorNote: mentorNote.value.trim() || undefined },
     })
     showRefuseModal.value = false
-    alert('Demande refusée.')
     await refresh()
-  } catch (err: any) {
-    alert(err?.data?.message || 'Erreur lors du refus.')
-  } finally {
+  }
+  catch (err) {
+    showRefuseModal.value = false
+    actionError.value = apiErrorMessage(err, t('mentoring.mentor_side.refuse_failed'))
+  }
+  finally {
     isUpdating.value = false
   }
 }
 </script>
 
 <style scoped>
+.notice { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--green-50); color: var(--green-700); font-size: var(--text-sm); }
+.notice--error { background: var(--red-50); color: var(--red-700, var(--red-600)); }
+.card-footer--start { justify-content: flex-start !important; }
+.refuse-label { display: block; }
+.request-date { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .page-header {
   margin-bottom: var(--space-6);
 }

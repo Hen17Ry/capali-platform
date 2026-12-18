@@ -1,97 +1,171 @@
 <template>
   <div>
     <div class="welcome-card">
-      <h1 class="welcome-title">Bonjour, {{ profile?.name }} 👋</h1>
-      <p class="welcome-subtitle">Bienvenue sur votre espace CAP ALI.</p>
+      <h1 class="welcome-title">{{ $t('account.home.hello', { name: firstName }) }}</h1>
+      <p class="welcome-subtitle">{{ $t('account.home.welcome') }}</p>
     </div>
 
-    <div v-if="profile?.status === 'mentor'" class="dashboard-stats">
-      <div class="stat-card">
-        <div class="stat-value">{{ stats.pendingRequests || 0 }}</div>
-        <div class="stat-label">Demandes en attente</div>
+    <p v-if="justVerified" class="banner banner--success" role="status">{{ $t('account.home.verified') }}</p>
+    <section v-else-if="profile && !profile.emailVerifiedAt" class="banner banner--warning" aria-labelledby="verify-title">
+      <div>
+        <h2 id="verify-title" class="banner__title">{{ $t('account.home.verify_title') }}</h2>
+        <p>{{ $t('account.home.verify_text') }}</p>
+        <p v-if="resendState === 'sent'" role="status" class="banner__feedback">{{ $t('account.home.verify_sent') }}</p>
+        <p v-else-if="resendState === 'failed'" role="alert" class="banner__feedback">{{ resendError }}</p>
       </div>
-      <div class="stat-card">
-        <div class="stat-value" style="color: var(--blue-600)">{{ stats.activeMentees || 0 }}</div>
-        <div class="stat-label">Mentorés actifs</div>
+      <button type="button" class="btn btn--outline btn--sm" :disabled="resendState === 'sending' || resendState === 'sent'" @click="resend">
+        {{ $t('account.home.verify_resend') }}
+      </button>
+    </section>
+
+    <template v-if="profile?.status === 'mentor'">
+      <section v-if="reviewStatus && reviewStatus !== 'validated'" class="banner" :class="reviewStatus === 'refused' ? 'banner--error' : 'banner--info'" aria-labelledby="review-title">
+        <div>
+          <h2 id="review-title" class="banner__title">{{ $t('account.home.mentor_review') }}</h2>
+          <p>{{ $t(`account.mentor_settings.review.${reviewStatus}`) }}</p>
+          <p v-if="profile.mentorProfile?.reviewNote"><strong>{{ $t('account.mentor_settings.review.team_note') }}</strong> {{ profile.mentorProfile.reviewNote }}</p>
+        </div>
+        <NuxtLinkLocale to="/dashboard/profile" class="btn btn--outline btn--sm">{{ $t('common.layout.profile') }}</NuxtLinkLocale>
+      </section>
+      <div class="dashboard-stats">
+        <div class="stat-card">
+          <div class="stat-value">{{ format.number(stats.pendingRequests ?? 0) }}</div>
+          <div class="stat-label">{{ $t('account.home.pending_requests') }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value stat-value--blue">{{ format.number(stats.activeMentees ?? 0) }}</div>
+          <div class="stat-label">{{ $t('account.home.active_mentees') }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value stat-value--muted">{{ format.number(profile?.mentorProfile?.maxMentees ?? 0) }}</div>
+          <div class="stat-label">{{ $t('account.home.max_mentees') }}</div>
+        </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-value" style="color: var(--neutral-600)">{{ profile?.mentorProfile?.maxMentees || 0 }}</div>
-        <div class="stat-label">Mentorés max autorisés</div>
+      <div class="mt-8">
+        <NuxtLinkLocale to="/dashboard/mentorship" class="btn btn--primary">{{ $t('account.home.answer_requests') }}</NuxtLinkLocale>
       </div>
-    </div>
+    </template>
 
     <template v-else-if="profile">
+      <NuxtLinkLocale v-if="activeRequest" to="/dashboard/requests" class="active-request">
+        <span class="active-request__label">{{ $t('account.home.active_request') }}</span>
+        <span>{{ $t('account.home.active_request_text', { name: activeRequest.mentor.name, status: $t(`mentoring.status.${activeRequest.status}`) }) }}</span>
+      </NuxtLinkLocale>
+
       <div class="dashboard-stats mb-8">
         <div class="stat-card">
-          <div class="stat-value">{{ stats.upcomingEvents }}</div>
-          <div class="stat-label">Événements à venir</div>
+          <div class="stat-value">{{ format.number(stats.upcomingEvents ?? 0) }}</div>
+          <div class="stat-label">{{ $t('account.home.upcoming_events') }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value">{{ stats.totalResources }}</div>
-          <div class="stat-label">Ressources utiles</div>
+          <div class="stat-value">{{ format.number(stats.totalResources ?? 0) }}</div>
+          <div class="stat-label">{{ $t('account.home.resources') }}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value">{{ stats.activeForumMembers }}</div>
-          <div class="stat-label">Membres actifs forum</div>
+          <div class="stat-value">{{ format.number(stats.activeForumMembers ?? 0) }}</div>
+          <div class="stat-label">{{ $t('account.home.forum_members') }}</div>
         </div>
       </div>
 
       <div class="quick-links">
-        <NuxtLink to="/forum" class="quick-link-card forum-card">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <h3>Forum communautaire</h3>
-          <p>Posez vos questions et échangez.</p>
-        </NuxtLink>
-        <NuxtLink to="/events" class="quick-link-card events-card">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <h3>Événements</h3>
-          <p>Participez à nos webinaires et rencontres.</p>
-        </NuxtLink>
-        <NuxtLink to="/resources" class="quick-link-card resources-card">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          <h3>Ressources</h3>
-          <p>Guides et documents utiles pour votre projet.</p>
-        </NuxtLink>
+        <NuxtLinkLocale v-for="link in quickLinks" :key="link.to" :to="link.to" class="quick-link-card" :class="link.class">
+          <!-- eslint-disable-next-line vue/no-v-html -- icônes SVG statiques définies dans ce fichier -->
+          <span class="quick-link-card__icon" aria-hidden="true" v-html="link.icon" />
+          <h2 class="quick-link-card__title">{{ $t(`account.home.quick.${link.key}_title`) }}</h2>
+          <p>{{ $t(`account.home.quick.${link.key}_text`) }}</p>
+        </NuxtLinkLocale>
       </div>
 
       <div class="mt-12">
         <div class="section-header">
-          <h2 class="section-title">Mentors recommandés pour vous</h2>
-          <NuxtLink to="/dashboard/mentors" class="btn btn--outline btn--sm">Voir tous les mentors</NuxtLink>
+          <h2 class="section-title">{{ $t('account.home.recommended') }}</h2>
+          <NuxtLinkLocale to="/dashboard/mentors" class="btn btn--outline btn--sm">{{ $t('account.home.see_all_mentors') }}</NuxtLinkLocale>
         </div>
-        <RecommendedMentors />
+        <DashboardRecommendedMentors />
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: 'dashboard', title: 'Accueil' } as any)
+definePageMeta({ layout: 'dashboard', titleKey: 'common.layout.home' })
+const { t } = useI18n()
+const localePath = useLocalePath()
+const route = useRoute()
+const format = useLocaleFormat()
+const { fetchSession } = useAuth()
 
-const { data: response } = await useFetch<{ data: any }>('/api/user/profile')
+interface DashboardProfile {
+  name: string
+  status: string
+  emailVerifiedAt: string | null
+  mentorProfile: { maxMentees: number, currentProfession: string | null, presentation: string | null, experiences: unknown[] | null, reviewStatus?: string, reviewNote?: string | null } | null
+  studentProfile: { educationLevel: string | null, arrivalDate: string | null, presentation: string | null } | null
+}
+interface DashboardStats { pendingRequests?: number, activeMentees?: number, upcomingEvents?: number, totalResources?: number, activeForumMembers?: number }
+
+const { data: response } = await useFetch<{ data: DashboardProfile }>('/api/user/profile')
 const profile = computed(() => response.value?.data)
+const firstName = computed(() => profile.value?.name.trim().split(/\s+/)[0] ?? '')
+const reviewStatus = computed(() => profile.value?.mentorProfile?.reviewStatus)
+const { data: statsResponse } = await useFetch<DashboardStats>('/api/user/dashboard-stats')
+const stats = computed<DashboardStats>(() => statsResponse.value ?? {})
+const { data: myRequests } = await useFetch<{ data: Array<{ status: string, mentor: { name: string } }> }>('/api/mentorships/my-requests', {
+  key: 'my-requests-summary',
+  immediate: profile.value?.status !== 'mentor',
+})
+const activeRequest = computed(() => myRequests.value?.data.find(request => request.status === 'pending' || request.status === 'accepted'))
+const justVerified = computed(() => route.query.verification === 'success')
 
-const { data: statsResponse } = await useFetch<any>('/api/user/dashboard-stats')
-const stats = computed(() => statsResponse.value || { upcomingEvents: 0, totalResources: 0, activeForumMembers: 0 })
+const quickLinks = [
+  { key: 'forum', to: '/forum', class: 'forum-card', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' },
+  { key: 'events', to: '/events', class: 'events-card', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
+  { key: 'resources', to: '/resources', class: 'resources-card', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' },
+  { key: 'orientation', to: '/orientation', class: 'orientation-card', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>' },
+]
 
-// Mandatory completion check
-if (import.meta.client && profile.value) {
-  if (profile.value.status === 'mentor') {
-    const m = profile.value.mentorProfile
-    if (!m?.currentProfession || !m?.presentation || !m?.experiences?.length) {
-      navigateTo('/dashboard/profile?require_completion=1')
-    }
-  } else {
-    // For students / mentees
-    const s = profile.value.studentProfile
-    if (!s?.educationLevel || !s?.arrivalDate || !s?.presentation) {
-      navigateTo('/dashboard/profile?require_completion=1')
-    }
+const resendState = ref<'idle' | 'sending' | 'sent' | 'failed'>('idle')
+const resendError = ref('')
+async function resend() {
+  resendState.value = 'sending'
+  try {
+    await $fetch('/api/auth/resend-verification', { method: 'POST' })
+    resendState.value = 'sent'
   }
+  catch (error) {
+    resendError.value = apiErrorMessage(error, t('account.home.verify_failed'))
+    resendState.value = 'failed'
+  }
+}
+
+// Retour du lien de confirmation : la session est rafraîchie (emailVerified) pour débloquer les actions.
+onMounted(() => {
+  if (justVerified.value) void fetchSession()
+})
+
+// Profil obligatoire avant d'utiliser l'espace (parcours du cahier des charges : profil complet pour être mis en relation).
+if (import.meta.client && profile.value) {
+  const incomplete = profile.value.status === 'mentor'
+    ? !profile.value.mentorProfile?.currentProfession || !profile.value.mentorProfile?.presentation || !profile.value.mentorProfile?.experiences?.length
+    : !profile.value.studentProfile?.educationLevel || !profile.value.studentProfile?.arrivalDate || !profile.value.studentProfile?.presentation
+  if (incomplete) navigateTo(localePath('/dashboard/profile?require_completion=1'))
 }
 </script>
 
 <style scoped>
+.banner { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-6); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); font-size: var(--text-sm); line-height: 1.5; border: 1px solid transparent; }
+.banner--warning { background: var(--gold-50); border-color: var(--gold-200, #f5e3b3); color: var(--neutral-800); }
+.banner--info { background: var(--neutral-50); border-color: var(--neutral-200); color: var(--neutral-800); }
+.banner--error { background: var(--red-50); border-color: var(--red-100, #fecaca); color: var(--neutral-800); }
+.banner--success { background: var(--green-50); color: var(--green-700); font-weight: 600; }
+.banner__title { font-size: var(--text-base); font-weight: 700; margin-bottom: var(--space-1); color: var(--neutral-900); }
+.banner__feedback { margin-top: var(--space-2); font-weight: 600; }
+.stat-value--blue { color: var(--blue-600); }
+.stat-value--muted { color: var(--neutral-600); }
+.active-request { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--space-6); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); border: 1px solid var(--green-200, var(--green-100)); background: var(--green-50); color: var(--neutral-800); text-decoration: none; font-size: var(--text-sm); }
+.active-request__label { font-weight: 700; color: var(--green-700); }
+.quick-link-card__title { font-size: var(--text-base); font-weight: 700; color: var(--neutral-900); margin: var(--space-2) 0 var(--space-1); }
+.quick-link-card__icon { display: inline-flex; }
 .welcome-card {
   background: white;
   border-radius: var(--radius-2xl);

@@ -260,6 +260,10 @@ describe('messagerie : pagination et conversations (P3-12)', () => {
     const latest = await client.get(`/api/messages/${request}?limit=2`)
     expect(latest.body.data.map((message: { content: string }) => message.content)).toEqual(['Message 4', 'Message 5'])
     expect(latest.body.meta.hasMore).toBe(true)
+    // En-tête de la conversation : nom des deux participants, sans email ni autre donnée.
+    expect(latest.body.mentorship.mentor).toEqual({ id: mentor.user.id, name: mentor.user.name, avatarUrl: null })
+    expect(latest.body.mentorship.mentee).toMatchObject({ id: mentee.id, name: mentee.name })
+    expect(latest.body.mentorship.mentee).not.toHaveProperty('email')
     const older = await client.get(`/api/messages/${request}?limit=10&before=${encodeURIComponent(latest.body.meta.oldest)}`)
     expect(older.body.data.map((message: { content: string }) => message.content)).toEqual(['Message 1', 'Message 2', 'Message 3'])
     expect(older.body.meta.hasMore).toBe(false)

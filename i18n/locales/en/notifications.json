@@ -1,0 +1,57 @@
+{
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bell_unread": "Notifications, {n} unread | Notifications, {n} unread",
+    "mark_all": "Mark all as read",
+    "mark_read": "Mark as read",
+    "see_all": "See all notifications",
+    "empty": "No notifications yet.",
+    "empty_unread": "No unread notifications.",
+    "filter_all": "All",
+    "filter_unread": "Unread",
+    "unread": "Unread",
+    "retention": "Notifications are kept for 180 days.",
+    "preferences": "Manage my preferences",
+    "types": {
+      "mentorship_request": "{name} sent you a mentoring request.",
+      "mentorship_accepted": "{name} accepted your mentoring request: their contact details are available.",
+      "mentorship_refused": "{name} cannot take your request. You can contact another mentor.",
+      "mentorship_cancelled": "{name} cancelled their mentoring request.",
+      "mentorship_expired": "Your request to {name} expired without an answer. You can contact another mentor.",
+      "mentorship_closed": "A mentorship was closed. The conversation remains available.",
+      "mentor_application": {
+        "validate": "Your mentor profile was approved: you now appear in the directory.",
+        "refuse": "Your mentor application was not accepted.",
+        "request_info": "The team needs more details about your mentor application.",
+        "pause": "The team paused your mentor profile.",
+        "unpause": "The team reactivated your mentor profile.",
+        "default": "Your mentor application was updated."
+      },
+      "forum_reply": "New reply to your discussion.",
+      "forum_mention": "You were mentioned on the forum.",
+      "forum_moderation": {
+        "close": "Your discussion was closed by the moderation team.",
+        "reopen": "Your discussion was reopened by the moderation team.",
+        "hide": "One of your posts was hidden by the moderation team.",
+        "warn_user": "One of your posts was hidden and you received a warning by email.",
+        "default": "The moderation team acted on one of your posts."
+      },
+      "new_event": "New event: {title}",
+      "event_reminder": "Reminder: an event you registered for is coming up.",
+      "new_message": "New message in your inbox.",
+      "account_security": {
+        "password_changed": "Your password was changed. Your other sessions were signed out.",
+        "google_linked": "A Google account was linked to your account.",
+        "google_unlinked": "The Google account was unlinked from your account.",
+        "default": "Security activity on your account."
+      },
+      "admin_message": {
+        "warning": "You received a warning from the CAP ALI team (details by email).",
+        "manual_reconciliation": "{count} Mobile Money payment(s) to check manually in Kkiapay.",
+        "default": "Message from the CAP ALI team."
+      },
+      "default": "New notification."
+    }
+  }
+}
