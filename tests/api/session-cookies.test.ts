@@ -39,7 +39,7 @@ describe('cookie de session SameSite=Lax : protections complémentaires', () => 
     expect(otherOrigin.status).toBe(403)
     const forgedToken = await client.request('PATCH', '/api/user/profile', { body: { bio: 'modifiée' }, headers: { 'x-csrf-token': 'x'.repeat(43) } })
     expect(forgedToken.status).toBe(403)
-    expect((await getUser(user.id)).bio).toBe('bio initiale')
+    expect((await getUser(user.id))?.bio).toBe('bio initiale')
   })
 
   it('la déconnexion révoque la session côté serveur', async () => {
