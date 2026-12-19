@@ -94,6 +94,7 @@ Gravité :
 | S6 | Tableaux sur mobile | `display: block` retirait la sémantique de tableau (constaté dans l'arbre d'accessibilité de Chrome à 375 px) | Corrigé : rôles ARIA explicites sur les tableaux du back-office |
 | S8 | Annuaire des mentors sur mobile | Quatre listes de filtres avant le premier mentor | Corrigé : filtres repliés derrière un bouton qui indique le nombre de filtres actifs |
 | S9 | Fiche d'un événement | Un membre déjà inscrit voit toujours « S'inscrire à l'événement » ; une seconde tentative est refusée avec « Vous êtes déjà inscrit à cet événement. » | Ouvert : pas de double inscription possible, mais l'état n'est pas affiché d'emblée (il faudrait exposer l'inscription du membre connecté) |
+| S10 | Pages publiques en cache, membre connecté | Le menu affiche d'abord « Connexion » puis le compte du membre (avertissement d'hydratation dans la console) : les pages `/`, `/events`, `/resources`, `/galleries` sont mises en cache sans session (BUG-16) | Ouvert (antérieur à la mission 5) : rendre la zone du compte après le montage ; RELEASE_BLOCKERS M5-10 |
 | S7 | Accueil | axe signale le contraste de « ALI » dans le logo, sur la photo | Faux positif : axe ne voit pas l'image ; 5,2:1 au pire, et un logotype est exempté (WCAG 1.4.3) |
 
 ### Écrans audités et laissés en l'état

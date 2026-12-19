@@ -98,8 +98,10 @@ Légende : `[x]` fait · `[ ]` à faire · `[~]` partiel (voir note).
   confirmée et tracée. Mesures avant / après sur les mêmes données : contenu coupé 32 → 3 mesures sur 491 (corrigées
   ensuite) ; axe 36 → 151 captures sur 162 sans violation (corrections ensuite, reste un faux positif) ; LCP de
   l'accueil en 3G simulé 4,3 → 2,9 s. Trouvés en route : 4 mentors recommandés au lieu de 3 au plus, décalage de la
-  carte de connexion (bouton Google), objets `Intl` recréés à chaque date. 28 tests d'interface, 429 tests
-  unitaires, 281 tests d'API.
+  carte de connexion (bouton Google), objets `Intl` recréés à chaque date, une violation de CSP par image dans la
+  console (`<NuxtImg>`). Pile de production locale reconstruite : santé, compression, en-têtes, et 29 vérifications
+  dans Chromium (largeurs 375 et 1 280 px, inscription, connexion, refus du back-office). 28 tests d'interface,
+  431 tests unitaires, 281 tests d'API.
 - 2026-12-18 — Mission 4 (finalisation fonctionnelle). Connexion Google OpenID Connect ; inscription sans
   énumération (option B) ; changement de mot de passe ; avatar recadré et réservé aux adresses confirmées ; une seule
   demande de mentorat active, coordonnées à l'acceptation, pause et capacité par le mentor ; forum : épingler, fermer,

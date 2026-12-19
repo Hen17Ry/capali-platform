@@ -6,16 +6,37 @@
 
 | Suite | Avant le contre-audit | Après le contre-audit | Après la mission 3 | Après la mission 4 | Après la mission 5 | Commande |
 |---|---|---|---|---|---|---|
-| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, 239 tests | 26 fichiers, 288 tests | 27 fichiers, **429 tests** (dont 138 contrôles « aucun dialogue natif », un par fichier de `app/`) | `npm test` |
+| Tests unitaires (`tests/unit`, sans base de données) | 14 fichiers, 166 tests | 15 fichiers, 201 tests | 19 fichiers, 239 tests | 26 fichiers, 288 tests | 27 fichiers, **431 tests** (dont 138 contrôles « aucun dialogue natif », un par fichier de `app/`) | `npm test` |
 | Tests d'API (`tests/api`, build de production + PostgreSQL, Redis, MongoDB, S3 réels) | 7 fichiers, 75 tests | 10 fichiers, 136 tests | 18 fichiers, 215 tests | 21 fichiers, 276 tests | 21 fichiers, **281 tests** | `npm run test:api` |
 | Tests d'interface (`tests/e2e`, Playwright, Chromium, build de production, bases `capali_e2e`, données fictives) | — | — | — | — | 5 fichiers, **28 tests** | `npm run test:e2e` |
 | Routes d'API appelées par un test d'API | 69 / 83 | 83 / 83 | toutes les routes ajoutées par la mission 3 (webhook Kkiapay, reprise d'inscription, paiements et emails de l'administration) sont appelées | toutes les routes ajoutées par la mission 4 (Google, mot de passe, notifications, modération, audit, statistiques publiques, moyens de paiement) | route ajoutée par la mission 5 (`DELETE /api/admin/users/:id`, PD-13) appelée, avec ses refus | — |
 
-Total : 564 tests à la fin de la mission 4, **738** à la fin de la mission 5 (429 + 281 + 28). La hausse des tests
+Total : 564 tests à la fin de la mission 4, **740** à la fin de la mission 5 (431 + 281 + 28). La hausse des tests
 unitaires vient surtout du contrôle des dialogues natifs, un test par fichier : elle mesure une règle, pas une
 couverture fonctionnelle.
 
-Durée de la suite d'API complète : 272 s (machine de développement, mission 4).
+Durée des suites complètes sur la machine de développement, chargée par d'autres projets : API 272 s (mission 4),
+413 à 483 s (fin de mission 5 : 5 tests de plus, et la machine plus chargée) ; interface 2,4 à 3 min.
+
+Tests ajoutés ou étendus par la mission 5 :
+
+| Fichier | Contenu |
+|---|---|
+| `tests/e2e/public.spec.ts` (11) | Accueil → annuaire → profil d'un mentor sans donnée privée (ni email, ni WhatsApp, ni LinkedIn), puis en anglais ; menu mobile au clavier (focus, Échap) ; rien de coupé à 320 px sur 8 pages ; retour d'un paiement non confirmé jamais présenté comme un don réussi |
+| `tests/e2e/auth.spec.ts` (4) | AUTH-05 : profil mentor depuis l'accueil, formulaire étendu, candidature visible par l'équipe ; réponse d'inscription identique pour une adresse existante ; Google proposé seulement s'il est configuré, dès le HTML, lancement PKCE ; erreur de connexion lisible puis accès à l'espace |
+| `tests/e2e/member.spec.ts` (5) | RES-07 : profil à compléter, puis ressources de l'étape du membre et d'elle seule ; MEN-17 : 1 à 3 mentors recommandés ; CNT-02 : orientation sans compte, sans score, aucune écriture vers le serveur ; notification de mentorat accepté ; inscription à un événement puis double inscription refusée |
+| `tests/e2e/mentoring.spec.ts` (4) | Demande de mentorat puis règle d'une seule demande active expliquée ; MEN-15 : mentorat clôturé consultable en lecture seule avec son motif ; message vu des deux côtés ; réponse du forum toujours là après rechargement |
+| `tests/e2e/admin.spec.ts` (4) | Validation d'une candidature → profil publié ; PD-13 : suppression refusée sans le bon mot de passe, puis effectuée et tracée ; pas de suppression d'un administrateur ; newsletter : annuler la confirmation n'envoie rien |
+| `tests/api/admin.test.ts` (+4, 1 étendu) | Filtres et tri des membres ; PD-13 : suppression avec mot saisi, mot de passe et motif, refus journalisé, administrateur protégé, 10 suppressions par heure |
+| `tests/api/mentorship.test.ts` (+1) | PD-23 : lecture d'une conversation par l'équipe tracée, celle des participants non |
+| `tests/api/regression.test.ts` (+1 vérification) | MEN-17 : au plus 3 recommandations (trouvé par un test d'interface : 4 étaient renvoyées) |
+| `tests/unit/no-native-dialogs.test.ts` (138) | Aucun `alert`, `confirm` ni `prompt` dans `app/` (un test par fichier) |
+| `tests/unit/richText.test.ts` (+3) | Texte brut des ressources : paragraphes, échappement, HTML et vide inchangés |
+| `tests/unit/security.test.ts` (+2) | Gestionnaire d'erreur en ligne de `<NuxtImg>` retiré (refusé par la CSP), tout autre gestionnaire laissé |
+
+Les tests d'interface vérifient un résultat (donnée créée ou refusée, requête envoyée ou non, texte affiché après
+rechargement, focus), pas seulement la présence d'un élément. Ils tournent dans la CI (job « Build, tests d'API et
+d'interface ») avec captures, traces et rapport conservés 14 jours en cas d'échec.
 
 Tests ajoutés ou étendus par la mission 4 (une fonction n'est comptée « conforme » dans
 [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) que si un de ces tests la couvre) :
