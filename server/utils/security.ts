@@ -103,6 +103,18 @@ export function checkCsrf(event: H3Event): CsrfFailure | null {
 }
 
 /**
+ * `<NuxtImg>` ajoute au rendu serveur `onerror="this.setAttribute('data-error', 1)"` pour repérer, à l'hydratation,
+ * une image en erreur avant le chargement du JS. La CSP refuse ce gestionnaire en ligne et le navigateur le signale
+ * à chaque image de chaque page. Aucun composant n'écoute `@error` : on retire cet attribut précis, sans assouplir la
+ * CSP. Tout autre gestionnaire en ligne est laissé tel quel (et reste bloqué).
+ */
+const NUXT_IMG_ONERROR = /\sonerror="this\.setAttribute\((?:'|&#39;)data-error(?:'|&#39;), 1\)"/g
+
+export function stripImageErrorHandlers(html: string): string {
+  return html.replace(NUXT_IMG_ONERROR, '')
+}
+
+/**
  * Politique de sécurité du contenu des pages. Scripts : uniquement ceux portant le nonce de la réponse
  * (et ceux qu'ils chargent : Kkiapay à la demande). Styles en ligne autorisés (attributs `style` de Vue).
  */

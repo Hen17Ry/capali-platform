@@ -1,7 +1,7 @@
 import { createApp, eventHandler, toWebHandler } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetConfigCache } from '~~/server/utils/config'
-import { checkBodySize, checkCsrf, contentSecurityPolicy, isAdminApiPath, isCsrfExempt, MAX_JSON_BODY_BYTES, routedPathname } from '~~/server/utils/security'
+import { checkBodySize, checkCsrf, contentSecurityPolicy, isAdminApiPath, isCsrfExempt, MAX_JSON_BODY_BYTES, routedPathname, stripImageErrorHandlers } from '~~/server/utils/security'
 import { fakeEvent } from '../helpers/h3'
 
 const TOKEN = 'a'.repeat(43)
@@ -82,6 +82,19 @@ describe('contentSecurityPolicy', () => {
   it('interdit l\'intégration de la page dans un cadre', () => {
     expect(csp).toContain(`frame-ancestors 'none'`)
     expect(csp).toContain(`object-src 'none'`)
+  })
+})
+
+describe('stripImageErrorHandlers', () => {
+  it('retire le gestionnaire d\'erreur ajouté par <NuxtImg>, sous ses deux formes d\'échappement', () => {
+    const rendered = '<img width="48" data-nuxt-img srcset="/a.webp 1x" onerror="this.setAttribute(&#39;data-error&#39;, 1)" alt="CAP ALI">'
+    expect(stripImageErrorHandlers(rendered)).toBe('<img width="48" data-nuxt-img srcset="/a.webp 1x" alt="CAP ALI">')
+    expect(stripImageErrorHandlers(`<img onerror="this.setAttribute('data-error', 1)" src="/b.png">`)).toBe('<img src="/b.png">')
+  })
+
+  it('laisse tout autre gestionnaire en ligne en place (toujours bloqué par la CSP)', () => {
+    const other = '<img src="x" onerror="fetch(&#39;/steal&#39;)"><p>this.setAttribute(&#39;data-error&#39;, 1)</p>'
+    expect(stripImageErrorHandlers(other)).toBe(other)
   })
 })
 

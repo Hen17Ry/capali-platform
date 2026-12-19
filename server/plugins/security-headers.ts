@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import { removeResponseHeader, setResponseHeader } from 'h3'
 import { getConfig } from '../utils/config'
-import { contentSecurityPolicy } from '../utils/security'
+import { contentSecurityPolicy, stripImageErrorHandlers } from '../utils/security'
 
 const NONCE_KEY = 'cspNonce'
 
@@ -19,8 +19,9 @@ export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('render:html', (html, { event }) => {
     const nonce = crypto.randomBytes(16).toString('base64')
     event.context[NONCE_KEY] = nonce
-    // Scripts et préchargements de modules (sinon bloqués par 'strict-dynamic').
-    const addNonce = (chunk: string) => chunk
+    // Scripts et préchargements de modules (sinon bloqués par 'strict-dynamic') ; gestionnaire d'erreur de <NuxtImg>
+    // retiré (refusé par la CSP, voir stripImageErrorHandlers).
+    const addNonce = (chunk: string) => stripImageErrorHandlers(chunk)
       .replace(/<script(?![^>]*\snonce=)/g, `<script nonce="${nonce}"`)
       .replace(/<link(?=[^>]*\srel="modulepreload")(?![^>]*\snonce=)/g, `<link nonce="${nonce}"`)
     html.head = html.head.map(addNonce)
