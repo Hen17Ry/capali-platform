@@ -1,26 +1,20 @@
-import { ForumThread } from '~~/server/models/ForumThread'
 import { ForumPost } from '~~/server/models/ForumPost'
-import { connectMongo } from '~~/server/utils/mongo'
-import { getSessionFromEvent } from '~~/server/utils/session'
+import { ForumThread } from '~~/server/models/ForumThread'
+import { requireUser } from '~~/server/utils/auth'
+import { canManage } from '~~/server/utils/forum'
+import { httpError, objectIdParamSchema, validateParams } from '~~/server/utils/http'
+import { requireMongo } from '~~/server/utils/mongo'
 
 export default defineEventHandler(async (event) => {
-  await connectMongo()
-  const threadId = getRouterParam(event, 'id')
-  if (!threadId) throw createError({ statusCode: 400, message: 'ID manquant' })
+  const user = await requireUser(event)
+  const { id } = validateParams(event, objectIdParamSchema)
+  await requireMongo()
 
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Non authentifié' })
+  const thread = await ForumThread.findById(id, { authorId: 1 }).lean()
+  if (!thread) throw httpError(404, 'Discussion introuvable.', 'NOT_FOUND')
+  if (!canManage(user, thread.authorId)) throw httpError(403, 'Vous ne pouvez supprimer que vos propres discussions.', 'FORBIDDEN')
 
-  const thread = await (ForumThread as any).findById(threadId)
-  if (!thread) throw createError({ statusCode: 404, message: 'Discussion introuvable' })
-
-  if (thread.authorId !== session.userId && !session.isAdmin) {
-    throw createError({ statusCode: 403, message: 'Non autorisé à supprimer' })
-  }
-
-  // Delete thread and all its posts
-  await (ForumThread as any).findByIdAndDelete(threadId)
-  await (ForumPost as any).deleteMany({ threadId })
-
+  await ForumPost.deleteMany({ threadId: id })
+  await ForumThread.deleteOne({ _id: id })
   return { success: true }
 })

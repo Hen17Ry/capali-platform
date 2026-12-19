@@ -1,156 +1,133 @@
+import { z } from 'zod'
+import { and, eq, or, sql } from 'drizzle-orm'
+import { setResponseStatus } from 'h3'
 import { db } from '~~/server/db'
-import { events, eventAttendees } from '~~/server/db/schema'
-import { eq, sql, and } from 'drizzle-orm'
-import { getSessionFromEvent } from '~~/server/utils/session'
-import Stripe from 'stripe'
+import { eventAttendees, events } from '~~/server/db/schema'
+import { getAuthUser } from '~~/server/utils/auth'
 import { emailService } from '~~/server/utils/email'
+import { formatEventDate, formatEventLocation } from '~~/server/utils/eventFormat'
+import {
+  assertRegistrationOpen,
+  ownsRegistration,
+  REGISTRATION_NOTICE_RESPONSE,
+  sendRegistrationNotice,
+  startTicketPayment,
+} from '~~/server/utils/eventRegistration'
+import { emailSchema, httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { logger } from '~~/server/utils/logger'
+import { confirmStripeTicket, getStripe, kkiapayWidgetConfig } from '~~/server/utils/payments'
+import { checkKeyRateLimit, checkRateLimit } from '~~/server/utils/rateLimit'
+import { requestLocale } from '~~/server/utils/locale'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder', {
-  apiVersion: '2023-10-16' as any,
+const optionalText = (max: number) => z.string().trim().max(max).optional().transform(value => value || null)
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(255),
+  email: emailSchema,
+  phone: optionalText(50),
+  profession: optionalText(255),
+  paymentProvider: z.enum(['stripe', 'kkiapay']).optional(),
 })
 
+/**
+ * Inscription à un événement. Une inscription existante pour cette adresse n'est modifiée que par son titulaire
+ * (server/utils/eventRegistration.ts) ; pour toute autre personne, la réponse est la même que l'inscription
+ * soit confirmée ou en attente, et c'est l'adresse email qui reçoit l'information ou le lien de reprise.
+ */
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'ID événement manquant' })
+  await checkRateLimit(event, 'event-register', { windowSeconds: 600, maxRequests: 10 })
+  const { id } = validateParams(event, idParamSchema)
+  const input = await validateBody(event, registerSchema)
+  // Pas plus de 5 demandes par heure pour une même adresse et un même événement (emails de reprise compris).
+  await checkKeyRateLimit('event-register-email', `${id}:${input.email}`, { windowSeconds: 3600, maxRequests: 5 })
+  const authUser = await getAuthUser(event)
+  const userId = authUser?.id ?? null
 
-  const body = await readBody(event)
-  const { name, email, paymentProvider, phone, profession } = body
-  if (!name || !email) throw createError({ statusCode: 400, message: 'Nom et email requis' })
-
-  const session = await getSessionFromEvent(event)
-  const userId = session?.userId || null
-
-  const config = useRuntimeConfig()
-  const baseUrl = config.public.siteUrl || 'http://localhost:3000'
-
-  // Utilisation d'une transaction pour garantir l'atomicité
-  return await db.transaction(async (tx) => {
-    const [evt] = await tx.select().from(events).where(eq(events.id, id))
-    if (!evt) throw createError({ statusCode: 404, message: 'Événement introuvable' })
-
-    // 1. Vérification des places limitées
-    if (evt.isLimited && evt.maxAttendees) {
-      const countResult = await tx
-        .select({ count: sql<number>`count(*)::int` })
-        .from(eventAttendees)
-        .where(
-          and(
-            eq(eventAttendees.eventId, id),
-            sql`${eventAttendees.paymentStatus} IN ('paid', 'free')` // Ne compter que les paiements validés/gratuits
-          )
-        )
-      
-      const attendeesCount = countResult[0]?.count || 0
-      if (attendeesCount >= evt.maxAttendees) {
-        throw createError({ statusCode: 400, message: 'Cet événement est complet.' })
-      }
+  // Un paiement Stripe déjà réglé mais pas encore confirmé (webhook en retard) : on le confirme d'abord.
+  const [pendingStripe] = await db.select({ transactionId: eventAttendees.transactionId }).from(eventAttendees)
+    .where(and(
+      eq(eventAttendees.eventId, id),
+      sql`lower(${eventAttendees.email}) = ${input.email}`,
+      eq(eventAttendees.paymentStatus, 'pending'),
+      eq(eventAttendees.paymentProvider, 'stripe'),
+    ))
+    .limit(1)
+  if (pendingStripe?.transactionId?.startsWith('cs_')) {
+    const previous = await getStripe().checkout.sessions.retrieve(pendingStripe.transactionId).catch(() => null)
+    if (previous?.payment_status === 'paid') {
+      await confirmStripeTicket(previous, id, 'system').catch(error => logger.warn('event.pending_stripe_confirm_failed', { error }))
     }
-    
-    // 2. Vérification de doublon (idempotence)
-    const [alreadyRegistered] = await tx.select().from(eventAttendees)
-      .where(sql`${eventAttendees.eventId} = ${id} AND (${eventAttendees.email} = ${email} OR ${userId ? sql`${eventAttendees.userId} = ${userId}` : sql`FALSE`})`)
-    
-    if (alreadyRegistered && ['paid', 'free'].includes(alreadyRegistered.paymentStatus)) {
-      throw createError({ statusCode: 400, message: 'Vous êtes déjà inscrit à cet événement.' })
+  }
+
+  const result = await db.transaction(async (tx) => {
+    // Verrou sur l'événement : deux inscriptions simultanées ne peuvent pas dépasser la jauge.
+    const [evt] = await tx.select().from(events).where(eq(events.id, id)).for('update')
+    if (!evt) throw httpError(404, 'Événement introuvable.')
+
+    const [existing] = await tx.select().from(eventAttendees)
+      .where(and(
+        eq(eventAttendees.eventId, id),
+        userId
+          ? or(sql`lower(${eventAttendees.email}) = ${input.email}`, eq(eventAttendees.userId, userId))
+          : sql`lower(${eventAttendees.email}) = ${input.email}`,
+      ))
+      .limit(1)
+
+    if (existing && !ownsRegistration(authUser, existing)) {
+      // Quelqu'un qui ne fait que connaître l'adresse : aucune modification, information envoyée à l'adresse.
+      return { kind: 'notice' as const, evt, attendee: existing }
     }
+    if (existing && (existing.paymentStatus === 'paid' || existing.paymentStatus === 'free')) {
+      throw httpError(409, 'Vous êtes déjà inscrit à cet événement.', 'CONFLICT')
+    }
+
+    await assertRegistrationOpen(tx, evt, existing?.id)
 
     const isFree = !evt.isPaid || !evt.priceEur || evt.priceEur <= 0
+    if (!isFree) {
+      if (!input.paymentProvider) throw httpError(400, 'Choisissez un mode de paiement.', 'VALIDATION_ERROR')
+      // Lève une 503 si le moyen de paiement n'est pas configuré, avant de réserver une place.
+      if (input.paymentProvider === 'stripe') getStripe()
+      else kkiapayWidgetConfig()
+    }
 
-    if (isFree) {
-      // 3a. Inscription Gratuite
-      let attendeeId = alreadyRegistered?.id
-      if (alreadyRegistered) {
-         await tx.update(eventAttendees).set({ paymentStatus: 'free' }).where(eq(eventAttendees.id, attendeeId!))
-      } else {
-         const [inserted] = await tx.insert(eventAttendees).values({
-           eventId: id,
-           userId,
-           name,
-           email,
-           phone,
-           profession,
-           paymentStatus: 'free'
-         }).returning()
-         attendeeId = inserted!.id
-      }
-      
-      // Envoi de la confirmation d'inscription en asynchrone
-      emailService.sendEventRegistrationConfirmation(
-        email, 
-        evt.title, 
-        new Date(evt.eventDate).toLocaleString('fr-FR'), 
-        evt.type === 'online' ? (evt.registrationUrl || 'Lien à venir') : (evt.city || 'Lieu à venir'),
-        false
-      ).catch(err => console.error("Erreur email confirmation événement:", err))
+    const values = {
+      userId: existing?.userId ?? userId,
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      profession: input.profession,
+      paymentStatus: isFree ? 'free' as const : 'pending' as const,
+      paymentProvider: isFree ? null : input.paymentProvider!,
+      transactionId: null,
+      amountDueEur: isFree ? null : evt.priceEur,
+      registeredAt: new Date(),
+    }
+    const [attendee] = existing
+      ? await tx.update(eventAttendees).set(values).where(eq(eventAttendees.id, existing.id)).returning()
+      : await tx.insert(eventAttendees).values({ eventId: id, ...values }).returning()
+    if (!attendee) throw httpError(500, 'Impossible d\'enregistrer l\'inscription.')
 
-      return { success: true, status: 'free', attendeeId }
-    } else {
-      // 3b. Inscription Payante
-      if (!paymentProvider || !['stripe', 'kkiapay'].includes(paymentProvider)) {
-        throw createError({ statusCode: 400, message: 'Mode de paiement requis (stripe ou kkiapay)' })
-      }
-
-      let attendeeId = alreadyRegistered?.id
-      if (alreadyRegistered) {
-        await tx.update(eventAttendees).set({ 
-          paymentStatus: 'pending', 
-          paymentProvider,
-          userId,
-          name,
-          phone,
-          profession
-        }).where(eq(eventAttendees.id, attendeeId!))
-      } else {
-        const [inserted] = await tx.insert(eventAttendees).values({
-          eventId: id,
-          userId,
-          name,
-          email,
-          phone,
-          profession,
-          paymentStatus: 'pending',
-          paymentProvider
-        }).returning()
-        attendeeId = inserted!.id
-      }
-
-      if (paymentProvider === 'stripe') {
-        const checkoutSession = await stripe.checkout.sessions.create({
-          payment_method_types: ['card'],
-          customer_email: email,
-          client_reference_id: attendeeId, // Utilisé pour valider dans le Webhook
-          metadata: {
-            eventId: id,
-            type: 'event_registration'
-          },
-          line_items: [
-            {
-              price_data: {
-                currency: 'eur',
-                product_data: {
-                  name: `Billet : ${evt.title}`,
-                  description: `Inscription à l'événement du ${new Date(evt.eventDate).toLocaleDateString('fr-FR')}`,
-                },
-                unit_amount: Math.round((evt.priceEur || 0) * 100), // En centimes
-              },
-              quantity: 1,
-            },
-          ],
-          mode: 'payment',
-          success_url: `${baseUrl}/events/${id}?payment=success&session_id={CHECKOUT_SESSION_ID}&attendeeId=${attendeeId}`,
-          cancel_url: `${baseUrl}/events/${id}?payment=canceled`,
-        })
-
-        return { success: true, status: 'pending', provider: 'stripe', checkoutUrl: checkoutSession.url }
-      } else if (paymentProvider === 'kkiapay') {
-        return { 
-          success: true, 
-          status: 'pending', 
-          provider: 'kkiapay', 
-          attendeeId, 
-          amountEur: evt.priceEur || 0 // Déjà en euros
-        }
-      }
+    return {
+      kind: isFree ? 'free' as const : 'payment' as const,
+      evt,
+      attendee,
+      previousStripeSession: existing?.paymentProvider === 'stripe' ? existing.transactionId : null,
     }
   })
+
+  if (result.kind === 'notice') {
+    await sendRegistrationNotice(result.evt, result.attendee)
+    setResponseStatus(event, 202)
+    return REGISTRATION_NOTICE_RESPONSE
+  }
+
+  const { evt, attendee } = result
+  if (result.kind === 'free') {
+    emailService.sendEventRegistrationConfirmation(input.email, evt.title, formatEventDate(evt.eventDate), formatEventLocation(evt), false)
+      .catch(error => logger.error('email.event_confirmation_failed', { error, attendeeId: attendee.id }))
+    return { success: true, status: 'free', attendeeId: attendee.id }
+  }
+
+  return startTicketPayment(evt, attendee, input.paymentProvider!, result.previousStripeSession, requestLocale(event))
 })

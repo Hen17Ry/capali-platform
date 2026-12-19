@@ -1,34 +1,29 @@
 import { z } from 'zod'
 import { ForumPost } from '~~/server/models/ForumPost'
-import { connectMongo } from '~~/server/utils/mongo'
-import { getSessionFromEvent } from '~~/server/utils/session'
+import { ForumThread } from '~~/server/models/ForumThread'
+import { requireUser } from '~~/server/utils/auth'
+import { canManage, PUBLIC_PROJECTION } from '~~/server/utils/forum'
+import { httpError, objectIdParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { requireMongo } from '~~/server/utils/mongo'
 
 const editSchema = z.object({
-  content: z.string().min(2),
+  content: z.string().trim().min(2, 'Le message est trop court.').max(5000, 'Le message est trop long (5 000 caractères maximum).'),
 })
 
 export default defineEventHandler(async (event) => {
-  await connectMongo()
-  const postId = getRouterParam(event, 'id')
-  if (!postId) throw createError({ statusCode: 400, message: 'ID manquant' })
+  const user = await requireUser(event)
+  const { id } = validateParams(event, objectIdParamSchema)
+  const { content } = await validateBody(event, editSchema)
+  await requireMongo()
 
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Non authentifié' })
-
-  const body = await readBody(event)
-  const parsed = editSchema.safeParse(body)
-  if (!parsed.success) throw createError({ statusCode: 400, message: 'Données invalides' })
-
-  const post = await (ForumPost as any).findById(postId)
-  if (!post) throw createError({ statusCode: 404, message: 'Réponse introuvable' })
-
-  // Only author or admin can edit
-  if (post.authorId !== session.userId && !session.isAdmin) {
-    throw createError({ statusCode: 403, message: 'Non autorisé à modifier' })
+  const post = await ForumPost.findById(id, { authorId: 1, threadId: 1 }).lean()
+  if (!post) throw httpError(404, 'Réponse introuvable.', 'NOT_FOUND')
+  if (!canManage(user, post.authorId)) throw httpError(403, 'Vous ne pouvez modifier que vos propres réponses.', 'FORBIDDEN')
+  // Discussion fermée par l'équipe : les réponses sont figées, sauf pour les administrateurs.
+  if (!user.isAdmin && await ForumThread.exists({ _id: post.threadId, isClosed: true })) {
+    throw httpError(403, 'Cette discussion est fermée : ses réponses ne peuvent plus être modifiées.', 'FORBIDDEN')
   }
 
-  post.content = parsed.data.content
-  await post.save()
-
-  return { data: post }
+  const updated = await ForumPost.findByIdAndUpdate(id, { $set: { content } }, { returnDocument: 'after', projection: PUBLIC_PROJECTION }).lean()
+  return { data: updated }
 })

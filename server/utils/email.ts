@@ -1,320 +1,300 @@
 import { Resend } from 'resend'
-import { config as vueEmailConfig } from '@vue-email/compiler'
-import { resolve } from 'path'
+import { raw } from '../emails/html'
+import * as templates from '../emails/templates'
+import type { RenderedEmail } from '../emails/templates'
+import { getConfig } from './config'
+import { logger } from './logger'
+import { oneClickUnsubscribeUrl, unsubscribeUrl, type UnsubscribeKind } from './tokens'
 
-const vueEmail = vueEmailConfig(resolve(process.cwd(), 'emails'), { verbose: false })
+/**
+ * Service d'emails unique (Resend). Gabarits : server/emails/templates.ts (valeurs échappées).
+ * Les méthodes ne lèvent jamais d'exception : un échec d'envoi est journalisé et renvoie `false`,
+ * pour qu'un email raté ne fasse jamais échouer l'action de l'utilisateur.
+ */
 
-let resend: Resend | null = null
+export type SenderCategory = 'noReply' | 'hello' | 'mentorship' | 'events' | 'donations' | 'admin'
 
-function getResendClient() {
-  if (!resend) {
-    const config = useRuntimeConfig()
-    if (!config.resendApiKey) {
-      console.warn('RESEND_API_KEY is not defined. Emails will not be sent.')
-      return null
-    }
-    resend = new Resend(config.resendApiKey)
+const SENDERS: Record<SenderCategory, { local: string, name: string }> = {
+  noReply: { local: 'no-reply', name: 'CAP ALI' },
+  hello: { local: 'hello', name: 'CAP ALI' },
+  mentorship: { local: 'mentorship', name: 'CAP ALI Mentorat' },
+  events: { local: 'events', name: 'CAP ALI Événements' },
+  donations: { local: 'donations', name: 'CAP ALI Dons' },
+  admin: { local: 'admin', name: 'CAP ALI Admin' },
+}
+
+/**
+ * Adresse d'expédition par catégorie, sur le domaine de `NUXT_EMAIL_FROM` (qui doit être vérifié chez Resend).
+ * Avec l'adresse de test `onboarding@resend.dev`, tout part de cette adresse.
+ */
+export function senderFor(category: SenderCategory, from = getConfig().email.from): string {
+  const domain = from.match(/@([^\s>]+)>?\s*$/)?.[1]
+  if (!domain) return from || 'CAP ALI <no-reply@capali.org>'
+  if (domain.endsWith('resend.dev')) return from
+  const { local, name } = SENDERS[category]
+  return `${name} <${local}@${domain}>`
+}
+
+export interface OutgoingEmail {
+  from: string
+  to: string
+  subject: string
+  html: string
+  text: string
+  headers?: Record<string, string>
+}
+
+export interface SendOptions {
+  /** Clé d'idempotence Resend (en-tête Idempotency-Key, gardée 24 h) : un nouvel essai n'envoie pas deux fois. */
+  idempotencyKey?: string
+}
+
+export interface EmailTransport {
+  /** Peut renvoyer l'identifiant attribué par le prestataire (accusé de réception). */
+  send(email: OutgoingEmail, options?: SendOptions): Promise<unknown>
+  sendBatch(emails: OutgoingEmail[]): Promise<void>
+}
+
+// Erreurs Resend à retenter plus tard (https://resend.com/docs/api-reference/errors) : débit ou quota dépassé,
+// requête concurrente avec la même clé d'idempotence, erreur ou indisponibilité du service.
+const TRANSIENT_RESEND_ERRORS = new Set([
+  'concurrent_idempotent_requests', 'resource_locked', 'rate_limit_exceeded', 'daily_quota_exceeded',
+  'monthly_quota_exceeded', 'application_error', 'internal_server_error', 'service_unavailable', 'dns_lookup_failed',
+])
+
+/** Échec d'envoi, avec ce qu'il faut pour décider d'un nouvel essai. Le message ne contient pas l'adresse. */
+export class EmailSendError extends Error {
+  constructor(message: string, readonly code: string, readonly statusCode: number | null, readonly transient: boolean) {
+    super(message)
+    this.name = 'EmailSendError'
   }
-  return resend
 }
 
-// Les différentes adresses d'expédition par catégorie
-export const EMAIL_SENDERS = {
-  NO_REPLY: 'CAP ALI <no-reply@capali.org>',
-  HELLO: 'CAP ALI <hello@capali.org>',
-  MENTORSHIP: 'CAP ALI Mentorat <mentorship@capali.org>',
-  EVENTS: 'CAP ALI Événements <events@capali.org>',
-  DONATIONS: 'CAP ALI Dons <donations@capali.org>',
-  ADMIN: 'CAP ALI Admin <admin@capali.org>',
+function resendError(error: { name?: string, message?: string, statusCode?: number | null }): EmailSendError {
+  const code = error.name ?? 'unknown_error'
+  const status = error.statusCode ?? null
+  const transient = status === null || status === 429 || status >= 500 || TRANSIENT_RESEND_ERRORS.has(code)
+  return new EmailSendError(`Resend: ${code} ${error.message ?? ''}`.trim(), code, status, transient)
 }
 
-type SendEmailOptions = {
-  to: string | string[];
-  bcc?: string | string[];
-  subject: string;
-  html: string;
-  text?: string;
-  from?: string; // Optionnel : par défaut on utilisera NO_REPLY
+class ResendTransport implements EmailTransport {
+  private client: Resend
+  constructor(apiKey: string) {
+    this.client = new Resend(apiKey)
+  }
+
+  async send(email: OutgoingEmail, options: SendOptions = {}) {
+    let response
+    try {
+      response = await this.client.emails.send(
+        { ...email, to: [email.to] },
+        options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined,
+      )
+    }
+    catch (error) {
+      // Réseau coupé, délai dépassé : nouvel essai possible.
+      throw new EmailSendError(`Resend: ${(error as Error).message}`, 'network_error', null, true)
+    }
+    if (response.error) throw resendError(response.error)
+    return response.data?.id ?? null
+  }
+
+  async sendBatch(emails: OutgoingEmail[]) {
+    const { error } = await this.client.batch.send(emails.map(email => ({ ...email, to: [email.to] })))
+    if (error) throw new Error(`Resend batch: ${error.name} ${error.message}`)
+  }
+}
+
+/** Sans clé Resend (développement) : les emails sont seulement journalisés. */
+class LogTransport implements EmailTransport {
+  async send(email: OutgoingEmail) {
+    logger.info('email.not_sent_no_api_key', { to: email.to, subject: email.subject })
+    return null
+  }
+
+  async sendBatch(emails: OutgoingEmail[]) {
+    for (const email of emails) await this.send(email)
+  }
+}
+
+let transport: EmailTransport | null = null
+
+function getTransport(): EmailTransport {
+  if (!transport) {
+    const { resendApiKey } = getConfig().email
+    transport = resendApiKey ? new ResendTransport(resendApiKey) : new LogTransport()
+  }
+  return transport
+}
+
+/** Pour les tests : capture les emails au lieu de les envoyer. */
+export function setEmailTransport(custom: EmailTransport | null): void {
+  transport = custom
+}
+
+export const ctx = () => ({ appUrl: getConfig().appUrl })
+
+/**
+ * Envoi pour la file d'attente (server/utils/emailOutbox.ts) : lève EmailSendError au lieu de renvoyer `false`,
+ * et passe la clé d'idempotence. Renvoie l'identifiant de l'email chez le prestataire.
+ */
+export async function sendTransactional(category: SenderCategory, to: string, email: RenderedEmail, idempotencyKey: string): Promise<string | null> {
+  try {
+    const id = await getTransport().send({ from: senderFor(category), to, ...email }, { idempotencyKey })
+    return typeof id === 'string' ? id : null
+  }
+  catch (error) {
+    if (error instanceof EmailSendError) throw error
+    throw new EmailSendError((error as Error).message, 'transport_error', null, true)
+  }
+}
+
+async function deliver(category: SenderCategory, to: string, email: RenderedEmail, headers?: Record<string, string>): Promise<boolean> {
+  try {
+    await getTransport().send({ from: senderFor(category), to, ...email, headers })
+    return true
+  }
+  catch (error) {
+    logger.error('email.send_failed', { error, subject: email.subject })
+    return false
+  }
+}
+
+function unsubscribeHeaders(kind: UnsubscribeKind, subject: string): Record<string, string> {
+  // RFC 8058 : désinscription en un clic depuis le client mail (Gmail, Yahoo l'exigent pour les envois en masse).
+  return {
+    'List-Unsubscribe': `<${oneClickUnsubscribeUrl(kind, subject)}>`,
+    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+  }
+}
+
+export interface BulkMessage {
+  to: string
+  email: RenderedEmail
+  headers?: Record<string, string>
+}
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+/**
+ * Envoi en masse : un email individuel par destinataire (aucune adresse visible des autres),
+ * par lots de 100 via l'API batch de Resend, avec une pause entre les lots (limite de débit).
+ */
+export async function sendBulk(category: SenderCategory, messages: BulkMessage[], options: { batchSize?: number, pauseMs?: number } = {}) {
+  const batchSize = Math.min(options.batchSize ?? 100, 100)
+  const pauseMs = options.pauseMs ?? 600
+  const from = senderFor(category)
+  let sent = 0
+  let failed = 0
+
+  for (let index = 0; index < messages.length; index += batchSize) {
+    const chunk = messages.slice(index, index + batchSize)
+    try {
+      await getTransport().sendBatch(chunk.map(message => ({ from, to: message.to, ...message.email, headers: message.headers })))
+      sent += chunk.length
+    }
+    catch (error) {
+      failed += chunk.length
+      logger.error('email.batch_failed', { error, batchStart: index, batchSize: chunk.length })
+    }
+    if (index + batchSize < messages.length && pauseMs > 0) await sleep(pauseMs)
+  }
+
+  logger.info('email.bulk_done', { category, sent, failed })
+  return { sent, failed }
+}
+
+export interface AlertRecipient {
+  id: string
+  email: string
 }
 
 export const emailService = {
-  /**
-   * Fonction de base pour envoyer un email
-   */
-  async sendEmail(options: SendEmailOptions) {
-    const client = getResendClient()
-    if (!client) return { error: 'Resend API key missing' }
+  // ─── Compte ──────────────────────────────────────────────────────────────
+  sendWelcomeEmail: (to: string, name: string) =>
+    deliver('noReply', to, templates.welcomeEmail(ctx(), { name })),
+  sendEmailVerification: (to: string, name: string, link: string) =>
+    deliver('noReply', to, templates.emailVerificationEmail(ctx(), { name, link })),
+  sendPasswordReset: (to: string, name: string, link: string) =>
+    deliver('noReply', to, templates.passwordResetEmail(ctx(), { name, link })),
+  sendSecurityAlert: (to: string, details: string) =>
+    deliver('noReply', to, templates.securityAlertEmail(ctx(), { details })),
+  sendAccountAlreadyExists: (to: string, name: string, options: { hasPassword: boolean, hasGoogle: boolean }) =>
+    deliver('noReply', to, templates.accountAlreadyExistsEmail(ctx(), { name, ...options })),
+  sendMemberWarning: (to: string, name: string, message: string) =>
+    deliver('admin', to, templates.memberWarningEmail(ctx(), { name, message })),
+  sendAccountDeleted: (to: string, name: string) =>
+    deliver('noReply', to, templates.accountDeletedEmail(ctx(), { name })),
 
-    try {
-      const data = await client.emails.send({
-        // Si aucune adresse "from" n'est spécifiée, on utilise le no-reply
-        from: options.from || EMAIL_SENDERS.NO_REPLY,
-        to: Array.isArray(options.to) ? options.to : [options.to],
-        bcc: options.bcc ? (Array.isArray(options.bcc) ? options.bcc : [options.bcc]) : undefined,
-        subject: options.subject,
-        html: options.html,
-        text: options.text,
-      })
-      return { data }
-    } catch (error) {
-      console.error('[EmailService] Error sending email:', error)
-      return { error }
+  // ─── Mentorat ────────────────────────────────────────────────────────────
+  sendNewMentorshipRequest: (mentorEmail: string, menteeName: string, message: string) =>
+    deliver('mentorship', mentorEmail, templates.newMentorshipRequestEmail(ctx(), { menteeName, message })),
+  sendMentorshipResponse: (menteeEmail: string, mentorName: string, accepted: boolean, note?: string | null, contact?: templates.MentorshipContact | null) =>
+    deliver('mentorship', menteeEmail, templates.mentorshipResponseEmail(ctx(), { mentorName, accepted, note, contact })),
+  sendMentorshipContact: (mentorEmail: string, menteeName: string, contact: templates.MentorshipContact) =>
+    deliver('mentorship', mentorEmail, templates.mentorshipContactEmail(ctx(), { menteeName, contact })),
+  sendMentorshipExpired: (menteeEmail: string, mentorName: string) =>
+    deliver('mentorship', menteeEmail, templates.mentorshipExpiredEmail(ctx(), { mentorName })),
+  sendMentorshipClosed: (to: string, closedByName: string, reason?: string | null) =>
+    deliver('mentorship', to, templates.mentorshipClosedEmail(ctx(), { closedByName, reason })),
+  sendMentorRequestConfirmedEmail: (to: string, name: string) =>
+    deliver('mentorship', to, templates.mentorApplicationAcceptedEmail(ctx(), { name })),
+  sendMentorRequestRefusedEmail: (to: string, name: string, note?: string | null) =>
+    deliver('mentorship', to, templates.mentorApplicationRefusedEmail(ctx(), { name, note })),
+  sendMentorInfoRequestedEmail: (to: string, name: string, note: string) =>
+    deliver('mentorship', to, templates.mentorApplicationInfoRequestedEmail(ctx(), { name, note })),
+  sendOrientationTestResultEmail: (to: string, name: string, profileType: string, details: string) =>
+    deliver('hello', to, templates.orientationResultEmail(ctx(), { name, profileType, details })),
+
+  // ─── Dons et événements ──────────────────────────────────────────────────
+  sendDonationConfirmation: (to: string, amount: string, date: string) =>
+    deliver('donations', to, templates.donationConfirmationEmail(ctx(), { amount, date })),
+  sendEventRegistrationConfirmation: (to: string, eventName: string, date: string, place: string, isPaid: boolean, amountEur = 0, transactionId = '') =>
+    deliver('events', to, templates.eventRegistrationEmail(ctx(), { eventName, date, place, isPaid, amountEur, transactionId })),
+  sendEventReminder: (to: string, eventName: string, date: string, place: string, eventId: string) =>
+    deliver('events', to, templates.eventReminderEmail(ctx(), { eventName, date, place, eventId })),
+  sendEventRegistrationNotice: (to: string, eventName: string, date: string, eventId: string, resumeLink: string | null) =>
+    deliver('events', to, templates.eventRegistrationNoticeEmail(ctx(), { eventName, date, eventId, resumeLink })),
+
+  // ─── Forum ───────────────────────────────────────────────────────────────
+  sendForumReply: (to: string, threadTitle: string, authorName: string, threadId: string) =>
+    deliver('noReply', to, templates.forumReplyEmail(ctx(), { threadTitle, authorName, threadId })),
+  sendForumMention: (to: string, threadTitle: string, authorName: string, threadId: string) =>
+    deliver('noReply', to, templates.forumMentionEmail(ctx(), { threadTitle, authorName, threadId })),
+
+  // ─── Newsletter et alertes (envois en masse) ─────────────────────────────
+  sendNewsletterWelcome: (to: string) =>
+    deliver('hello', to, templates.newsletterWelcomeEmail(ctx(), { unsubscribeUrl: unsubscribeUrl('newsletter', to) }), unsubscribeHeaders('newsletter', to)),
+
+  sendNewResourceAlert: (recipients: AlertRecipient[], title: string, link: string) =>
+    sendBulk('hello', recipients.map(recipient => ({
+      to: recipient.email,
+      email: templates.newResourceAlertEmail(ctx(), { title, link, unsubscribeUrl: unsubscribeUrl('alerts', recipient.id) }),
+      headers: unsubscribeHeaders('alerts', recipient.id),
+    }))),
+
+  sendNewEventAlert: (recipients: AlertRecipient[], title: string, link: string) =>
+    sendBulk('events', recipients.map(recipient => ({
+      to: recipient.email,
+      email: templates.newEventAlertEmail(ctx(), { title, link, unsubscribeUrl: unsubscribeUrl('alerts', recipient.id) }),
+      headers: unsubscribeHeaders('alerts', recipient.id),
+    }))),
+
+  /** `contentHtml` doit avoir été assaini (sanitizeRichHtml) avant l'appel. */
+  sendNewsletter: (emails: string[], subject: string, contentHtml: string) =>
+    sendBulk('hello', emails.map(to => ({
+      to,
+      email: templates.newsletterEmail(ctx(), { subject, contentHtml: raw(contentHtml), unsubscribeUrl: unsubscribeUrl('newsletter', to) }),
+      headers: unsubscribeHeaders('newsletter', to),
+    }))),
+
+  // ─── Administration ──────────────────────────────────────────────────────
+  sendAdminAlert: (title: string, message: string) => {
+    const to = getConfig().email.adminNotificationEmail
+    if (!to) {
+      logger.warn('email.admin_alert_skipped_no_recipient', { title })
+      return Promise.resolve(false)
     }
+    return deliver('admin', to, templates.adminAlertEmail(ctx(), { title, message }))
   },
-
-  // ==========================================
-  // 1. AUTHENTIFICATION & COMPTE
-  // ==========================================
-  
-  async sendWelcomeEmail(to: string, userName: string) {
-    const template = await vueEmail.render('WelcomeEmail.vue', { props: { name: userName } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.NO_REPLY,
-      subject: 'Bienvenue sur CAP ALI ! 🎉',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendEmailVerification(to: string, verificationLink: string) {
-    // A créer dans un second temps ou réutiliser
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.NO_REPLY,
-      subject: 'Vérifiez votre adresse email',
-      html: `<h2>Vérification</h2><p>Cliquez ici pour vérifier votre email : <a href="${verificationLink}">Vérifier mon email</a></p>`
-    })
-  },
-
-  async sendPasswordReset(to: string, userName: string, resetLink: string) {
-    const template = await vueEmail.render('ForgotPassword.vue', { props: { userName, resetUrl: resetLink } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.NO_REPLY,
-      subject: 'Réinitialisation de votre mot de passe',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendSecurityAlert(to: string, actionDetails: string) {
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.NO_REPLY,
-      subject: 'Alerte de sécurité sur votre compte',
-      html: `<h2>Alerte de sécurité</h2><p>Une action sensible a été détectée sur votre compte : ${actionDetails}</p>`
-    })
-  },
-
-  // ==========================================
-  // 2. MENTORAT
-  // ==========================================
-
-  async sendNewMentorshipRequest(mentorEmail: string, studentName: string) {
-    const template = await vueEmail.render('NewMentorshipRequest.vue', { props: { studentName } })
-    return this.sendEmail({
-      to: mentorEmail,
-      from: EMAIL_SENDERS.MENTORSHIP,
-      subject: 'Nouvelle demande de mentorat !',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendMentorshipResponse(studentEmail: string, mentorName: string, accepted: boolean) {
-    const template = await vueEmail.render('MentorshipResponse.vue', { props: { mentorName, accepted } })
-    return this.sendEmail({
-      to: studentEmail,
-      from: EMAIL_SENDERS.MENTORSHIP,
-      subject: accepted ? 'Demande de mentorat acceptée 🎉' : 'Mise à jour de votre demande de mentorat',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendMentorRequestConfirmedEmail(to: string, mentorName: string) {
-    const template = await vueEmail.render('MentorRequestConfirmed.vue', { props: { mentorName } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.MENTORSHIP,
-      subject: 'Votre candidature Mentor a été acceptée ! 🎉',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendMentorRequestRefusedEmail(to: string, mentorName: string) {
-    const template = await vueEmail.render('MentorRequestRefused.vue', { props: { mentorName } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.MENTORSHIP,
-      subject: 'Mise à jour concernant votre candidature Mentor',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendOrientationTestResultEmail(to: string, userName: string, profileType: string, scoreDetails: string) {
-    const template = await vueEmail.render('OrientationTestResult.vue', { props: { userName, profileType, scoreDetails } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.MENTORSHIP,
-      subject: 'Vos résultats au test d\'orientation CAP ALI',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  // ==========================================
-  // 3. DONS
-  // ==========================================
-
-  async sendDonationConfirmation(to: string, amount: string, date: string) {
-    const template = await vueEmail.render('DonationConfirmation.vue', { props: { amount, date } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.DONATIONS,
-      subject: 'Merci pour votre don ! ❤️',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendDonationFailure(to: string) {
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.DONATIONS,
-      subject: 'Problème avec votre paiement de don',
-      html: `<h2>Oops</h2><p>Le prélèvement pour votre don n'a pas pu aboutir. Veuillez vérifier vos informations de paiement.</p>`
-    })
-  },
-
-  // ==========================================
-  // 4. ÉVÉNEMENTS
-  // ==========================================
-
-  async sendEventRegistrationConfirmation(to: string, eventName: string, date: string, linkOrPlace: string, isPaid: boolean, amountEur: number = 0, transactionId: string = '') {
-    let receiptHtml = ''
-    if (isPaid) {
-      receiptHtml = `
-        <div style="margin-top: 20px; padding: 20px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 8px;">
-          <h3 style="margin-top: 0; color: #1B6B3A;">Quittance de Paiement</h3>
-          <table style="width: 100%; text-align: left; border-collapse: collapse;">
-            <tr><th style="padding: 4px 0;">Montant réglé :</th><td>${amountEur} €</td></tr>
-            <tr><th style="padding: 4px 0;">Référence de transaction :</th><td>${transactionId}</td></tr>
-            <tr><th style="padding: 4px 0;">Date :</th><td>${new Date().toLocaleDateString('fr-FR')}</td></tr>
-          </table>
-          <p style="font-size: 12px; color: #666; margin-top: 15px;">Ceci constitue un reçu officiel émis par CAP ALI.</p>
-        </div>
-      `
-    }
-
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.EVENTS,
-      subject: `Billet & Confirmation : ${eventName}`,
-      html: `
-        <div style="font-family: sans-serif; color: #333; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #1B6B3A;">Votre inscription est confirmée ! 🎉</h2>
-          <p>Merci pour votre inscription. Vous êtes officiellement sur la liste des participants pour <strong>${eventName}</strong>.</p>
-          <div style="background: #eef7f2; padding: 15px; border-radius: 8px; margin: 20px 0;">
-            <p style="margin: 5px 0;"><strong>📅 Date et Heure :</strong> ${date}</p>
-            <p style="margin: 5px 0;"><strong>📍 Lieu ou Lien :</strong> ${linkOrPlace}</p>
-          </div>
-          ${receiptHtml}
-          <p style="margin-top: 20px;">À très bientôt !<br>L'équipe CAP ALI</p>
-        </div>
-      `
-    })
-  },
-
-  async sendEventReminder(to: string, eventName: string, startsIn: string) {
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.EVENTS,
-      subject: `Rappel : ${eventName} commence bientôt !`,
-      html: `<h2>Rappel</h2><p>L'événement ${eventName} commence dans ${startsIn}. Ne le manquez pas !</p>`
-    })
-  },
-
-  async sendNewEventAlert(bcc: string[], eventTitle: string, link: string) {
-    const template = await vueEmail.render('NewEventAlert.vue', { props: { eventTitle, link } })
-    return this.sendEmail({
-      to: EMAIL_SENDERS.EVENTS, // Send to self
-      bcc,                      // BCC everyone else to protect privacy
-      from: EMAIL_SENDERS.EVENTS,
-      subject: `Nouvel événement : ${eventTitle} ! 🎉`,
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  // ==========================================
-  // 5. FORUM & INTERACTIONS
-  // ==========================================
-
-  async sendForumReply(to: string, threadTitle: string, authorName: string) {
-    const template = await vueEmail.render('ForumReply.vue', { props: { threadTitle, replyAuthor: authorName } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.NO_REPLY,
-      subject: `Nouvelle réponse dans : ${threadTitle}`,
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendForumMention(to: string, threadTitle: string, authorName: string) {
-    const template = await vueEmail.render('ForumMention.vue', { props: { threadTitle, replyAuthor: authorName } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.NO_REPLY,
-      subject: `${authorName} vous a mentionné !`,
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  // ==========================================
-  // 6. NEWSLETTER & RESSOURCES
-  // ==========================================
-
-  async sendNewsletterOptIn(to: string, confirmLink: string) {
-    const template = await vueEmail.render('NewsletterOptIn.vue', { props: { confirmLink } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.HELLO,
-      subject: 'Merci de vous être abonné(e) à la newsletter',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  async sendNewResourceAlert(to: string | string[], resourceTitle: string, link: string) {
-    const template = await vueEmail.render('NewResourceAlert.vue', { props: { resourceTitle, link } })
-    return this.sendEmail({
-      to,
-      from: EMAIL_SENDERS.HELLO, 
-      subject: 'Nouvelle ressource disponible !',
-      html: template.html,
-      text: template.text,
-    })
-  },
-
-  // ==========================================
-  // 7. NOTIFICATIONS ADMINISTRATEURS
-  // ==========================================
-
-  async sendAdminAlert(subject: string, details: string) {
-    const template = await vueEmail.render('AdminAlert.vue', { props: { title: subject, message: details } })
-    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || 'admin@capali.org'
-    return this.sendEmail({
-      to: adminEmail,
-      from: EMAIL_SENDERS.ADMIN,
-      subject: `[Alerte Admin] ${subject}`,
-      html: template.html,
-      text: template.text,
-    })
-  }
 }

@@ -1,0 +1,15 @@
+{
+  "legal": {
+    "french_only": "Ce document est disponible en français.",
+    "titles": {
+      "notice": "Mentions légales",
+      "privacy": "Politique de confidentialité",
+      "terms": "Conditions d'utilisation"
+    },
+    "descriptions": {
+      "notice": "Éditeur, hébergement et règles applicables à la plateforme CAP ALI.",
+      "privacy": "Données collectées par CAP ALI, utilisation, durées de conservation et exercice de vos droits.",
+      "terms": "Règles d'utilisation de la plateforme CAP ALI : compte, forum, mentorat, événements et dons."
+    }
+  }
+}

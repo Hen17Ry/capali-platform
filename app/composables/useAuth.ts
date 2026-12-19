@@ -8,6 +8,8 @@ export interface AuthUser {
   status: string
   isAdmin: boolean
   avatarUrl: string | null
+  /** Adresse email confirmée (lien reçu à l'inscription) : requis pour publier et demander un mentor. */
+  emailVerified?: boolean
 }
 
 interface AuthState {
@@ -83,30 +85,39 @@ export const useAuth = () => {
    */
   const init = async () => {
     if (!store.state.value.isLoading) return
+    if (import.meta.server) {
+      // Sans cookie de session, inutile d'interroger l'API. On laisse `isLoading` à true pour que le client
+      // revérifie après hydratation : les pages mises en cache (SWR) sont rendues sans cookie et ne doivent pas
+      // figer un état « déconnecté » chez un visiteur connecté.
+      const { cookie } = useRequestHeaders(['cookie'])
+      if (!cookie?.includes('capali_session=')) {
+        store.clearUser()
+        return
+      }
+    }
     await fetchSession()
     store.setLoading(false)
   }
 
   /**
-   * Inscription d'un nouvel utilisateur
+   * Inscription par email (PD-02) : même réponse pour une adresse nouvelle ou déjà inscrite, aucune session
+   * ouverte. Le membre confirme son adresse par le lien reçu, puis se connecte.
    */
-  const register = async (data: Record<string, any>) => {
-    const response = await $fetch<{ data: { user: AuthUser } }>(
+  const register = async (data: Record<string, unknown>) => {
+    const response = await $fetch<{ data: { email: string, verificationRequired: boolean } }>(
       '/api/auth/register',
       { method: 'POST', body: data }
     )
-    store.setUser(response.data.user)
-    store.setLoading(false)
     return response.data
   }
 
   /**
    * Connexion avec email/mot de passe
    */
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, remember = false) => {
     const response = await $fetch<{ data: { user: AuthUser } }>(
       '/api/auth/login',
-      { method: 'POST', body: { email, password } }
+      { method: 'POST', body: { email, password, remember } }
     )
     store.setUser(response.data.user)
     store.setLoading(false)
@@ -117,6 +128,8 @@ export const useAuth = () => {
    * Déconnexion (Détruit la session côté serveur et nettoie l'état)
    */
   const logout = async () => {
+    // La connexion temps réel est liée à la session : on la ferme sans tentative de reconnexion.
+    if (import.meta.client) useWebsocket().disconnect()
     try {
       await $fetch('/api/auth/logout', { method: 'POST' })
     } catch (error) {
@@ -125,9 +138,15 @@ export const useAuth = () => {
       console.error('[useAuth] Erreur API lors de la déconnexion réseau:', error)
     } finally {
       store.clearUser()
-      store.setLoading(true) 
-      navigateTo('/auth/login')
+      store.setLoading(true)
+      navigateTo(useLocalePath()('/auth/login'))
     }
+  }
+
+  /** Après la suppression du compte : la session n'existe plus côté serveur, on nettoie l'état local. */
+  const forgetSession = () => {
+    if (import.meta.client) useWebsocket().disconnect()
+    store.clearUser()
   }
 
   return {
@@ -140,6 +159,7 @@ export const useAuth = () => {
     register,
     login,
     logout,
+    forgetSession,
     fetchSession,
   }
 }

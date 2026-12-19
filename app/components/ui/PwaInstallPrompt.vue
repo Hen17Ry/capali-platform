@@ -2,15 +2,15 @@
   <div v-if="showInstallPrompt" class="pwa-prompt-overlay">
     <div class="pwa-prompt-card">
       <div class="pwa-prompt-icon">
-        <NuxtImg src="/logo.png" alt="CAP ALI" width="60" height="60" />
+        <NuxtImg src="/logo-192.png" alt="" width="60" height="60" />
       </div>
       <div class="pwa-prompt-content">
-        <h3>Installer CAP ALI</h3>
-        <p>Installez notre application sur votre écran d'accueil pour y accéder plus rapidement et profiter d'une meilleure expérience.</p>
+        <h3>{{ $t('common.pwa.title') }}</h3>
+        <p>{{ $t('common.pwa.text') }}</p>
       </div>
       <div class="pwa-prompt-actions">
-        <button class="btn btn--outline" @click="dismissPrompt">Plus tard</button>
-        <button class="btn btn--primary" @click="installPwa">Installer</button>
+        <button type="button" class="btn btn--outline" @click="dismissPrompt">{{ $t('common.pwa.later') }}</button>
+        <button type="button" class="btn btn--primary" @click="installPwa">{{ $t('common.pwa.install') }}</button>
       </div>
     </div>
   </div>

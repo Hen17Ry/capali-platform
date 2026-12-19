@@ -1,222 +1,333 @@
 <template>
-  <div v-if="!pending && threadData" class="thread-page">
+  <div class="thread-page">
     <div class="container">
-      <NuxtLink to="/forum" class="back-link">← Retour au forum</NuxtLink>
-      
-      <div class="thread-header">
-        <span class="badge">{{ threadData.thread.category }}</span>
-        <h1 class="title">{{ threadData.thread.title }}</h1>
-        <div class="meta">
-          <span>Par <strong>{{ threadData.thread.authorName }}</strong></span>
-          <span class="dot">•</span>
-          <span>{{ formatDate(threadData.thread.createdAt) }}</span>
-          <span class="dot">•</span>
-          <span>👁️ {{ threadData.thread.viewCount }} vues</span>
-        </div>
-        <div v-if="threadData.thread.tags?.length" class="tags">
-          <span v-for="tag in threadData.thread.tags" :key="tag" class="tag">#{{ tag }}</span>
-        </div>
-      </div>
+      <NuxtLinkLocale to="/forum" class="back-link"><span aria-hidden="true">←</span> {{ $t('forum.thread.back') }}</NuxtLinkLocale>
 
-      <div class="post original-post">
-        <div v-if="editingThread" class="edit-form">
-          <input v-model="editThreadData.title" class="form-input mb-2" >
-          <textarea v-model="editThreadData.content" class="form-textarea mb-2" rows="4"/>
-          <div class="flex-actions">
-            <button class="btn btn--outline btn--sm" @click="editingThread = false">Annuler</button>
-            <button class="btn btn--primary btn--sm" @click="saveThreadEdit">Sauvegarder</button>
+      <UiSkeletonList v-if="pending && !thread" :count="3" :label="$t('forum.thread.loading')" />
+      <p v-else-if="!thread" class="loading-state" role="alert">{{ $t('forum.thread.not_found') }}</p>
+
+      <template v-else>
+        <p v-if="feedback" class="feedback" role="status">{{ feedback }}</p>
+        <p v-if="actionError" class="feedback feedback--error" role="alert">{{ actionError }}</p>
+
+        <div class="thread-header">
+          <div class="thread-badges">
+            <span v-if="thread.isPinned" class="badge badge--pinned">{{ $t('forum.pinned') }}</span>
+            <span v-if="thread.isClosed" class="badge badge--closed">{{ $t('forum.closed') }}</span>
+            <NuxtLinkLocale :to="{ path: '/forum', query: { category: thread.category } }" class="badge">{{ categoryLabel(thread.category) }}</NuxtLinkLocale>
+          </div>
+          <h1 class="title">{{ thread.title }}</h1>
+          <div class="meta">
+            <span>{{ $t('forum.by', { name: thread.authorName }) }}</span>
+            <span class="dot" aria-hidden="true">•</span>
+            <time :datetime="thread.createdAt">{{ format.dateTime(thread.createdAt) }}</time>
+            <span class="dot" aria-hidden="true">•</span>
+            <span>{{ $t('forum.views', { n: format.number(thread.viewCount) }, thread.viewCount) }}</span>
+          </div>
+          <div v-if="thread.tags?.length" class="tags">
+            <span v-for="tag in thread.tags" :key="tag" class="tag">#{{ tag }}</span>
+          </div>
+
+          <div v-if="user?.isAdmin" class="moderation" role="group" :aria-label="$t('forum.thread.moderation')">
+            <span class="moderation__label">{{ $t('forum.thread.moderation') }}</span>
+            <button type="button" class="btn btn--outline btn--sm" :disabled="moderating" @click="moderate(thread.isPinned ? 'unpin' : 'pin')">
+              {{ thread.isPinned ? $t('forum.thread.unpin') : $t('forum.thread.pin') }}
+            </button>
+            <button type="button" class="btn btn--outline btn--sm" :disabled="moderating" @click="moderate(thread.isClosed ? 'reopen' : 'close')">
+              {{ thread.isClosed ? $t('forum.thread.reopen') : $t('forum.thread.close') }}
+            </button>
           </div>
         </div>
-        <div v-else class="post-content">{{ threadData.thread.content }}</div>
-        
-        <div v-if="isAuthenticated" class="post-actions mt-4">
-          <button v-if="isAuthor(threadData.thread.authorId) || user?.isAdmin" class="action-btn" @click="startEditThread">✏️ Modifier</button>
-          <button v-if="isAuthor(threadData.thread.authorId) || user?.isAdmin" class="action-btn text-red" @click="deleteThread">🗑️ Supprimer</button>
-          <button v-if="!isAuthor(threadData.thread.authorId)" class="action-btn" @click="openReportModal('thread', threadData.thread._id)">🚩 Signaler</button>
-        </div>
-      </div>
 
-      <div class="replies-section">
-        <h3>{{ threadData.posts.length }} Réponses</h3>
-        
-        <div v-if="threadData.posts.length > 0" class="post-list">
-          <div v-for="post in threadData.posts" :key="post._id" class="post reply-post">
-            <div class="post-meta">
-              <strong>{{ post.authorName }}</strong>
-              <span class="date">{{ formatDate(post.createdAt) }}</span>
-            </div>
-            
-            <div v-if="editingPostId === post._id" class="edit-form">
-              <textarea v-model="editPostContent" class="form-textarea mb-2" rows="3"/>
-              <div class="flex-actions">
-                <button class="btn btn--outline btn--sm" @click="editingPostId = null">Annuler</button>
-                <button class="btn btn--primary btn--sm" @click="savePostEdit(post._id)">Sauvegarder</button>
-              </div>
-            </div>
-            <div v-else class="post-content">{{ post.content }}</div>
-
-            <div v-if="isAuthenticated && editingPostId !== post._id" class="post-actions mt-3">
-              <button v-if="isAuthor(post.authorId) || user?.isAdmin" class="action-btn" @click="startEditPost(post)">✏️ Modifier</button>
-              <button v-if="isAuthor(post.authorId) || user?.isAdmin" class="action-btn text-red" @click="deletePost(post._id)">🗑️ Supprimer</button>
-              <button v-if="!isAuthor(post.authorId)" class="action-btn" @click="openReportModal('post', post._id)">🚩 Signaler</button>
-            </div>
-          </div>
-        </div>
-        <div v-else class="empty-replies">
-          Soyez le premier à répondre !
-        </div>
-
-        <div v-if="isAuthenticated && !threadData.thread.isClosed" class="reply-form-container">
-          <h4>Ajouter une réponse</h4>
-          <div v-if="replyError" class="auth-alert auth-alert--error">{{ replyError }}</div>
-          <form @submit.prevent="submitReply">
-            <textarea v-model="replyContent" required rows="4" class="form-textarea" placeholder="Votre réponse..."/>
-            <div class="form-actions">
-              <button type="submit" class="btn btn--primary" :disabled="isReplying">
-                {{ isReplying ? 'Envoi...' : 'Répondre' }}
-              </button>
+        <article class="post original-post">
+          <p v-if="thread.isHidden" class="hidden-notice">{{ $t('forum.thread.hidden_notice') }}</p>
+          <form v-if="editingThread" class="edit-form" @submit.prevent="saveThreadEdit">
+            <label class="sr-only" for="edit-thread-title">{{ $t('forum.thread.title_label') }}</label>
+            <input id="edit-thread-title" v-model="editThreadData.title" class="form-input mb-2" required minlength="5" maxlength="150">
+            <label class="sr-only" for="edit-thread-content">{{ $t('forum.thread.content_label') }}</label>
+            <textarea id="edit-thread-content" v-model="editThreadData.content" class="form-textarea mb-2" rows="6" required minlength="10" maxlength="10000" />
+            <div class="flex-actions">
+              <button type="button" class="btn btn--outline btn--sm" @click="editingThread = false">{{ $t('common.actions.cancel') }}</button>
+              <button type="submit" class="btn btn--primary btn--sm">{{ $t('common.actions.save') }}</button>
             </div>
           </form>
-        </div>
-        <div v-else-if="threadData.thread.isClosed" class="closed-notice">
-          Cette discussion a été fermée par un administrateur.
-        </div>
-        <div v-else class="auth-notice">
-          <NuxtLink to="/auth/login">Connectez-vous</NuxtLink> pour répondre.
-        </div>
-      </div>
+          <div v-else class="post-content">{{ thread.content }}</div>
+          <div v-if="isAuthenticated && !editingThread" class="post-actions mt-4">
+            <button v-if="canEdit(thread.authorId)" type="button" class="action-btn" @click="startEditThread">{{ $t('forum.thread.edit') }}</button>
+            <button v-if="isAuthor(thread.authorId) || user?.isAdmin" type="button" class="action-btn text-red" @click="deleteThread">{{ $t('forum.thread.delete') }}</button>
+            <button v-if="!isAuthor(thread.authorId)" type="button" class="action-btn" @click="openReportModal('thread', thread._id)">{{ $t('forum.thread.report') }}</button>
+          </div>
+        </article>
+
+        <section class="replies-section" aria-labelledby="replies-title">
+          <h2 id="replies-title" class="replies-title">{{ $t('forum.thread.replies_title', { n: totalPosts }, totalPosts) }}</h2>
+
+          <ol v-if="tree.length" class="post-list">
+            <li v-for="node in tree" :key="node.post._id" class="post-node">
+              <ForumPostItem
+                :post="node.post"
+                :orphan="node.orphan"
+                :closed="thread.isClosed"
+                @reply="startReplyTo"
+                @changed="afterChange"
+                @report="openReportModal('post', $event)"
+                @error="actionError = $event"
+              />
+              <ol v-if="node.children.length" class="post-children">
+                <li v-for="child in node.children" :key="child._id">
+                  <ForumPostItem
+                    :post="child"
+                    :closed="thread.isClosed"
+                    nested
+                    @changed="afterChange"
+                    @report="openReportModal('post', $event)"
+                    @error="actionError = $event"
+                  />
+                </li>
+              </ol>
+            </li>
+          </ol>
+          <p v-else class="empty-replies">{{ $t('forum.thread.no_replies') }}</p>
+
+          <nav v-if="totalPages > 1" class="pager" :aria-label="$t('common.pagination.label')">
+            <button type="button" class="btn btn--outline btn--sm" :disabled="page <= 1" @click="page--">{{ $t('common.actions.previous') }}</button>
+            <span>{{ $t('common.pagination.page_of', { page, total: totalPages }) }}</span>
+            <button type="button" class="btn btn--outline btn--sm" :disabled="page >= totalPages" @click="page++">{{ $t('common.actions.next') }}</button>
+          </nav>
+
+          <p v-if="thread.isClosed" class="closed-notice" role="note">{{ $t('forum.thread.closed_notice') }}</p>
+          <div v-else-if="isAuthenticated && user?.emailVerified === false" class="auth-notice">{{ $t('forum.verify_to_post') }}</div>
+          <div v-else-if="isAuthenticated" id="reply-form" class="reply-form-container">
+            <h3>{{ $t('forum.thread.add_reply') }}</h3>
+            <p v-if="replyTo" class="replying-to">
+              {{ $t('forum.thread.replying_to', { name: replyTo.authorName }) }}
+              <button type="button" class="link-btn" @click="replyTo = null">{{ $t('forum.thread.cancel_reply_to') }}</button>
+            </p>
+            <p v-if="replyError" class="auth-alert auth-alert--error" role="alert">{{ replyError }}</p>
+            <form @submit.prevent="submitReply">
+              <label for="reply-content" class="sr-only">{{ $t('forum.thread.add_reply') }}</label>
+              <textarea id="reply-content" ref="replyField" v-model="replyContent" required maxlength="5000" rows="4" class="form-textarea" :placeholder="$t('forum.thread.reply_placeholder')" />
+              <div class="form-actions">
+                <button type="submit" class="btn btn--primary" :disabled="isReplying">
+                  {{ isReplying ? $t('forum.thread.sending') : $t('forum.thread.send_reply') }}
+                </button>
+              </div>
+            </form>
+          </div>
+          <div v-else class="auth-notice">
+            <NuxtLinkLocale :to="{ path: '/auth/login', query: { redirect: route.path } }">{{ $t('forum.login') }}</NuxtLinkLocale> — {{ $t('forum.thread.login_to_reply') }}
+          </div>
+        </section>
+      </template>
     </div>
 
-    <!-- Modal Report -->
-    <div v-if="reportModal.isOpen" class="modal-overlay" @click.self="reportModal.isOpen = false">
-      <div class="modal-content">
-        <h2>Signaler ce contenu</h2>
-        <p class="mb-4 text-sm text-gray">Veuillez indiquer la raison du signalement. Un administrateur l'examinera rapidement.</p>
-        <textarea v-model="reportModal.reason" rows="4" class="form-textarea mb-4" placeholder="Raison du signalement (spam, insultes, hors-sujet...)"/>
-        <div class="modal-actions">
-          <button class="btn btn--outline" @click="reportModal.isOpen = false">Annuler</button>
-          <button class="btn btn--primary" :disabled="!reportModal.reason.trim()" @click="submitReport">Envoyer</button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div v-else class="container loading-state">
-    <span v-if="pending" class="spinner"/>
-    <span v-if="error">Erreur lors du chargement de la discussion.</span>
+    <UiBaseModal v-model="reportModal.isOpen" :title="$t('forum.report.title')">
+      <p class="mb-4 text-sm text-gray">{{ $t('forum.report.intro') }}</p>
+      <label for="report-reason" class="form-label">{{ $t('forum.report.reason') }}</label>
+      <textarea id="report-reason" v-model="reportModal.reason" rows="4" minlength="5" maxlength="500" class="form-textarea mb-4" :placeholder="$t('forum.report.placeholder')" />
+      <p v-if="reportModal.error" class="auth-alert auth-alert--error" role="alert">{{ reportModal.error }}</p>
+      <template #footer>
+        <button type="button" class="btn btn--outline" @click="reportModal.isOpen = false">{{ $t('common.actions.cancel') }}</button>
+        <button type="button" class="btn btn--primary" :disabled="reportModal.reason.trim().length < 5" @click="submitReport">{{ $t('forum.report.send') }}</button>
+      </template>
+    </UiBaseModal>
   </div>
 </template>
 
 <script setup lang="ts">
+import type { ForumPostView } from '~/types/forum'
+
+interface ThreadView {
+  _id: string
+  title: string
+  content: string
+  category: string
+  authorId: string
+  authorName: string
+  tags?: string[]
+  isPinned: boolean
+  isClosed: boolean
+  isHidden?: boolean
+  viewCount: number
+  createdAt: string
+}
+
+const { t } = useI18n()
+const confirm = useConfirm()
+const localePath = useLocalePath()
 const route = useRoute()
-const router = useRouter()
-const threadId = route.params.id as string
+const format = useLocaleFormat()
+const { categoryLabel } = useLabels()
+const threadId = String(route.params.id)
 const { isAuthenticated, user } = useAuth()
 
-const { data, pending, error, refresh } = useFetch(`/api/forum/threads/${threadId}`)
-const threadData = computed(() => data.value?.data as any)
+const page = ref(1)
+const { data, pending, refresh } = await useFetch<{ data: { thread: ThreadView, posts: ForumPostView[] }, meta: { total: number, totalPages: number } }>(`/api/forum/threads/${threadId}`, {
+  query: computed(() => ({ page: page.value })),
+})
+const thread = computed(() => data.value?.data.thread)
+const posts = computed(() => data.value?.data.posts ?? [])
+const totalPosts = computed(() => data.value?.meta.total ?? 0)
+const totalPages = computed(() => data.value?.meta.totalPages ?? 1)
 
-const replyContent = ref('')
-const isReplying = ref(false)
-const replyError = ref('')
+useSeoMeta({
+  title: () => thread.value?.title ?? t('forum.seo_title'),
+  description: () => thread.value?.content.slice(0, 155),
+})
 
-// Editing state
-const editingThread = ref(false)
-const editThreadData = reactive({ title: '', content: '' })
-const editingPostId = ref<string | null>(null)
-const editPostContent = ref('')
+/** Réponses imbriquées sur un niveau ; une réponse dont le message parent est sur une autre page reste à plat. */
+const tree = computed(() => {
+  const topLevel = posts.value.filter(post => !post.parentId)
+  const ids = new Set(topLevel.map(post => post._id))
+  const nodes = topLevel.map(post => ({ post, orphan: false, children: posts.value.filter(child => child.parentId === post._id) }))
+  const orphans = posts.value.filter(post => post.parentId && !ids.has(post.parentId)).map(post => ({ post, orphan: true, children: [] as ForumPostView[] }))
+  return [...nodes, ...orphans].sort((a, b) => a.post.createdAt.localeCompare(b.post.createdAt))
+})
 
-// Report state
-const reportModal = reactive({ isOpen: false, type: 'thread' as 'thread'|'post', targetId: '', reason: '' })
+const feedback = ref('')
+const actionError = ref('')
 
 function isAuthor(authorId: string) {
   return user.value?.id === authorId
 }
+function canEdit(authorId: string) {
+  return isAuthor(authorId) && (!thread.value?.isClosed || user.value?.isAdmin)
+}
 
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+async function afterChange() {
+  actionError.value = ''
+  await refresh()
+}
+
+// Réponse
+const replyContent = ref('')
+const replyTo = ref<ForumPostView | null>(null)
+const replyField = ref<HTMLTextAreaElement | null>(null)
+const isReplying = ref(false)
+const replyError = ref('')
+
+function startReplyTo(post: ForumPostView) {
+  replyTo.value = post
+  nextTick(() => replyField.value?.focus())
 }
 
 async function submitReply() {
   replyError.value = ''
   isReplying.value = true
-  
   try {
     await $fetch(`/api/forum/threads/${threadId}/posts`, {
       method: 'POST',
-      body: { content: replyContent.value }
+      body: { content: replyContent.value, ...(replyTo.value ? { parentId: replyTo.value._id } : {}) },
     })
-    
     replyContent.value = ''
-    refresh()
-  } catch (err: any) {
-    replyError.value = err?.data?.message || 'Erreur lors de l\'envoi de la réponse.'
-  } finally {
+    replyTo.value = null
+    // La nouvelle réponse est en fin de discussion : dernière page.
+    await refresh()
+    if (page.value !== totalPages.value) page.value = totalPages.value
+  }
+  catch (err) {
+    replyError.value = apiErrorMessage(err, t('forum.thread.reply_failed'))
+  }
+  finally {
     isReplying.value = false
   }
 }
 
-// Actions Thread
+// Discussion
+const editingThread = ref(false)
+const editThreadData = reactive({ title: '', content: '' })
+
 function startEditThread() {
-  editThreadData.title = threadData.value.thread.title
-  editThreadData.content = threadData.value.thread.content
+  if (!thread.value) return
+  editThreadData.title = thread.value.title
+  editThreadData.content = thread.value.content
   editingThread.value = true
 }
 
 async function saveThreadEdit() {
-  await $fetch(`/api/forum/threads/${threadId}`, {
-    method: 'PUT',
-    body: editThreadData
-  })
-  editingThread.value = false
-  refresh()
+  actionError.value = ''
+  try {
+    await $fetch(`/api/forum/threads/${threadId}`, { method: 'PUT', body: editThreadData })
+    editingThread.value = false
+    await refresh()
+  }
+  catch (err) {
+    actionError.value = apiErrorMessage(err, t('forum.thread.action_failed'))
+  }
 }
 
 async function deleteThread() {
-  if (!confirm('Voulez-vous vraiment supprimer cette discussion ? Cette action est irréversible.')) return
-  await $fetch(`/api/forum/threads/${threadId}`, { method: 'DELETE' })
-  router.push('/forum')
+  if (!(await confirm({ title: t('forum.thread.dialog.delete_thread.title'), message: t('forum.thread.delete_thread_confirm'), confirmLabel: t('forum.thread.dialog.delete_thread.confirm'), tone: 'danger' }))) return
+  try {
+    await $fetch(`/api/forum/threads/${threadId}`, { method: 'DELETE' })
+    await navigateTo(localePath('/forum'))
+  }
+  catch (err) {
+    actionError.value = apiErrorMessage(err, t('forum.thread.action_failed'))
+  }
 }
 
-// Actions Post
-function startEditPost(post: any) {
-  editingPostId.value = post._id
-  editPostContent.value = post.content
+// Modération (administrateurs ; le serveur vérifie le rôle et journalise l'action).
+const moderating = ref(false)
+async function moderate(action: 'pin' | 'unpin' | 'close' | 'reopen') {
+  if (action === 'close' && !(await confirm({ title: t('forum.thread.dialog.close.title'), message: t('forum.thread.close_confirm'), confirmLabel: t('forum.thread.dialog.close.confirm') }))) return
+  moderating.value = true
+  feedback.value = ''
+  actionError.value = ''
+  try {
+    await $fetch(`/api/admin/forum/threads/${threadId}`, { method: 'PATCH', body: { action } })
+    feedback.value = t(`forum.thread.moderated.${action}`)
+    await refresh()
+  }
+  catch (err) {
+    actionError.value = apiErrorMessage(err, t('forum.thread.action_failed'))
+  }
+  finally {
+    moderating.value = false
+  }
 }
 
-async function savePostEdit(postId: string) {
-  await $fetch(`/api/forum/posts/${postId}`, {
-    method: 'PUT',
-    body: { content: editPostContent.value }
-  })
-  editingPostId.value = null
-  refresh()
-}
+// Signalement
+const reportModal = reactive({ isOpen: false, type: 'thread' as 'thread' | 'post', targetId: '', reason: '', error: '' })
 
-async function deletePost(postId: string) {
-  if (!confirm('Voulez-vous supprimer ce commentaire ?')) return
-  await $fetch(`/api/forum/posts/${postId}`, { method: 'DELETE' })
-  refresh()
-}
-
-// Reporting
-function openReportModal(type: 'thread'|'post', id: string) {
-  reportModal.type = type
-  reportModal.targetId = id
-  reportModal.reason = ''
-  reportModal.isOpen = true
+function openReportModal(type: 'thread' | 'post', id: string) {
+  Object.assign(reportModal, { type, targetId: id, reason: '', error: '', isOpen: true })
 }
 
 async function submitReport() {
-  await $fetch('/api/forum/report', {
-    method: 'POST',
-    body: { targetType: reportModal.type, targetId: reportModal.targetId, reason: reportModal.reason }
-  })
-  reportModal.isOpen = false
-  alert('Merci. Le signalement a été envoyé aux administrateurs.')
+  reportModal.error = ''
+  try {
+    await $fetch('/api/forum/report', {
+      method: 'POST',
+      body: { targetType: reportModal.type, targetId: reportModal.targetId, reason: reportModal.reason.trim() },
+    })
+    reportModal.isOpen = false
+    feedback.value = t('forum.report.sent')
+    await refresh()
+  }
+  catch (err) {
+    reportModal.error = apiErrorMessage(err, t('forum.report.failed'))
+  }
 }
 </script>
 
 <style scoped>
+.thread-badges { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.badge--pinned { background: var(--gold-50); color: var(--gold-800); }
+.badge--closed { background: var(--neutral-200); color: var(--neutral-700); }
+.moderation { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-4); padding: var(--space-3); border: 1px dashed var(--neutral-300); border-radius: var(--radius-md); }
+.moderation__label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--neutral-600); margin-right: var(--space-2); }
+.feedback { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--green-50); color: var(--green-700); font-size: var(--text-sm); }
+.feedback--error { background: var(--red-50); color: var(--red-600); }
+.hidden-notice { margin-bottom: var(--space-3); font-size: var(--text-sm); color: var(--red-600); }
+.replies-title { font-size: var(--text-lg); font-weight: 700; margin-bottom: var(--space-4); }
+.post-list, .post-children { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.post-children { margin-top: var(--space-3); padding-left: var(--space-8); border-left: 2px solid var(--neutral-100); }
+.replying-to { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; font-size: var(--text-sm); color: var(--neutral-700); margin-bottom: var(--space-2); }
+.link-btn { background: none; border: none; color: var(--green-700); text-decoration: underline; cursor: pointer; font-size: var(--text-sm); }
+.pager { display: flex; justify-content: center; align-items: center; gap: var(--space-4); margin: var(--space-6) 0; font-size: var(--text-sm); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+@media (max-width: 640px) { .post-children { padding-left: var(--space-4); } }
 .thread-page {
   padding: var(--space-8) 0;
   min-height: 100vh;
@@ -250,14 +361,15 @@ async function submitReport() {
 .reply-post { padding: var(--space-5); }
 .post-meta { display: flex; justify-content: space-between; margin-bottom: var(--space-3); font-size: var(--text-sm); }
 .post-meta strong { color: var(--neutral-900); }
-.post-meta .date { color: var(--neutral-400); }
+.post-meta .date { color: var(--neutral-500); }
 
 .empty-replies { text-align: center; color: var(--neutral-500); padding: var(--space-8) 0; font-style: italic; }
 
 .reply-form-container { background: white; padding: var(--space-6); border-radius: var(--radius-lg); border: 1px solid var(--neutral-200); }
 .reply-form-container h4 { margin-bottom: var(--space-4); }
-.form-textarea { width: 100%; padding: var(--space-3); border: 1px solid var(--neutral-300); border-radius: var(--radius-md); font-family: inherit; margin-bottom: var(--space-4); resize: vertical; }
-.form-textarea:focus { outline: none; border-color: var(--green-500); }
+.form-textarea { width: 100%; padding: var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-md); font-family: inherit; margin-bottom: var(--space-4); resize: vertical; }
+.form-textarea:focus { outline: var(--focus-ring);
+  outline-offset: 1px; border-color: var(--green-500); }
 .form-actions { text-align: right; }
 .auth-alert { padding: var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--red-50); color: var(--red-600); margin-bottom: var(--space-4); }
 .auth-notice, .closed-notice { text-align: center; padding: var(--space-6); background: var(--neutral-100); border-radius: var(--radius-md); color: var(--neutral-600); }
@@ -277,9 +389,6 @@ async function submitReport() {
 .btn--sm { padding: 4px 12px; font-size: 13px; }
 
 /* Modal */
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-.modal-content { background: white; padding: var(--space-8); border-radius: var(--radius-xl); width: 100%; max-width: 500px; }
-.modal-actions { display: flex; justify-content: flex-end; gap: var(--space-3); }
 
 .loading-state { padding: var(--space-12) 0; text-align: center; color: var(--neutral-500); }
 </style>

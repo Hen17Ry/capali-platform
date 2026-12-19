@@ -1,58 +1,53 @@
+import { z } from 'zod'
+import { eq } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { mentorProfiles, users } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
+import { recordAudit } from '~~/server/utils/audit'
+import { defineAdminHandler } from '~~/server/utils/auth'
+import { emailService } from '~~/server/utils/email'
+import { httpError, idParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { logger } from '~~/server/utils/logger'
+import { createNotification } from '~~/server/utils/notifications'
 
-export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, statusMessage: 'ID manquant.' })
+/**
+ * Décisions de l'équipe sur un profil mentor (cahier des charges §4.5) : valider, refuser (motif facultatif), demander
+ * des compléments (message obligatoire), mettre en pause ou réactiver. Chaque décision est journalisée.
+ */
+const bodySchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('validate') }),
+  z.object({ action: z.literal('refuse'), note: z.string().trim().max(1000).optional() }),
+  z.object({ action: z.literal('request_info'), note: z.string().trim().min(10, 'Précisez les informations attendues (10 caractères minimum).').max(1000) }),
+  z.object({ action: z.literal('pause') }),
+  z.object({ action: z.literal('unpause') }),
+])
 
-  const body = await readBody(event)
-  const updates: Record<string, unknown> = {}
+export default defineAdminHandler(async (event) => {
+  const admin = event.context.adminUser as { id: string }
+  const { id } = validateParams(event, idParamSchema)
+  const body = await validateBody(event, bodySchema)
+  const now = new Date()
+  const note = 'note' in body ? body.note || null : null
 
-  if (body.action === 'validate') {
-    updates.isValidated = true
-    updates.validatedAt = new Date()
-  } else if (body.action === 'refuse') {
-    updates.isValidated = false
-    updates.validatedAt = null
-  } else if (body.action === 'pause') {
-    updates.isPaused = true
-  } else if (body.action === 'unpause') {
-    updates.isPaused = false
-  } else {
-    throw createError({ statusCode: 400, statusMessage: 'Action invalide. Utilisez: validate, refuse, pause, unpause.' })
-  }
+  const updates = {
+    validate: { isValidated: true, validatedAt: now, reviewStatus: 'validated' as const, reviewNote: null, reviewedAt: now, reviewedBy: admin.id },
+    refuse: { isValidated: false, validatedAt: null, reviewStatus: 'refused' as const, reviewNote: note, reviewedAt: now, reviewedBy: admin.id },
+    request_info: { isValidated: false, reviewStatus: 'info_requested' as const, reviewNote: note, reviewedAt: now, reviewedBy: admin.id },
+    pause: { isPaused: true },
+    unpause: { isPaused: false },
+  }[body.action]
 
-  const [updated] = await db
-    .update(mentorProfiles)
-    .set(updates)
-    .where(eq(mentorProfiles.userId, id))
-    .returning()
+  const [updated] = await db.update(mentorProfiles).set(updates).where(eq(mentorProfiles.userId, id)).returning()
+  if (!updated) throw httpError(404, 'Profil mentor introuvable.', 'NOT_FOUND')
+  logger.info('admin.mentor_updated', { adminId: admin.id, mentorId: id, action: body.action })
+  await recordAudit({ actorId: admin.id, action: `admin.mentor_${body.action}`, targetType: 'mentor', targetId: id })
 
-  if (!updated) {
-    throw createError({ statusCode: 404, statusMessage: 'Profil mentor non trouvé.' })
-  }
-
-  // ── Send notification emails (fire-and-forget) ──
-  if (body.action === 'validate' || body.action === 'refuse') {
-    // Fetch user info for the email
-    const [user] = await db
-      .select({ name: users.name, email: users.email })
-      .from(users)
-      .where(eq(users.id, id))
-      .limit(1)
-
-    if (user) {
-      const { emailService } = await import('~~/server/utils/email')
-      if (body.action === 'validate') {
-        emailService.sendMentorRequestConfirmedEmail(user.email, user.name)
-          // eslint-disable-next-line no-console
-          .catch(err => console.error("Erreur email validation mentor:", err))
-      } else {
-        emailService.sendMentorRequestRefusedEmail(user.email, user.name)
-          // eslint-disable-next-line no-console
-          .catch(err => console.error("Erreur email refus mentor:", err))
-      }
+  if (body.action === 'validate' || body.action === 'refuse' || body.action === 'request_info') {
+    const [user] = await db.select({ name: users.name, email: users.email, deletedAt: users.deletedAt }).from(users).where(eq(users.id, id)).limit(1)
+    if (user && !user.deletedAt) {
+      if (body.action === 'validate') void emailService.sendMentorRequestConfirmedEmail(user.email, user.name)
+      else if (body.action === 'refuse') void emailService.sendMentorRequestRefusedEmail(user.email, user.name, note)
+      else void emailService.sendMentorInfoRequestedEmail(user.email, user.name, note ?? '')
+      void createNotification(id, 'mentor_application', { link: '/dashboard/profile', params: { decision: body.action } })
     }
   }
 

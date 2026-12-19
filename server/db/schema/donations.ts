@@ -4,6 +4,8 @@ export const donationStatusEnum = pgEnum('donation_status', [
   'pending',
   'completed',
   'failed',
+  // Remboursé en totalité (Stripe : charge.refunded ; Kkiapay : transaction REVERTED).
+  'refunded',
 ])
 
 export const donationMethodEnum = pgEnum('donation_method', [
@@ -19,7 +21,8 @@ export const donations = pgTable('donations', {
   amount: integer('amount').notNull(), // amount in base unit (e.g., Euros)
   method: donationMethodEnum('method').notNull().default('stripe'),
   status: donationStatusEnum('status').notNull().default('pending'),
-  transactionId: varchar('transaction_id', { length: 255 }), // Stripe Session ID or Kkiapay transaction ID
+  // Session Stripe Checkout ou transaction Kkiapay : unique, pour empêcher la réutilisation d'un paiement.
+  transactionId: varchar('transaction_id', { length: 255 }).unique(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })

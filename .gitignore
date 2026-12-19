@@ -1,5 +1,6 @@
 # Nuxt dev/build outputs
 .output
+.output-ops
 .data
 .nuxt
 .nitro
@@ -24,3 +25,20 @@ logs
 !.env.example
 .env
 .env.production
+
+# Service worker généré par @vite-pwa en développement
+public/dev-sw.js
+public/sw.js
+public/workbox-*.js
+
+# Sauvegardes de production (données personnelles) : jamais dans le dépôt
+backups/
+
+# Rapports de couverture (npm run test:coverage)
+coverage/
+
+# Tests de l'interface (npm run test:e2e) et preuves visuelles locales (npm run qa:visual)
+test-results/
+playwright-report/
+tests/e2e/.state/
+qa-evidence/

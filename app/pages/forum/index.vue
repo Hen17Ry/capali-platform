@@ -2,198 +2,229 @@
   <div class="forum-page">
     <header class="forum-header">
       <div class="container">
-        <h1>Forum Communautaire</h1>
-        <p>Échangez, posez vos questions et partagez vos expériences avec la communauté CAP ALI.</p>
-        <button v-if="isAuthenticated" class="btn btn--primary" @click="showCreateModal = true">
-          + Nouvelle Discussion
-        </button>
+        <h1>{{ $t('forum.title') }}</h1>
+        <p>{{ $t('forum.intro') }}</p>
+        <template v-if="isAuthenticated">
+          <button v-if="canPost" type="button" class="btn btn--primary" @click="openCreate">+ {{ $t('forum.new_thread') }}</button>
+          <p v-else class="auth-notice">{{ $t('forum.verify_to_post') }}</p>
+        </template>
         <div v-else class="auth-notice">
-          <NuxtLink to="/auth/login">Connectez-vous</NuxtLink> pour participer au forum.
+          {{ $t('forum.login_to_post') }}
+          <NuxtLinkLocale :to="{ path: '/auth/login', query: { redirect: '/forum' } }">{{ $t('forum.login') }}</NuxtLinkLocale>
+          ·
+          <NuxtLinkLocale to="/auth/register">{{ $t('forum.register') }}</NuxtLinkLocale>
         </div>
       </div>
     </header>
 
     <div class="container forum-container">
       <aside class="forum-sidebar">
-        <h3>Catégories</h3>
+        <h2>{{ $t('forum.categories') }}</h2>
         <ul class="category-list">
-          <li v-for="cat in categories" :key="cat">
-            <button 
-              class="category-btn" 
-              :class="{ active: selectedCategory === cat }"
-              @click="setCategory(cat)"
-            >
-              {{ cat }}
+          <li>
+            <button type="button" class="category-btn" :class="{ active: !selectedCategory }" :aria-pressed="!selectedCategory" @click="setCategory('')">
+              {{ $t('forum.all') }}
+            </button>
+          </li>
+          <li v-for="code in FORUM_CATEGORY_CODES" :key="code">
+            <button type="button" class="category-btn" :class="{ active: selectedCategory === code }" :aria-pressed="selectedCategory === code" @click="setCategory(code)">
+              {{ categoryLabel(code) }}
             </button>
           </li>
         </ul>
       </aside>
 
-      <main class="forum-main">
-        <div class="forum-filters">
-          <input v-model="searchQuery" type="text" placeholder="Rechercher une discussion..." class="form-input search-input" >
-          <select v-model="sortBy" class="form-select sort-select">
-            <option value="newest">Plus récents</option>
-            <option value="popular">Plus populaires</option>
+      <div class="forum-main">
+        <form class="forum-filters" role="search" @submit.prevent>
+          <input v-model="searchInput" type="search" :aria-label="$t('forum.search')" :placeholder="$t('forum.search_placeholder')" class="form-input search-input">
+          <select v-model="sortBy" class="form-select sort-select" :aria-label="$t('forum.sort_label')">
+            <option value="newest">{{ $t('forum.sort_newest') }}</option>
+            <option value="popular">{{ $t('forum.sort_popular') }}</option>
           </select>
-        </div>
+        </form>
 
-        <div v-if="pending" class="loading-state">
-          <span class="spinner"/> Chargement des discussions...
-        </div>
-        <div v-else-if="error" class="error-state">
-          Erreur lors du chargement des discussions.
+        <UiSkeletonList v-if="pending && !threads.length" :count="4" :label="$t('forum.loading')" />
+        <div v-else-if="error" class="error-state" role="alert">
+          {{ $t('forum.load_failed') }}
+          <button type="button" class="btn btn--outline btn--sm" @click="refresh()">{{ $t('common.actions.retry') }}</button>
         </div>
         <div v-else-if="threads.length === 0" class="empty-state">
-          Aucune discussion trouvée dans cette catégorie.
+          <p>{{ hasFilters ? $t('forum.empty_filtered') : $t('forum.empty') }}</p>
+          <button v-if="canPost" type="button" class="btn btn--primary btn--sm" @click="openCreate">{{ $t('forum.first_question') }}</button>
+          <NuxtLinkLocale v-else-if="!isAuthenticated" :to="{ path: '/auth/login', query: { redirect: '/forum' } }" class="btn btn--outline btn--sm">{{ $t('forum.login_to_ask') }}</NuxtLinkLocale>
         </div>
-        <div v-else class="thread-list">
-          <NuxtLink v-for="thread in threads" :key="thread._id" :to="`/forum/${thread._id}`" class="thread-card">
-            <div class="thread-main">
-              <span v-if="thread.isPinned" class="badge badge--pinned">📌 Épinglé</span>
-              <span class="badge badge--category">{{ thread.category }}</span>
-              <h3 class="thread-title">{{ thread.title }}</h3>
-              <p class="thread-meta">
-                Par <strong>{{ thread.authorName }}</strong> • Dernière activité {{ formatDate(thread.lastActivityAt) }}
-              </p>
-              <div v-if="thread.tags && thread.tags.length" class="thread-tags">
-                <span v-for="tag in thread.tags" :key="tag" class="tag">#{{ tag }}</span>
-              </div>
-            </div>
-            <div class="thread-stats">
-              <div class="stat">
-                <span>👁️</span> {{ thread.viewCount }}
-              </div>
-              <div class="stat">
-                <span>💬</span> {{ thread.replyCount }}
-              </div>
-            </div>
-          </NuxtLink>
-        </div>
-      </main>
-    </div>
-
-    <!-- Modal Create Thread -->
-    <div v-if="showCreateModal" class="modal-overlay" @click.self="showCreateModal = false">
-      <div class="modal-content">
-        <h2>Créer une discussion</h2>
-        <form class="form" @submit.prevent="createThread">
-          <div class="form-group">
-            <label>Titre *</label>
-            <input v-model="newThread.title" type="text" required class="form-input" placeholder="Titre de votre discussion" minlength="5" maxlength="150" >
-          </div>
-          <div class="form-group">
-            <label>Catégorie *</label>
-            <select v-model="newThread.category" required class="form-select">
-              <option v-for="cat in categories.filter(c => c !== 'Tous')" :key="cat" :value="cat">{{ cat }}</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Contenu *</label>
-            <textarea v-model="newThread.content" required class="form-textarea" rows="6" placeholder="Posez votre question ou partagez votre expérience..."/>
-          </div>
-          <div class="form-group">
-            <label>Tags (séparés par des virgules)</label>
-            <input v-model="newThread.tags" type="text" class="form-input" placeholder="Ex: logement, crous, garants" >
-          </div>
-          
-          <div v-if="createError" class="auth-alert auth-alert--error">{{ createError }}</div>
-          
-          <div class="modal-actions">
-            <button type="button" class="btn btn--outline" @click="showCreateModal = false">Annuler</button>
-            <button type="submit" class="btn btn--primary" :disabled="isCreating">
-              {{ isCreating ? 'Publication...' : 'Publier' }}
-            </button>
-          </div>
-        </form>
+        <template v-else>
+          <p class="results-count" aria-live="polite">{{ $t('forum.results', { n: total }, total) }}</p>
+          <ul class="thread-list">
+            <li v-for="thread in threads" :key="thread._id">
+              <NuxtLinkLocale :to="`/forum/${thread._id}`" class="thread-card">
+                <div class="thread-main">
+                  <div class="thread-badges">
+                    <span v-if="thread.isPinned" class="badge badge--pinned">{{ $t('forum.pinned') }}</span>
+                    <span v-if="thread.isClosed" class="badge badge--closed">{{ $t('forum.closed') }}</span>
+                    <span v-if="thread.isHidden" class="badge badge--hidden">{{ $t('forum.hidden') }}</span>
+                    <span class="badge badge--category">{{ categoryLabel(thread.category) }}</span>
+                  </div>
+                  <h2 class="thread-title">{{ thread.title }}</h2>
+                  <p class="thread-meta">
+                    {{ $t('forum.by', { name: thread.authorName }) }} · {{ $t('forum.last_activity', { when: format.relative(thread.lastActivityAt) }) }}
+                  </p>
+                  <div v-if="thread.tags?.length" class="thread-tags">
+                    <span v-for="tag in thread.tags" :key="tag" class="tag">#{{ tag }}</span>
+                  </div>
+                </div>
+                <div class="thread-stats">
+                  <p class="stat">{{ $t('forum.views', { n: format.number(thread.viewCount) }, thread.viewCount) }}</p>
+                  <p class="stat">{{ $t('forum.replies', { n: format.number(thread.replyCount) }, thread.replyCount) }}</p>
+                </div>
+              </NuxtLinkLocale>
+            </li>
+          </ul>
+          <nav v-if="totalPages > 1" class="pager" :aria-label="$t('common.pagination.label')">
+            <button type="button" class="btn btn--outline btn--sm" :disabled="page <= 1" @click="page--">{{ $t('common.actions.previous') }}</button>
+            <span>{{ $t('common.pagination.page_of', { page, total: totalPages }) }}</span>
+            <button type="button" class="btn btn--outline btn--sm" :disabled="page >= totalPages" @click="page++">{{ $t('common.actions.next') }}</button>
+          </nav>
+        </template>
       </div>
     </div>
+
+    <UiBaseModal v-model="showCreateModal" :title="$t('forum.create.title')">
+      <form id="create-thread" class="form" @submit.prevent="createThread">
+        <p class="form-hint">{{ $t('forum.create.rules') }}</p>
+        <div class="form-group">
+          <label for="forum-title">{{ $t('forum.create.field_title') }} <span aria-hidden="true">*</span></label>
+          <input id="forum-title" v-model="newThread.title" type="text" required class="form-input" :placeholder="$t('forum.create.title_placeholder')" minlength="5" maxlength="150">
+        </div>
+        <div class="form-group">
+          <label for="forum-category">{{ $t('forum.create.category') }} <span aria-hidden="true">*</span></label>
+          <select id="forum-category" v-model="newThread.category" required class="form-select">
+            <option v-for="code in FORUM_CATEGORY_CODES" :key="code" :value="code">{{ categoryLabel(code) }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="forum-content">{{ $t('forum.create.content') }} <span aria-hidden="true">*</span></label>
+          <textarea id="forum-content" v-model="newThread.content" required minlength="10" maxlength="10000" class="form-textarea" rows="6" :placeholder="$t('forum.create.content_placeholder')" />
+        </div>
+        <div class="form-group">
+          <label for="forum-tags">{{ $t('forum.create.tags') }}</label>
+          <input id="forum-tags" v-model="newThread.tags" type="text" class="form-input" :placeholder="$t('forum.create.tags_placeholder')">
+        </div>
+        <p v-if="createError" class="auth-alert auth-alert--error" role="alert">{{ createError }}</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn--outline" @click="showCreateModal = false">{{ $t('common.actions.cancel') }}</button>
+        <button type="submit" form="create-thread" class="btn btn--primary" :disabled="isCreating">
+          {{ isCreating ? $t('forum.create.publishing') : $t('forum.create.publish') }}
+        </button>
+      </template>
+    </UiBaseModal>
   </div>
 </template>
 
 <script setup lang="ts">
+import { FORUM_CATEGORY_CODES } from '~/utils/forumCategories'
 
-useHead({
-  title: 'Forum Communautaire',
+const { t } = useI18n()
+useSeoMeta({
+  title: () => t('forum.seo_title'),
+  description: () => t('forum.seo_description'),
 })
 
-const { isAuthenticated } = useAuth()
-const router = useRouter()
+interface ThreadSummary {
+  _id: string
+  title: string
+  category: string
+  authorName: string
+  tags?: string[]
+  isPinned: boolean
+  isClosed: boolean
+  isHidden?: boolean
+  viewCount: number
+  replyCount: number
+  lastActivityAt: string
+}
 
-const categories = ['Tous', 'Général', 'Logement', 'Études', 'Emploi & Stages', 'Démarches Administratives', 'Vie Quotidienne', 'Événements']
-const selectedCategory = ref('Tous')
+const localePath = useLocalePath()
+const route = useRoute()
+const format = useLocaleFormat()
+const { categoryLabel } = useLabels()
+const { isAuthenticated, user } = useAuth()
+const canPost = computed(() => isAuthenticated.value && user.value?.emailVerified !== false)
+
+const initialCategory = typeof route.query.category === 'string' && (FORUM_CATEGORY_CODES as readonly string[]).includes(route.query.category) ? route.query.category : ''
+const selectedCategory = ref(initialCategory)
+const searchInput = ref('')
 const searchQuery = ref('')
-const sortBy = ref('newest')
+const sortBy = ref<'newest' | 'popular'>('newest')
+const page = ref(1)
+
+// La recherche part après une courte pause de frappe (une requête par mot, pas par lettre).
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(searchInput, (value) => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => { searchQuery.value = value.trim() }, 300)
+})
+watch([selectedCategory, searchQuery, sortBy], () => { page.value = 1 })
+
+const query = computed(() => ({
+  ...(selectedCategory.value ? { category: selectedCategory.value } : {}),
+  ...(searchQuery.value ? { search: searchQuery.value } : {}),
+  sort: sortBy.value,
+  page: page.value,
+}))
+const { data, pending, error, refresh } = await useFetch<{ data: ThreadSummary[], meta: { total: number, totalPages: number } }>('/api/forum/threads', { query })
+const threads = computed(() => data.value?.data ?? [])
+const total = computed(() => data.value?.meta.total ?? 0)
+const totalPages = computed(() => data.value?.meta.totalPages ?? 1)
+const hasFilters = computed(() => Boolean(selectedCategory.value || searchQuery.value))
+
+function setCategory(code: string) {
+  selectedCategory.value = code
+}
 
 const showCreateModal = ref(false)
 const isCreating = ref(false)
 const createError = ref('')
-const newThread = reactive({
-  title: '',
-  category: 'Général',
-  content: '',
-  tags: ''
-})
+const newThread = reactive({ title: '', category: 'general', content: '', tags: '' })
 
-// Fetch threads
-const queryParams = computed(() => ({
-  category: selectedCategory.value,
-  search: searchQuery.value,
-  sort: sortBy.value
-}))
-
-const { data, pending, error, refresh } = useFetch('/api/forum/threads', {
-  query: queryParams,
-  watch: [queryParams]
-})
-
-const threads = computed(() => data.value?.data || [])
-
-// Methods
-function setCategory(cat: string) {
-  selectedCategory.value = cat
-}
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+function openCreate() {
+  if (selectedCategory.value) newThread.category = selectedCategory.value
+  createError.value = ''
+  showCreateModal.value = true
 }
 
 async function createThread() {
   createError.value = ''
   isCreating.value = true
-  
   try {
-    const tagsArray = newThread.tags.split(',').map(t => t.trim()).filter(Boolean)
+    const tags = [...new Set(newThread.tags.split(',').map(tag => tag.trim()).filter(Boolean))].slice(0, 5)
     const res = await $fetch<{ data: { _id: string } }>('/api/forum/threads', {
       method: 'POST',
-      body: {
-        title: newThread.title,
-        category: newThread.category,
-        content: newThread.content,
-        tags: tagsArray
-      }
+      body: { title: newThread.title, category: newThread.category, content: newThread.content, tags },
     })
-    
     showCreateModal.value = false
-    newThread.title = ''
-    newThread.content = ''
-    newThread.tags = ''
-    
-    if (res.data && res.data._id) {
-      router.push(`/forum/${res.data._id}`)
-    } else {
-      refresh()
-    }
-  } catch (err: any) {
-    createError.value = err?.data?.message || 'Erreur lors de la création de la discussion.'
-  } finally {
+    Object.assign(newThread, { title: '', content: '', tags: '' })
+    if (res.data?._id) await navigateTo(localePath(`/forum/${res.data._id}`))
+    else await refresh()
+  }
+  catch (err) {
+    createError.value = apiErrorMessage(err, t('forum.create.failed'))
+  }
+  finally {
     isCreating.value = false
   }
 }
 </script>
 
 <style scoped>
+.thread-list { list-style: none; margin: 0; padding: 0; }
+.thread-badges { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); }
+.badge--closed { background: var(--neutral-200); color: var(--neutral-700); }
+.badge--hidden { background: var(--red-50); color: var(--red-600); }
+.results-count { font-size: var(--text-sm); color: var(--neutral-600); margin-bottom: var(--space-3); }
+.pager { display: flex; justify-content: center; align-items: center; gap: var(--space-4); margin-top: var(--space-6); font-size: var(--text-sm); }
+.form-hint { font-size: var(--text-sm); color: var(--neutral-600); margin-bottom: var(--space-4); }
 .forum-page {
   min-height: 100vh;
   background: var(--neutral-50);
@@ -240,7 +271,7 @@ async function createThread() {
   flex-shrink: 0;
 }
 
-.forum-sidebar h3 {
+.forum-sidebar h2 {
   font-size: var(--text-sm);
   text-transform: uppercase;
   color: var(--neutral-500);
@@ -331,7 +362,7 @@ async function createThread() {
   margin-right: var(--space-2);
 }
 .badge--category { background: var(--neutral-100); color: var(--neutral-600); }
-.badge--pinned { background: var(--gold-100); color: var(--gold-700); }
+.badge--pinned { background: var(--gold-100); color: var(--gold-800); }
 
 .thread-title {
   font-size: var(--text-lg);
@@ -359,23 +390,34 @@ async function createThread() {
 .stat { font-size: var(--text-sm); color: var(--neutral-500); }
 
 /* Modal */
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-.modal-content { background: white; padding: var(--space-8); border-radius: var(--radius-xl); width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
-.modal-content h2 { font-family: var(--font-serif); margin-bottom: var(--space-6); color: var(--neutral-900); }
 .form { display: flex; flex-direction: column; gap: var(--space-4); }
 .form-group { display: flex; flex-direction: column; gap: var(--space-1); }
 .form-group label { font-size: var(--text-sm); font-weight: 500; color: var(--neutral-700); }
-.form-input, .form-select, .form-textarea { padding: var(--space-3); border: 1px solid var(--neutral-200); border-radius: var(--radius-md); background: var(--neutral-0); font-family: inherit; }
-.form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--green-500); }
+.form-input, .form-select, .form-textarea { padding: var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--neutral-0); font-family: inherit; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { outline: var(--focus-ring);
+  outline-offset: 1px; border-color: var(--green-500); }
 .form-textarea { resize: vertical; }
-.modal-actions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-4); }
 .auth-alert { padding: var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--red-50); color: var(--red-600); border: 1px solid rgba(220,38,38,0.2); }
+
+.empty-state,
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-6);
+  border: 2px dashed var(--neutral-200);
+  border-radius: var(--radius-xl);
+  text-align: center;
+  color: var(--neutral-600);
+}
 
 @media (max-width: 768px) {
   .forum-container { flex-direction: column; }
   .forum-sidebar { width: 100%; }
-  .category-list { flex-direction: row; flex-wrap: wrap; }
-  .category-btn { width: auto; }
+  /* Catégories en rangée défilante : la liste des discussions reste visible sans faire défiler la page. */
+  .category-list { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--space-2); scrollbar-width: thin; }
+  .category-btn { width: auto; white-space: nowrap; }
   .forum-filters { flex-direction: column; }
   .sort-select { width: 100%; }
 }

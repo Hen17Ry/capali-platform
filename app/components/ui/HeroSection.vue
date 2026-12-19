@@ -1,16 +1,8 @@
 <template>
-  <section id="hero" class="hero">
-    <!-- Background image with overlay -->
+  <section id="hero" class="hero on-dark">
     <div class="hero__bg">
-      <NuxtImg format="webp" src="/hero-community.png" alt="" aria-hidden="true" />
+      <NuxtImg format="webp" src="/hero-community.jpg" alt="" aria-hidden="true" sizes="100vw lg:1024px" preload fetchpriority="high" />
       <div class="hero__overlay" />
-    </div>
-
-    <!-- Decorative shapes -->
-    <div class="hero__shapes" aria-hidden="true">
-      <div class="hero__shape hero__shape--1" />
-      <div class="hero__shape hero__shape--2" />
-      <div class="hero__shape hero__shape--3" />
     </div>
 
     <div class="hero__content container">
@@ -20,63 +12,67 @@
         <h1 class="hero__title">
           {{ $t('hero.title_line1') }}
           <span class="hero__highlight">{{ $t('hero.title_highlight') }}</span>
-          <br >{{ $t('hero.title_line2') }}
+          <br>{{ $t('hero.title_line2') }}
         </h1>
 
         <p class="hero__subtitle">{{ $t('hero.subtitle') }}</p>
 
         <div class="hero__cta">
-          <NuxtLink to="/orientation" class="btn btn--gold btn--lg btn--pulse">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            {{ $t('hero.cta_orientation') }}
-          </NuxtLink>
-          <NuxtLink to="/auth/register" class="btn btn--outline-white btn--lg">
+          <NuxtLinkLocale to="/auth/register" class="btn btn--white btn--lg">
             {{ $t('hero.cta_join') }}
-          </NuxtLink>
+          </NuxtLinkLocale>
+          <NuxtLinkLocale to="/orientation" class="btn btn--outline-white btn--lg">
+            {{ $t('hero.cta_orientation') }}
+          </NuxtLinkLocale>
         </div>
+        <p class="hero__cta-note">{{ $t('hero.cta_note') }}</p>
       </div>
 
-      <!-- Stats bar -->
-      <div class="hero__stats">
-        <div class="hero__stat">
-          <span class="hero__stat-number">500+</span>
-          <span class="hero__stat-label">{{ $t('hero.stat_members') }}</span>
+      <!-- Chiffres réels publiés (seuil de 10, server/api/public/stats.get.ts), complétés par des faits sur le service. -->
+      <dl class="hero__stats" :aria-label="$t('hero.stats_label')">
+        <div v-for="item in heroItems" :key="item.label" class="hero__stat">
+          <dt class="hero__stat-label">{{ item.label }}</dt>
+          <dd class="hero__stat-number">{{ item.value }}</dd>
         </div>
-        <div class="hero__stat-divider" />
-        <div class="hero__stat">
-          <span class="hero__stat-number">50+</span>
-          <span class="hero__stat-label">{{ $t('hero.stat_mentors') }}</span>
-        </div>
-        <div class="hero__stat-divider" />
-        <div class="hero__stat">
-          <span class="hero__stat-number">100+</span>
-          <span class="hero__stat-label">{{ $t('hero.stat_resources') }}</span>
-        </div>
-        <div class="hero__stat-divider" />
-        <div class="hero__stat">
-          <span class="hero__stat-number">12</span>
-          <span class="hero__stat-label">{{ $t('hero.stat_countries') }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Scroll indicator -->
-    <div class="hero__scroll" aria-hidden="true">
-      <div class="hero__scroll-line" />
+      </dl>
     </div>
   </section>
 </template>
 
+<script setup lang="ts">
+const { t } = useI18n()
+const format = useLocaleFormat()
+const { data: stats } = await usePublicStats()
+
+/** Quatre repères : d'abord les chiffres réellement publiés, puis des faits vérifiables sur le service. */
+const heroItems = computed(() => {
+  const figures = [
+    { value: stats.value?.members, label: t('hero.stat_members') },
+    { value: stats.value?.mentors, label: t('hero.stat_mentors') },
+    { value: stats.value?.resources, label: t('hero.stat_resources') },
+  ].filter((item): item is { value: number, label: string } => typeof item.value === 'number')
+    .map(item => ({ value: format.number(item.value), label: item.label }))
+  const facts = [
+    { value: t('hero.facts.free'), label: t('hero.facts.free_label') },
+    { value: t('hero.facts.mentors'), label: t('hero.facts.mentors_label') },
+    { value: t('hero.facts.themes'), label: t('hero.facts.themes_label') },
+    { value: t('hero.facts.languages'), label: t('hero.facts.languages_label') },
+  ]
+  return [...figures, ...facts].slice(0, 4)
+})
+</script>
+
 <style scoped>
+/* Accueil : photo de la communauté sous un voile vert (identité CAP ALI). Aucun contenu masqué au chargement :
+   le titre est l'élément le plus grand de la page (LCP) et s'affiche dès le HTML. */
 .hero {
   position: relative;
-  min-height: 100vh;
+  min-height: min(100svh, 860px);
   display: flex;
   align-items: center;
   overflow: hidden;
 }
 
-/* Background */
 .hero__bg {
   position: absolute;
   inset: 0;
@@ -93,284 +89,121 @@
 .hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(10, 46, 24, 0.92) 0%,
-    rgba(27, 107, 58, 0.85) 40%,
-    rgba(19, 79, 43, 0.88) 100%
-  );
+  background: linear-gradient(110deg, rgba(10, 46, 24, 0.94) 0%, rgba(19, 79, 43, 0.88) 55%, rgba(19, 79, 43, 0.72) 100%);
 }
 
-/* Decorative shapes */
-.hero__shapes {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.hero__shape {
-  position: absolute;
-  border-radius: 50%;
-  opacity: 0.06;
-}
-
-.hero__shape--1 {
-  width: 600px;
-  height: 600px;
-  background: var(--gold-400);
-  top: -200px;
-  right: -150px;
-  animation: float-slow 20s ease-in-out infinite;
-}
-
-.hero__shape--2 {
-  width: 400px;
-  height: 400px;
-  background: var(--red-400);
-  bottom: -100px;
-  left: -100px;
-  animation: float-slow 25s ease-in-out infinite reverse;
-}
-
-.hero__shape--3 {
-  width: 200px;
-  height: 200px;
-  background: var(--gold-300);
-  top: 40%;
-  right: 20%;
-  animation: float-slow 15s ease-in-out infinite 5s;
-}
-
-@keyframes float-slow {
-  0%, 100% { transform: translate(0, 0); }
-  33% { transform: translate(20px, -30px); }
-  66% { transform: translate(-15px, 20px); }
-}
-
-/* Content */
 .hero__content {
   position: relative;
   z-index: 2;
-  padding-top: calc(var(--navbar-height) + var(--space-16));
-  padding-bottom: var(--space-16);
+  padding-top: calc(var(--navbar-height) + var(--space-12));
+  padding-bottom: var(--space-12);
 }
 
 .hero__text {
-  max-width: 720px;
+  max-width: 680px;
 }
 
 .hero__tagline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--gold-300);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  margin-bottom: var(--space-6);
-  opacity: 0;
-  animation: fade-up 0.8s ease-out 0.2s forwards;
-}
-
-.hero__tagline::before {
-  content: '';
-  width: 32px;
-  height: 2px;
-  background: var(--gold-400);
+  letter-spacing: 0.04em;
+  margin-bottom: var(--space-4);
 }
 
 .hero__title {
   font-family: var(--font-serif);
-  font-size: var(--text-6xl);
+  font-size: clamp(2.1rem, 5.5vw, 3.6rem);
   font-weight: 700;
   color: var(--neutral-0);
   line-height: 1.1;
-  margin-bottom: var(--space-6);
-  opacity: 0;
-  animation: fade-up 0.8s ease-out 0.4s forwards;
+  margin-bottom: var(--space-5);
 }
 
 .hero__highlight {
-  color: var(--gold-400);
+  color: var(--gold-300);
   font-style: italic;
-  position: relative;
-}
-
-.hero__highlight::after {
-  content: '';
-  position: absolute;
-  bottom: 4px;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: var(--red-500);
-  border-radius: 2px;
-  opacity: 0.7;
 }
 
 .hero__subtitle {
   font-size: var(--text-lg);
-  color: rgba(255, 255, 255, 0.8);
-  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.65;
   max-width: 580px;
-  margin-bottom: var(--space-10);
-  opacity: 0;
-  animation: fade-up 0.8s ease-out 0.6s forwards;
+  margin-bottom: var(--space-8);
 }
 
 .hero__cta {
   display: flex;
-  gap: var(--space-4);
+  gap: var(--space-3);
   flex-wrap: wrap;
-  opacity: 0;
-  animation: fade-up 0.8s ease-out 0.8s forwards;
 }
 
-.btn--pulse {
-  animation: pulse-glow 2s infinite;
-  box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.7);
+.hero__cta-note {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: rgba(255, 255, 255, 0.88);
 }
 
-@keyframes pulse-glow {
-  0% {
-    transform: scale(0.98);
-    box-shadow: 0 0 0 0 rgba(201, 168, 76, 0.7);
-  }
-  50% {
-    transform: scale(1.02);
-    box-shadow: 0 0 0 12px rgba(201, 168, 76, 0);
-  }
-  100% {
-    transform: scale(0.98);
-    box-shadow: 0 0 0 0 rgba(201, 168, 76, 0);
-  }
-}
-
-/* Stats */
 .hero__stats {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  margin-top: var(--space-16);
-  padding: var(--space-8);
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
-  border-radius: var(--radius-2xl);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  opacity: 0;
-  animation: fade-up 0.8s ease-out 1s forwards;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: var(--space-12);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  padding-top: var(--space-6);
+  gap: var(--space-6);
+  max-width: 920px;
 }
 
 .hero__stat {
-  text-align: center;
-  flex: 1;
+  /* Libellé (dt) avant la valeur (dd) pour les lecteurs d'écran ; la valeur reste affichée au-dessus, alignée en haut
+     d'une colonne à l'autre même si un libellé passe sur deux lignes. */
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: 2px;
+}
+
+.hero__stat dt {
+  grid-row: 2;
+}
+
+.hero__stat dd {
+  grid-row: 1;
+  margin: 0;
 }
 
 .hero__stat-number {
-  display: block;
   font-family: var(--font-serif);
-  font-size: var(--text-3xl);
+  font-variant-numeric: lining-nums tabular-nums; /* chiffres de la hauteur des capitales (Playfair : elzéviriens par défaut) */
+  line-height: 1.2;
+  font-size: var(--text-2xl);
   font-weight: 700;
-  color: var(--gold-400);
+  color: var(--neutral-0);
 }
 
 .hero__stat-label {
   font-size: var(--text-sm);
-  color: rgba(255, 255, 255, 0.7);
-  margin-top: var(--space-1);
-  display: block;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.4;
 }
 
-.hero__stat-divider {
-  width: 1px;
-  height: 40px;
-  background: rgba(255, 255, 255, 0.15);
-}
-
-/* Scroll indicator */
-.hero__scroll {
-  position: absolute;
-  bottom: var(--space-8);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-}
-
-.hero__scroll-line {
-  width: 2px;
-  height: 40px;
-  background: rgba(255, 255, 255, 0.3);
-  border-radius: 2px;
-  position: relative;
-  overflow: hidden;
-}
-
-.hero__scroll-line::after {
-  content: '';
-  position: absolute;
-  top: -100%;
-  left: 0;
-  width: 100%;
-  height: 50%;
-  background: var(--gold-400);
-  animation: scroll-line 2s ease-in-out infinite;
-}
-
-@keyframes scroll-line {
-  0% { top: -50%; }
-  100% { top: 120%; }
-}
-
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(25px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Responsive */
 @media (max-width: 768px) {
-  .hero__title {
-    font-size: var(--text-4xl);
-  }
-
   .hero__subtitle {
     font-size: var(--text-base);
   }
 
   .hero__stats {
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    padding: var(--space-6);
-  }
-
-  .hero__stat {
-    min-width: 40%;
-  }
-
-  .hero__stat-divider {
-    display: none;
-  }
-
-  .hero__stat-number {
-    font-size: var(--text-2xl);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--space-8);
   }
 
   .hero__content {
-    padding-top: calc(var(--navbar-height) + var(--space-10));
+    padding-top: calc(var(--navbar-height) + var(--space-8));
   }
 }
 
 @media (max-width: 480px) {
-  .hero__title {
-    font-size: var(--text-3xl);
-  }
-
-  .hero__cta {
-    flex-direction: column;
-  }
-
   .hero__cta .btn {
     width: 100%;
   }

@@ -1,19 +1,14 @@
 import { db } from '~~/server/db'
 import { galleries } from '~~/server/db/schema'
+import { galleryInputSchema } from '~~/server/utils/content'
+import { validateBody } from '~~/server/utils/http'
+import { ensureEventExists } from '~~/server/utils/galleries'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const { eventId, description, images } = body
+export default defineAdminHandler(async (event) => {
+  const input = await validateBody(event, galleryInputSchema)
+  await ensureEventExists(input.eventId)
 
-  if (!eventId || !images || !Array.isArray(images)) {
-    throw createError({ statusCode: 400, message: 'Paramètres invalides' })
-  }
-
-  const [newGallery] = await db.insert(galleries).values({
-    eventId,
-    description,
-    images
-  }).returning()
-
-  return { success: true, data: newGallery }
+  const [gallery] = await db.insert(galleries).values(input).returning()
+  return { success: true, data: gallery }
 })

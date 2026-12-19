@@ -22,9 +22,20 @@ export const users = pgTable('users', {
   emailVerifiedAt: timestamp('email_verified_at'),
   notifEmail: boolean('notif_email').notNull().default(true),
   notifSummary: boolean('notif_summary').notNull().default(false),
+  /** Notifications dans l'application (cloche), désactivables par le membre (cahier des charges §4.1). */
+  notifInApp: boolean('notif_in_app').notNull().default(true),
+  /** Langue de l'interface et des emails choisie par le membre (`fr` ou `en`). */
+  locale: varchar('locale', { length: 5 }).notNull().default('fr'),
+  /** WhatsApp facultatif, communiqué uniquement aux membres d'une mise en relation acceptée (cahier des charges §4.2). */
+  whatsapp: varchar('whatsapp', { length: 30 }),
   resetPasswordToken: varchar('reset_password_token', { length: 255 }),
   resetPasswordExpires: timestamp('reset_password_expires'),
+  /** Consentement aux CGU et à la politique de confidentialité (preuve RGPD). */
+  termsAcceptedAt: timestamp('terms_accepted_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
+  /** Suspension par un administrateur (réversible), distincte de la suppression RGPD. */
+  suspendedAt: timestamp('suspended_at'),
+  /** Suppression du compte : les données personnelles sont anonymisées au même moment. */
   deletedAt: timestamp('deleted_at'),
 })
 

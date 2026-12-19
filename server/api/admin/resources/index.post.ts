@@ -1,48 +1,22 @@
 import { db } from '~~/server/db'
-import { resources, users } from '~~/server/db/schema'
-import { emailService } from '~~/server/utils/email'
+import { resources } from '~~/server/db/schema'
+import { announceNewResource } from '~~/server/utils/alerts'
+import { resourceInputSchema } from '~~/server/utils/content'
+import { httpError, validateBody } from '~~/server/utils/http'
+import { sanitizeResourceContent } from '~~/server/utils/sanitize'
+import { defineAdminHandler } from '~~/server/utils/auth'
 
-export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
+export default defineAdminHandler(async (event) => {
+  const body = await validateBody(event, resourceInputSchema)
 
-  if (!body.title || !body.content || !body.theme || !body.targetLevel) {
-    throw createError({ statusCode: 400, message: 'Titre, contenu, thème et niveau cible sont obligatoires.' })
-  }
+  const [created] = await db.insert(resources).values({
+    ...body,
+    content: sanitizeResourceContent(body.content),
+    authorId: (event.context.adminUser as { id: string }).id,
+    publishedAt: body.isDraft ? null : new Date(),
+  }).returning()
+  if (!created) throw httpError(500, 'Impossible de créer la ressource.')
 
-  const [created] = await db
-    .insert(resources)
-    .values({
-      title: body.title,
-      excerpt: body.excerpt || null,
-      content: body.content,
-      coverImage: body.coverImage || null,
-      type: body.type || 'article',
-      theme: body.theme,
-      targetCountry: body.targetCountry || 'both',
-      targetLevel: body.targetLevel,
-      authorId: event.context.adminUser?.id || null,
-      isDraft: body.isDraft ?? true,
-      videoId: body.videoId || null,
-      sourceUrl: body.sourceUrl || null,
-      sourcePlatform: body.sourcePlatform || null,
-      publishedAt: body.isDraft === false ? new Date() : null,
-    })
-    .returning()
-
-  // Si la ressource est publiée (non draft), on notifie les utilisateurs
-  if (created && created.isDraft === false) {
-    const allUsers = await db.select({ email: users.email }).from(users)
-    const emails = allUsers.map(u => u.email).filter(Boolean) as string[]
-
-    if (emails.length > 0) {
-      const config = useRuntimeConfig()
-      const resourceLink = `${config.public.appUrl || 'https://capali.org'}/resources/${created.id}`
-
-      // On peut ajuster sendNewResourceAlert pour prendre un array d'emails, je le mettrai à jour dans emailService
-      emailService.sendNewResourceAlert(emails, created.title, resourceLink)
-        .catch(err => console.error("Erreur lors de l'envoi de l'alerte ressource:", err))
-    }
-  }
-
+  if (!created.isDraft) announceNewResource(created)
   return { data: created }
 })

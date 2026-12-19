@@ -1,0 +1,205 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "mentorship": "Mentorship",
+    "resources": "Resources",
+    "events": "Events",
+    "forum": "Forum",
+    "orientation": "Guidance",
+    "gallery": "Gallery",
+    "donate": "Donate",
+    "login": "Log in",
+    "register": "Sign up",
+    "language": "Language",
+    "my_space": "My space",
+    "main_label": "Main navigation"
+  },
+  "hero": {
+    "tagline": "Community Support for the Journey of Africans and Inspiring Leaders",
+    "title_line1": "You are no longer",
+    "title_highlight": "alone",
+    "title_line2": "in your journey.",
+    "subtitle": "CAP ALI supports young people from Benin and French-speaking Africa before, during and after their arrival in France: volunteer mentoring, practical guides, events and peer support.",
+    "cta_join": "Join the community",
+    "cta_note": "Free to join",
+    "cta_discover": "Discover our actions",
+    "cta_orientation": "Take the orientation quiz",
+    "stat_members": "Registered members",
+    "stat_mentors": "Verified mentors",
+    "stat_resources": "Available resources",
+    "stat_countries": "Countries represented",
+    "stats_label": "CAP ALI in figures",
+    "facts": {
+      "free": "Free",
+      "free_label": "for members",
+      "mentors": "Mentors",
+      "mentors_label": "approved by the team",
+      "themes": "8 topics",
+      "themes_label": "housing, banking, studies, health…",
+      "languages": "FR · EN",
+      "languages_label": "bilingual platform"
+    }
+  },
+  "mission": {
+    "overtitle": "Our mission",
+    "title": "Building bridges between Africa and France",
+    "description": "CAP ALI was born from a simple observation: too many young Africans arrive in France without guidance, without a network and without support. Our mission is to break this isolation by creating a supportive, structured and accessible community for all.",
+    "pillar1_title": "Guide",
+    "pillar1_desc": "Help pre-departure students with their academic choices, Campus France procedures and departure preparation.",
+    "pillar2_title": "Support",
+    "pillar2_desc": "Connect every newcomer with a mentor established in France, in their city and field of expertise.",
+    "pillar3_title": "Unite",
+    "pillar3_desc": "Create a vibrant community of mutual aid, exchanges and events so no one ever feels alone again."
+  },
+  "mentorship": {
+    "overtitle": "Mentorship program",
+    "title": "A mentor who knows your city and your field",
+    "description": "Mentoring connects newcomers with members who have lived in France for more than 6 months. Every mentor is approved by the team and supports 1 to 3 people at a time, as a volunteer.",
+    "step1_title": "Create your profile",
+    "step1_desc": "Tell us about your situation, your city and what you need. It takes a few minutes.",
+    "step2_title": "Choose a mentor",
+    "step2_desc": "Browse approved profiles, filter by topic and city, then send your request with a short message.",
+    "step3_title": "Move forward together",
+    "step3_desc": "Once your request is accepted, you talk through the messaging: paperwork, studies, housing, first job.",
+    "cta": "Find a mentor",
+    "become_mentor": "Become a mentor",
+    "badge": "Mentors approved by the team",
+    "image_alt": "In a café, a mentor shows a young man a document on her laptop"
+  },
+  "resources": {
+    "overtitle": "Resources",
+    "title": "Practical guides for every step of your journey",
+    "description": "Articles, videos and webinars on housing, banking, studies, employment, health and administrative procedures — created by our community, for our community.",
+    "empty": "The first guides are being prepared. They will appear here once reviewed by the team.",
+    "cta": "Explore resources",
+    "theme_housing": "Housing",
+    "theme_bank": "Banking & Finance",
+    "theme_studies": "Studies & University",
+    "theme_employment": "Jobs & Internships",
+    "theme_daily": "Daily life",
+    "theme_health": "Health",
+    "theme_orientation": "Pre-departure guidance",
+    "theme_rights": "Rights & Administration",
+    "latest": "Latest resources",
+    "all": "See all resources",
+    "themes_label": "Browse by theme"
+  },
+  "events": {
+    "overtitle": "Events",
+    "title": "Let's meet, in person",
+    "description": "Networking evenings, practical workshops, orientation webinars — CAP ALI organizes events in France, Benin and online to strengthen our community bonds.",
+    "empty": "No upcoming events at the moment. Stay connected, the next ones are coming soon!",
+    "cta": "View all events"
+  },
+  "forum": {
+    "overtitle": "Community forum",
+    "title": "Ask your questions, share your experience",
+    "description": "A space for exchange between CAP ALI community members. Housing, studies, jobs, daily life — there's always someone to help.",
+    "empty": "The forum is opening soon. Get ready to connect with the community!",
+    "cta": "Access the forum"
+  },
+  "founders": {
+    "overtitle": "The founders",
+    "title": "The faces behind CAP ALI",
+    "lucinda_name": "Lucinda FAGBEMI BALOGOUN",
+    "lucinda_role": "Founder",
+    "lucinda_quote": "I created CAP ALI because I know what it's like to arrive in a country without any guidance. Every young person deserves someone who reaches out and says: you are not alone. That's the hand we want to be.",
+    "jessica_name": "Jessica DURAND",
+    "jessica_role": "Co-Founder",
+    "jessica_quote": "Our strength is our community. Every mentor, every active member, every shared experience builds a bridge between two worlds. CAP ALI is proof that solidarity knows no borders."
+  },
+  "impact": {
+    "overtitle": "Our impact",
+    "title": "What the community has built so far",
+    "mentorships": "mentorships started",
+    "mentors": "mentors available",
+    "events": "events held",
+    "resources": "resources published",
+    "members": "registered members",
+    "source": "Figures taken from the platform and updated automatically. A figure is only shown from {n} onwards.",
+    "early": "The platform has just opened: our first impact figures will be published here once they are meaningful. Join the first members!"
+  },
+  "partners": {
+    "overtitle": "They support us",
+    "title": "Our partners and supporters",
+    "description": "Together, we build a strong support network for the African diaspora in France.",
+    "become_partner": "Become a partner",
+    "none": "We are building our first partnerships with associations, schools and companies. Would your organisation like to support young people from the diaspora?",
+    "list_label": "Partners"
+  },
+  "cta_section": {
+    "title": "Ready to join CAP ALI?",
+    "subtitle": "Whether you are preparing to leave, have just arrived or have lived here for years, signing up is free and gives you access to mentoring, the forum and events.",
+    "cta_join": "Create my free account",
+    "cta_donate": "Support our mission"
+  },
+  "footer": {
+    "description": "Community Support for the Journey of Africans and Inspiring Leaders. Non-profit association dedicated to supporting young Africans in France.",
+    "nav_title": "Navigation",
+    "resources_title": "Useful resources",
+    "legal_title": "Legal",
+    "contact_title": "Contact",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "legal_notices": "Legal notices",
+    "faq": "FAQ",
+    "contact_us": "Contact us",
+    "press": "Press",
+    "copyright": "© {year} CAP ALI — All rights reserved",
+    "made_with": "Made with ❤️ for the African diaspora",
+    "social": "CAP ALI on {network} (new tab)"
+  },
+  "donate": {
+    "title": "Support CAP ALI",
+    "description": "Your donation funds mentorship, events and resources for young Africans in France."
+  },
+  "pathways": {
+    "title": "Where to start?",
+    "intro": "Pick your situation: here are the services that help right now, all free of charge.",
+    "predeparture": {
+      "title": "I'm preparing to leave",
+      "desc": "Choose your programme, build your application, plan your budget and housing before you arrive."
+    },
+    "newcomer": {
+      "title": "I've just arrived",
+      "desc": "Residence permit, bank account, health insurance: the first weeks’ formalities, and someone to ask."
+    },
+    "installed": {
+      "title": "I'm settled in",
+      "desc": "Internships, work-study, first job, daily life: keep moving forward, and help others in turn."
+    },
+    "support": {
+      "title": "I want to help",
+      "desc": "You live in France or want to support the association: there are several ways to get involved."
+    },
+    "links": {
+      "orientation": "Take the orientation quiz (5 minutes, no sign-up)",
+      "predeparture_guides": "Guides to prepare your departure",
+      "events": "Upcoming workshops and meet-ups",
+      "first_month_guides": "First-month formalities",
+      "find_mentor": "Find a volunteer mentor",
+      "forum": "Ask a question on the forum",
+      "jobs": "Jobs, internships and work-study",
+      "forum_share": "Share your experience on the forum",
+      "become_mentor": "Become a mentor",
+      "donate": "Donate to the association",
+      "partner": "Propose a partnership"
+    }
+  },
+  "association": {
+    "overtitle": "The association"
+  },
+  "community": {
+    "title": "What's happening in the community",
+    "intro": "Meet-ups in France, Benin and online, and a forum where members help each other every day.",
+    "events_title": "Upcoming events",
+    "forum_title": "Latest discussions",
+    "free": "Free",
+    "replies": "No replies | {n} reply | {n} replies",
+    "events_empty": "No events are scheduled yet. The next ones will be announced here and in your member area.",
+    "forum_empty": "No discussions yet: ask the first question.",
+    "all_events": "See all events",
+    "all_threads": "See all discussions"
+  }
+}

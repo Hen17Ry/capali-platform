@@ -1,0 +1,15 @@
+{
+  "legal": {
+    "french_only": "This document is available in French only. The French version is the reference.",
+    "titles": {
+      "notice": "Legal notice",
+      "privacy": "Privacy policy",
+      "terms": "Terms of use"
+    },
+    "descriptions": {
+      "notice": "Publisher, hosting and rules applying to the CAP ALI platform (in French).",
+      "privacy": "Data collected by CAP ALI, how it is used, retention periods and your rights (in French).",
+      "terms": "Rules for using the CAP ALI platform: account, forum, mentoring, events and donations (in French)."
+    }
+  }
+}

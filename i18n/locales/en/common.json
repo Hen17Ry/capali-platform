@@ -1,0 +1,169 @@
+{
+  "common": {
+    "actions": {
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "back": "Back",
+      "continue": "Continue",
+      "confirm": "Confirm",
+      "close": "Close",
+      "delete": "Delete",
+      "edit": "Edit",
+      "send": "Send",
+      "sending": "Sending…",
+      "retry": "Try again",
+      "search": "Search",
+      "reset_filters": "Reset filters",
+      "see_all": "See all",
+      "load_more": "Load more",
+      "previous": "Previous",
+      "next": "Next",
+      "show_password": "Show password",
+      "hide_password": "Hide password",
+      "open_menu": "Open menu",
+      "close_menu": "Close menu"
+    },
+    "states": {
+      "loading": "Loading…",
+      "empty": "Nothing to show yet.",
+      "error": "Something went wrong. Please try again in a moment.",
+      "saved": "Changes saved.",
+      "required": "required",
+      "optional": "optional",
+      "none": "—"
+    },
+    "pagination": {
+      "page_of": "Page {page} of {total}",
+      "label": "Pagination"
+    },
+    "language": {
+      "label": "Language",
+      "switch_to": "Switch to {language}"
+    },
+    "status": {
+      "predeparture": "Preparing to leave",
+      "newcomer": "Newcomer",
+      "installed": "Settled in France",
+      "mentor": "Mentor"
+    },
+    "topics": {
+      "logement": "Housing",
+      "etudes": "Studies",
+      "emploi": "Jobs",
+      "administratif": "Paperwork",
+      "vie_quotidienne": "Daily life",
+      "sante": "Health",
+      "integration": "Social life",
+      "orientation": "Study guidance"
+    },
+    "themes": {
+      "logement": "Housing",
+      "banque": "Banking",
+      "etudes": "Studies",
+      "emploi": "Jobs",
+      "vie_quotidienne": "Daily life",
+      "sante": "Health",
+      "orientation": "Study guidance",
+      "droits": "Rights and paperwork",
+      "general": "General"
+    },
+    "units": {
+      "members": "no members | {n} member | {n} members",
+      "replies": "no replies | {n} reply | {n} replies",
+      "views": "no views | {n} view | {n} views",
+      "hours_month": "{n} h/month",
+      "mentees": "{n} mentee | {n} mentees"
+    },
+    "time": {
+      "just_now": "just now"
+    },
+    "brand_alt": "CAP ALI",
+    "home_link": "CAP ALI — Home",
+    "skip_to_content": "Skip to content",
+    "layout": {
+      "member_menu": "Member area menu",
+      "admin_menu": "Admin menu",
+      "my_space": "My space",
+      "home": "Home",
+      "profile": "My profile",
+      "requests": "My requests",
+      "find_mentor": "Find a mentor",
+      "mentees": "My mentees",
+      "messages": "Messages",
+      "notifications": "Notifications",
+      "unread": "unread",
+      "community": "Community",
+      "resources": "Resources",
+      "forum": "Forum",
+      "events": "Events",
+      "logout": "Sign out",
+      "role_mentor": "Mentor",
+      "role_member": "Member",
+      "role_admin": "Administrator",
+      "back_to_site": "Back to the site"
+    },
+    "seo": {
+      "tagline": "Mentoring and community to succeed in France",
+      "description": "CAP ALI supports young people from Benin and French-speaking Africa on their path to and in France: mentoring, resources, community.",
+      "og_alt": "CAP ALI: mentoring, resources and community"
+    },
+    "misc": {
+      "home_aria": "CAP ALI, home",
+      "menu": "Menu",
+      "back_home": "Back to home",
+      "mission_alt": "A CAP ALI mentoring session"
+    },
+    "verify_banner": {
+      "title": "Confirm your email address",
+      "text": "to post on the forum, request mentoring or add a picture. The link was sent to {email}.",
+      "resend": "Resend the link",
+      "sending": "Sending…",
+      "sent": "Link sent",
+      "sent_text": "A new link has just been sent.",
+      "failed": "Sending is not possible right now."
+    },
+    "pwa": {
+      "title": "Install CAP ALI",
+      "text": "Add CAP ALI to your home screen for quicker access.",
+      "later": "Later",
+      "install": "Install"
+    },
+    "unsubscribe": {
+      "title": "Unsubscribe",
+      "invalid": "This unsubscribe link is incomplete. Use the link you received by email.",
+      "newsletter": "You will no longer receive the CAP ALI newsletter.",
+      "alerts": "You will no longer receive alerts (new events, new resources, forum replies).",
+      "hint": "You can turn emails back on at any time from your profile.",
+      "confirm": "Confirm",
+      "loading": "Unsubscribing…",
+      "failed": "Unsubscribing failed. Please try again later."
+    },
+    "deleted": {
+      "title": "Your account has been deleted",
+      "text": "Your personal data has been erased and your past forum contributions are now anonymous. A confirmation email has been sent to you.",
+      "thanks": "Thank you for being part of the CAP ALI community. You will always be welcome."
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "type_to_confirm": "To confirm, type “{text}”",
+      "type_mismatch": "The text you typed does not match.",
+      "required": "This field is required.",
+      "irreversible": "This action cannot be undone."
+    },
+    "toast": {
+      "region": "Messages",
+      "close": "Dismiss message",
+      "success": "Done",
+      "error": "Error",
+      "info": "Information",
+      "link_copied": "Link copied to the clipboard.",
+      "copy_failed": "Could not copy the link. Select the page address to copy it."
+    },
+    "optional": "(optional)",
+    "errors": {
+      "summary_title": "There is a problem with the form"
+    }
+  }
+}

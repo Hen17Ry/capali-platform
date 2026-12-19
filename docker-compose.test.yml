@@ -1,0 +1,62 @@
+# Services jetables pour les tests d'intégration (npm run test:integration) et le test de fumée.
+# Données en mémoire (tmpfs), ports liés à 127.0.0.1 uniquement.
+#   docker compose -f docker-compose.test.yml up -d --wait
+#   docker compose -f docker-compose.test.yml down
+name: capali-test
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: capali_test
+      POSTGRES_PASSWORD: capali_test
+      POSTGRES_DB: capali_test
+    ports:
+      - "127.0.0.1:25432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U capali_test -d capali_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass capali_test --save "" --appendonly no
+    ports:
+      - "127.0.0.1:26379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "capali_test", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mongodb:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: capali_test
+      MONGO_INITDB_ROOT_PASSWORD: capali_test
+    ports:
+      - "127.0.0.1:27117:27017"
+    tmpfs:
+      - /data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "-u", "capali_test", "-p", "capali_test", "--eval", "db.adminCommand('ping')"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  # Stockage compatible S3 (SeaweedFS) : l'image MinIO n'est plus distribuée librement sur Docker Hub.
+  s3:
+    image: chrislusf/seaweedfs:4.58
+    command: server -s3 -dir=/data -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=32 -volume.max=50
+    ports:
+      - "127.0.0.1:29000:8333"
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/ || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 40

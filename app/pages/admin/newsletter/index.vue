@@ -1,146 +1,95 @@
 <template>
-  <div class="admin-page">
-    <div class="admin-page__header">
-      <div class="admin-page__title-wrap">
-        <h1 class="admin-page__title">Newsletter</h1>
-        <p class="admin-page__subtitle">Gérez vos abonnés et envoyez des emails de masse.</p>
+  <div>
+    <div class="admin-list-header">
+      <div class="admin-page-header">
+        <h1 class="admin-page-title">{{ $t('admin.newsletter.title') }}</h1>
+        <p class="admin-page-desc">{{ $t('admin.newsletter.intro') }}</p>
       </div>
-      <div class="admin-page__actions">
-        <button class="btn btn--primary" @click="openComposeModal">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-          Envoyer un message
-        </button>
-      </div>
+      <button type="button" class="btn btn--primary" :disabled="!total" @click="openCompose">{{ $t('admin.newsletter.compose') }}</button>
     </div>
 
-    <div class="admin-card">
-      <div class="admin-table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Nom / Prénom</th>
-              <th>Email</th>
-              <th>Source</th>
-              <th>Date d'inscription</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="sub in subscribers" :key="sub.email">
-              <td data-label="Nom / Prénom">
-                <div class="user-cell">
-                  <div class="user-avatar">{{ (sub.firstName || sub.email || '?').charAt(0).toUpperCase() }}</div>
-                  <div class="user-name">{{ sub.firstName || 'Inconnu' }}</div>
-                </div>
-              </td>
-              <td data-label="Email">{{ sub.email }}</td>
-              <td data-label="Source"><span class="badge">{{ sub.source }}</span></td>
-              <td data-label="Date d'inscription">{{ new Date(sub.createdAt).toLocaleDateString('fr-FR') }}</td>
-            </tr>
-            <tr v-if="!subscribers || subscribers.length === 0">
-              <td colspan="4" style="text-align: center; padding: 30px;">Aucun abonné pour le moment.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <p class="counts" aria-live="polite">{{ $t('admin.newsletter.count', { count: total }, total) }}</p>
+    <p v-if="error" class="form-error" role="alert">{{ $t('admin.common.load_failed') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
-    <UiBaseModal v-model="showComposeModal" title="Nouvelle Newsletter" max-width="750px">
-      <form class="compose-form" @submit.prevent="sendNewsletter">
-        <div class="f-field">
-          <label class="f-label">Objet de l'email</label>
-          <input v-model="form.subject" class="f-input" required placeholder="Ex: Nouveautés de ce mois-ci sur Cap Ali !">
+    <div class="admin-table-wrap">
+      <table class="admin-table" role="table">
+        <caption class="sr-only">{{ $t('admin.newsletter.caption') }}</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.newsletter.columns.name') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.newsletter.columns.email') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.newsletter.columns.source') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.newsletter.columns.date') }}</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr v-for="subscriber in pageItems" :key="subscriber.email" role="row">
+            <td role="cell" :data-label="$t('admin.newsletter.columns.name')" class="cell-strong">{{ fullName(subscriber) || '—' }}</td>
+            <td role="cell" :data-label="$t('admin.newsletter.columns.email')">{{ subscriber.email }}</td>
+            <td role="cell" :data-label="$t('admin.newsletter.columns.source')">{{ sourceLabel(subscriber.source) }}</td>
+            <td role="cell" :data-label="$t('admin.newsletter.columns.date')" class="cell-muted">{{ subscriber.createdAt ? format.shortDate(subscriber.createdAt) : '—' }}</td>
+          </tr>
+          <tr v-if="!pending && !total" role="row"><td role="cell" colspan="4" class="empty-row">{{ $t('admin.newsletter.empty') }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <UiPagination v-model:page="page" :total="pageCount" :label="$t('admin.newsletter.pagination')" />
+
+    <UiBaseModal v-model="showCompose" :title="$t('admin.newsletter.compose_title')" max-width="760px">
+      <form class="compose" novalidate @submit.prevent="submit">
+        <UiErrorSummary :items="summary" :field-ids="FIELD_IDS" />
+
+        <div class="field">
+          <label for="newsletter-subject" class="form-label">{{ $t('admin.newsletter.subject') }}</label>
+          <input
+            id="newsletter-subject" v-model.trim="subject" class="form-input" maxlength="200" required
+            :aria-invalid="errors.subject ? 'true' : undefined" :aria-describedby="errors.subject ? 'newsletter-subject-error' : undefined"
+          >
+          <p v-if="errors.subject" id="newsletter-subject-error" class="field-error">{{ errors.subject }}</p>
         </div>
 
-        <div class="f-field">
-          <label class="f-label">Contenu de l'email</label>
-          <div class="editor-wrap">
-            <div v-if="editor" class="editor-toolbar">
-              <button type="button" title="Gras" :class="{ 'is-active': editor.isActive('bold') }" @click="editor.chain().focus().toggleBold().run()">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
-              </button>
-              <button type="button" title="Italique" :class="{ 'is-active': editor.isActive('italic') }" @click="editor.chain().focus().toggleItalic().run()">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>
-              </button>
-              <button type="button" title="Souligné" :class="{ 'is-active': editor.isActive('underline') }" @click="editor.chain().focus().toggleUnderline().run()">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a6 6 0 0 0 6 6 6 6 0 0 0 6-6V3"/><line x1="4" y1="21" x2="20" y2="21"/></svg>
-              </button>
-              
-              <div class="toolbar-divider"/>
-              
-              <button type="button" title="Titre 1" :class="{ 'is-active': editor.isActive('heading', { level: 2 }) }" @click="editor.chain().focus().toggleHeading({ level: 2 }).run()">
-                <span style="font-weight:800;font-size:15px;font-family:serif;display:block;line-height:1">T1</span>
-              </button>
-              <button type="button" title="Titre 2" :class="{ 'is-active': editor.isActive('heading', { level: 3 }) }" @click="editor.chain().focus().toggleHeading({ level: 3 }).run()">
-                <span style="font-weight:700;font-size:13px;font-family:serif;display:block;line-height:1">T2</span>
-              </button>
-              
-              <div class="toolbar-divider"/>
-              
-              <button type="button" title="Liste à puces" :class="{ 'is-active': editor.isActive('bulletList') }" @click="editor.chain().focus().toggleBulletList().run()">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-              </button>
-              <button type="button" title="Liste numérotée" :class="{ 'is-active': editor.isActive('orderedList') }" @click="editor.chain().focus().toggleOrderedList().run()">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
-              </button>
-              
-              <div class="toolbar-divider"/>
-              
-              <button type="button" title="Insérer un lien web" :class="{ 'is-active': editor.isActive('link') }" @click="addLink">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              </button>
-              <button type="button" title="Insérer une image" @click="addImage">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-              </button>
-              <button type="button" title="Joindre un document" @click="addDocument">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <div class="field">
+          <span id="newsletter-content-label" class="form-label">{{ $t('admin.newsletter.content') }}</span>
+          <div class="editor" :class="{ 'editor--invalid': errors.content }">
+            <div v-if="editor" class="editor__toolbar" role="toolbar" :aria-label="$t('admin.editor.toolbar')">
+              <button
+                v-for="tool in TOOLS" :key="tool.key" type="button" class="editor__tool"
+                :aria-label="$t(`admin.newsletter.tools.${tool.key}`)" :title="$t(`admin.newsletter.tools.${tool.key}`)"
+                :aria-pressed="tool.active ? (tool.active() ? 'true' : 'false') : undefined"
+                @click="tool.run()"
+              >
+                <span v-if="tool.text" aria-hidden="true" class="editor__tool-text">{{ tool.text }}</span>
+                <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in tool.paths" :key="d" :d="d" /></svg>
               </button>
             </div>
-            <editor-content :editor="editor" class="editor-content-area" />
+            <EditorContent :editor="editor" class="editor__content" />
           </div>
+          <p v-if="uploading" class="field-hint" role="status">{{ $t('admin.newsletter.uploading') }}</p>
+          <p v-if="errors.content" id="newsletter-content-error" class="field-error">{{ errors.content }}</p>
         </div>
 
-        <div class="modal-actions">
-          <button type="button" class="btn btn--outline" @click="showComposeModal = false">Annuler</button>
-          <button type="submit" class="btn btn--primary" :disabled="isSending">
-            <span v-if="!isSending">Envoyer à {{ subscribers?.length || 0 }} abonné(s)</span>
-            <span v-else>Envoi en cours...</span>
+        <p class="compose__note">{{ $t('admin.newsletter.audience_note', { count: total }, total) }}</p>
+        <p v-if="sendError" class="form-error" role="alert">{{ sendError }}</p>
+
+        <div class="compose__actions">
+          <button type="button" class="btn btn--ghost" @click="showCompose = false">{{ $t('common.actions.cancel') }}</button>
+          <button type="submit" class="btn btn--primary" :disabled="sending || uploading" :aria-busy="sending ? 'true' : undefined">
+            {{ sending ? $t('admin.newsletter.sending') : $t('admin.newsletter.send', { count: total }, total) }}
           </button>
         </div>
       </form>
     </UiBaseModal>
 
-    <UiBaseModal v-model="showLinkModal" title="Insérer un lien">
-      <div class="f-field">
-        <label class="f-label">Adresse Web (URL)</label>
-        <input v-model="linkUrl" class="f-input" placeholder="https://..." autofocus @keyup.enter="confirmLink">
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn--outline" @click="showLinkModal = false">Annuler</button>
-        <button class="btn btn--primary" @click="confirmLink">Insérer</button>
-      </div>
-    </UiBaseModal>
-
-    <UiBaseModal v-model="showSuccessModal" title="Succès">
-      <p style="margin-top: 10px;">{{ successMessage }}</p>
-      <div class="modal-actions">
-        <button class="btn btn--primary" @click="showSuccessModal = false">Fermer</button>
-      </div>
-    </UiBaseModal>
-
-    <UiBaseModal v-model="showErrorModal" title="Erreur">
-      <p style="margin-top: 10px; color: var(--danger, #e53e3e);">{{ errorMessage }}</p>
-      <div class="modal-actions">
-        <button class="btn btn--outline" @click="showErrorModal = false">Fermer</button>
-      </div>
-    </UiBaseModal>
-
-    <!-- Hidden file inputs -->
-    <input ref="imageInput" type="file" accept="image/*" style="display:none;" @change="handleImageUpload">
-    <input ref="docInput" type="file" style="display:none;" @change="handleDocUpload">
+    <input ref="imageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only" tabindex="-1" aria-hidden="true" @change="uploadImage">
+    <input ref="docInput" type="file" class="sr-only" tabindex="-1" aria-hidden="true" @change="uploadDocument">
   </div>
 </template>
 
 <script setup lang="ts">
+/**
+ * Newsletter : audience (membres à l'adresse confirmée qui acceptent les emails, abonnés du formulaire public),
+ * rédaction et envoi. L'envoi est irréversible : confirmation explicite, puis trace au journal d'audit (serveur).
+ */
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
@@ -148,25 +97,44 @@ import Link from '@tiptap/extension-link'
 import Image from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 
-definePageMeta({
-  layout: 'admin',
-})
+definePageMeta({ layout: 'admin' })
 
-const { data: subscribers } = await useFetch('/api/admin/newsletter/subscribers')
+interface Subscriber { id: string, firstName: string | null, lastName?: string | null, email: string, source: string | null, createdAt: string | null }
 
-const showComposeModal = ref(false)
-const isSending = ref(false)
-const form = ref({ subject: '' })
+const PAGE_SIZE = 25
+const FIELD_IDS = { subject: 'newsletter-subject', content: 'newsletter-content' }
+const MEMBER_STATUSES = ['predeparture', 'newcomer', 'installed', 'mentor']
 
-const showLinkModal = ref(false)
-const linkUrl = ref('')
+const { t } = useI18n()
+const format = useLocaleFormat()
+const { statusLabel } = useLabels()
+const toast = useToast()
+const confirm = useConfirm()
 
-const showSuccessModal = ref(false)
-const successMessage = ref('')
+const { data: subscribers, pending, error, refresh } = await useFetch<Subscriber[]>('/api/admin/newsletter/subscribers', { key: 'admin-newsletter-subscribers' })
+const total = computed(() => subscribers.value?.length ?? 0)
+const page = ref(1)
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
+const pageItems = computed(() => (subscribers.value ?? []).slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 
-const showErrorModal = ref(false)
-const errorMessage = ref('')
+function fullName(subscriber: Subscriber) {
+  return [subscriber.firstName, subscriber.lastName].filter(Boolean).join(' ')
+}
 
+/** Origine : statut du membre (compte) ou formulaire public (abonné externe). */
+function sourceLabel(source: string | null) {
+  if (source && MEMBER_STATUSES.includes(source)) return t('admin.newsletter.source_member', { status: statusLabel(source) })
+  if (source === 'orientation_test') return t('admin.newsletter.source_orientation')
+  return source ? t('admin.newsletter.source_form', { source }) : '—'
+}
+
+const showCompose = ref(false)
+const subject = ref('')
+const sending = ref(false)
+const uploading = ref(false)
+const sendError = ref('')
+const errors = reactive<{ subject?: string, content?: string }>({})
+const summary = computed(() => (['subject', 'content'] as const).filter(key => errors[key]).map(key => ({ path: key, message: errors[key]! })))
 const imageInput = ref<HTMLInputElement | null>(null)
 const docInput = ref<HTMLInputElement | null>(null)
 
@@ -177,325 +145,156 @@ const editor = useEditor({
     Underline,
     Link.configure({ openOnClick: false }),
     Image,
-    Placeholder.configure({
-      placeholder: 'Rédigez votre newsletter...',
-    })
+    Placeholder.configure({ placeholder: () => t('admin.newsletter.placeholder') }),
   ],
+  editorProps: {
+    attributes: { 'id': 'newsletter-content', 'role': 'textbox', 'aria-multiline': 'true', 'aria-labelledby': 'newsletter-content-label' },
+  },
 })
 
-function openComposeModal() {
-  form.value.subject = ''
+const run = () => editor.value!.chain().focus()
+const TOOLS = [
+  { key: 'bold', paths: ['M6 4h8a4 4 0 0 1 0 8H6z', 'M6 12h9a4 4 0 0 1 0 8H6z'], run: () => run().toggleBold().run(), active: () => editor.value?.isActive('bold') },
+  { key: 'italic', paths: ['M19 4h-9', 'M14 20H5', 'M15 4 9 20'], run: () => run().toggleItalic().run(), active: () => editor.value?.isActive('italic') },
+  { key: 'underline', paths: ['M6 3v7a6 6 0 0 0 12 0V3', 'M4 21h16'], run: () => run().toggleUnderline().run(), active: () => editor.value?.isActive('underline') },
+  { key: 'heading', text: 'T1', run: () => run().toggleHeading({ level: 2 }).run(), active: () => editor.value?.isActive('heading', { level: 2 }) },
+  { key: 'subheading', text: 'T2', run: () => run().toggleHeading({ level: 3 }).run(), active: () => editor.value?.isActive('heading', { level: 3 }) },
+  { key: 'bullets', paths: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'], run: () => run().toggleBulletList().run(), active: () => editor.value?.isActive('bulletList') },
+  { key: 'numbers', paths: ['M10 6h11', 'M10 12h11', 'M10 18h11', 'M4 6h1v4', 'M4 10h2', 'M6 18H4c0-1 2-2 2-3s-1-1.5-2-1'], run: () => run().toggleOrderedList().run(), active: () => editor.value?.isActive('orderedList') },
+  { key: 'link', paths: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'], run: addLink, active: () => editor.value?.isActive('link') },
+  { key: 'image', paths: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M21 15l-5-5L5 21'], run: () => imageInput.value?.click() },
+  { key: 'document', paths: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6', 'M16 13H8', 'M16 17H8'], run: () => docInput.value?.click() },
+]
+
+function openCompose() {
+  subject.value = ''
+  sendError.value = ''
+  delete errors.subject
+  delete errors.content
   editor.value?.commands.setContent('')
-  showComposeModal.value = true
+  showCompose.value = true
 }
 
-function addLink() {
-  const previousUrl = editor.value?.getAttributes('link').href
-  linkUrl.value = previousUrl || ''
-  showLinkModal.value = true
+async function addLink() {
+  if (!editor.value) return
+  const url = await confirm.prompt({
+    title: t('admin.editor.link_title'),
+    label: t('admin.editor.link_label'),
+    hint: t('admin.editor.link_hint'),
+    value: editor.value.getAttributes('link').href ?? '',
+    placeholder: 'https://',
+    type: 'url',
+    confirmLabel: t('admin.editor.link_apply'),
+  })
+  if (url === null) return
+  const chain = editor.value.chain().focus().extendMarkRange('link')
+  if (!url.trim()) chain.unsetLink().run()
+  else if (/^(https?:|mailto:)/i.test(url.trim())) chain.setLink({ href: url.trim() }).run()
+  else toast.error(t('admin.editor.link_invalid'))
 }
 
-function confirmLink() {
-  if (!linkUrl.value) {
-    editor.value?.chain().focus().extendMarkRange('link').unsetLink().run()
-  } else {
-    editor.value?.chain().focus().extendMarkRange('link').setLink({ href: linkUrl.value }).run()
-  }
-  showLinkModal.value = false
+/** Insère après la sélection courante (sans remplacer une image sélectionnée). */
+function insertAtSelectionEnd(content: Parameters<NonNullable<typeof editor.value>['commands']['insertContent']>[0]) {
+  if (!editor.value) return
+  const position = editor.value.state.selection.to
+  editor.value.chain().focus().setTextSelection(position).insertContent(content).run()
 }
 
-function addImage() {
-  imageInput.value?.click()
-}
-
-function addDocument() {
-  docInput.value?.click()
-}
-
-async function handleImageUpload(e: Event) {
-  const target = e.target as HTMLInputElement
-  if (!target.files || !target.files.length) return
-  const file = target.files[0]
-  if (!file) return
-  
-  const formData = new FormData()
-  formData.append('file', file)
-  
+async function upload(event: Event, endpoint: string, folder: string) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return null
+  const body = new FormData()
+  body.append('file', file)
+  uploading.value = true
   try {
-    const res = await $fetch('/api/upload/image', {
-      method: 'POST',
-      body: formData,
-      query: { folder: 'newsletter_images' }
-    })
-    
-    if (res?.data?.url) {
-      if (!editor.value) return
-      // Move selection to end of current selection to avoid overwriting
-      const pos = editor.value.state.selection.to
-      editor.value.chain()
-        .focus()
-        .setTextSelection(pos)
-        .setImage({ src: res.data.url })
-        .run()
-    }
-  } catch (err: any) {
-    errorMessage.value = err.data?.message || 'Erreur lors de l\'upload de l\'image.'
-    showErrorModal.value = true
-  } finally {
-    target.value = '' // Reset input
+    const response = await $fetch<{ data?: { url?: string, name?: string } }>(endpoint, { method: 'POST', body, query: { folder } })
+    return response.data?.url ? { url: response.data.url, name: response.data.name || file.name } : null
+  }
+  catch (failure) {
+    toast.error(apiErrorMessage(failure, t('admin.newsletter.upload_failed')))
+    return null
+  }
+  finally {
+    uploading.value = false
+    input.value = ''
   }
 }
 
-async function handleDocUpload(e: Event) {
-  const target = e.target as HTMLInputElement
-  if (!target.files || !target.files.length) return
-  const file = target.files[0]
-  if (!file) return
-  
-  const formData = new FormData()
-  formData.append('file', file)
-  
+async function uploadImage(event: Event) {
+  const result = await upload(event, '/api/upload/image', 'newsletter_images')
+  if (!result) return
+  const alt = await confirm.prompt({ title: t('admin.editor.alt_title'), label: t('admin.editor.alt_label'), hint: t('admin.editor.alt_hint'), confirmLabel: t('admin.editor.alt_apply') })
+  insertAtSelectionEnd({ type: 'image', attrs: { src: result.url, alt: alt ?? '' } })
+}
+
+async function uploadDocument(event: Event) {
+  const result = await upload(event, '/api/upload/file', 'newsletter_docs')
+  if (!result) return
+  // Nœud texte avec lien (et non une chaîne HTML) : le nom du fichier n'est jamais interprété comme du HTML.
+  insertAtSelectionEnd([
+    { type: 'text', text: t('admin.newsletter.attachment', { name: result.name }), marks: [{ type: 'link', attrs: { href: result.url, target: '_blank', rel: 'noopener noreferrer' } }] },
+    { type: 'text', text: ' ' },
+  ])
+}
+
+function validate() {
+  delete errors.subject
+  delete errors.content
+  if (subject.value.length < 3) errors.subject = t('admin.newsletter.errors.subject')
+  const empty = !editor.value || (editor.value.isEmpty && !editor.value.getHTML().includes('<img'))
+  if (empty) errors.content = t('admin.newsletter.errors.content')
+  return !errors.subject && !errors.content
+}
+
+async function submit() {
+  sendError.value = ''
+  if (!validate() || !editor.value) return
+  const confirmed = await confirm({
+    title: t('admin.newsletter.confirm_title'),
+    message: t('admin.newsletter.confirm_message', { subject: subject.value, count: total.value }, total.value),
+    confirmLabel: t('admin.newsletter.send', { count: total.value }, total.value),
+  })
+  if (!confirmed) return
+  sending.value = true
   try {
-    const res = await $fetch('/api/upload/file', {
+    const response = await $fetch<{ message?: string }>('/api/admin/newsletter/send', {
       method: 'POST',
-      body: formData,
-      query: { folder: 'newsletter_docs' }
+      body: { subject: subject.value, html: editor.value.getHTML(), recipientEmails: (subscribers.value ?? []).map(item => item.email) },
     })
-    
-    if (res?.data?.url) {
-      if (!editor.value) return
-      // Prevent overwriting a selected image by collapsing the selection first
-      const pos = editor.value.state.selection.to
-      editor.value.chain()
-        .focus()
-        .setTextSelection(pos)
-        .insertContent(` <a href="${res.data.url}" target="_blank" rel="noopener noreferrer">📄 ${res.data.name}</a> `)
-        .run()
-    }
-  } catch (err: any) {
-    errorMessage.value = err.data?.message || 'Erreur lors de l\'upload du document.'
-    showErrorModal.value = true
-  } finally {
-    target.value = '' // Reset input
+    showCompose.value = false
+    toast.success(response.message || t('admin.newsletter.sent'))
+  }
+  catch (failure) {
+    sendError.value = apiErrorMessage(failure, t('admin.common.action_failed'))
+  }
+  finally {
+    sending.value = false
   }
 }
 
-async function sendNewsletter() {
-  if (!editor.value || !form.value.subject) return
-  
-  const htmlContent = editor.value.getHTML()
-  if (!htmlContent || htmlContent === '<p></p>') {
-    errorMessage.value = 'Le contenu de l\'email ne peut pas être vide.'
-    showErrorModal.value = true
-    return
-  }
-
-  isSending.value = true
-  try {
-    const res = await $fetch('/api/admin/newsletter/send', {
-      method: 'POST',
-      body: {
-        subject: form.value.subject,
-        html: htmlContent,
-        recipientEmails: subscribers.value?.map(s => s.email) || []
-      }
-    })
-    successMessage.value = res.message || 'Newsletter envoyée avec succès.'
-    showSuccessModal.value = true
-    showComposeModal.value = false
-  } catch (e: any) {
-    errorMessage.value = e.data?.message || 'Erreur lors de l\'envoi'
-    showErrorModal.value = true
-  } finally {
-    isSending.value = false
-  }
-}
-
-onBeforeUnmount(() => {
-  editor.value?.destroy()
-})
+onBeforeUnmount(() => editor.value?.destroy())
 </script>
 
 <style scoped>
-.f-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.f-label {
-  font-weight: 600;
-  color: var(--forest, #1C4A35);
-  font-size: 14px;
-}
-
-.f-input {
-  padding: 12px 16px;
-  border: 1px solid var(--border, #cbd5e1);
-  border-radius: 8px;
-  font-size: 15px;
-  font-family: inherit;
-  transition: all 0.2s ease;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.f-input:focus {
-  outline: none;
-  border-color: var(--gold, #C9A84C);
-  box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.15);
-}
-
-.admin-card {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-  overflow: hidden;
-  margin-top: 20px;
-}
-
-.admin-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.admin-table th, .admin-table td {
-  padding: 16px 20px;
-  text-align: left;
-  border-bottom: 1px solid var(--border, #eee);
-  font-size: 14px;
-}
-
-.admin-table th {
-  background: #f8f9fa;
-  font-weight: 600;
-  color: var(--forest, #1C4A35);
-  text-transform: uppercase;
-  font-size: 12px;
-  letter-spacing: 0.5px;
-}
-
-.user-cell {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.user-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--gold, #C9A84C);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 14px;
-}
-
-.user-name {
-  font-weight: 600;
-  color: var(--forest, #1C4A35);
-}
-
-.badge {
-  display: inline-block;
-  padding: 4px 8px;
-  background: var(--cream);
-  color: var(--forest);
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.compose-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.editor-wrap {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-  background: white;
-}
-
-.editor-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 8px;
-  background: #f8f9fa;
-  border-bottom: 1px solid var(--border);
-}
-
-.editor-toolbar button {
-  padding: 6px 10px;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  font-size: 13px;
-  color: var(--text);
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.editor-toolbar button:hover {
-  background: #ebeef2;
-}
-
-.editor-toolbar button.is-active {
-  background: #e2e8f0;
-  color: var(--forest);
-  font-weight: bold;
-}
-
-.toolbar-divider {
-  width: 1px;
-  background: #cbd5e1;
-  margin: 4px;
-}
-
-.editor-content-area {
-  padding: 16px 20px;
-  min-height: 250px;
-  max-height: 45vh;
-  overflow-y: auto;
-  font-family: inherit;
-  font-size: 15px;
-  line-height: 1.6;
-}
-
-.editor-content-area :deep(.ProseMirror) {
-  outline: none;
-}
-
-.editor-content-area :deep(.ProseMirror p.is-editor-empty:first-child::before) {
-  color: #adb5bd;
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  pointer-events: none;
-}
-
-.editor-content-area :deep(.ProseMirror p) {
-  margin-bottom: 1em;
-}
-
-.editor-content-area :deep(.ProseMirror img) {
-  max-width: 100%;
-  height: auto;
-  border-radius: 4px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 10px;
-}
+.counts { margin-bottom: var(--space-4); font-size: var(--text-sm); color: var(--color-text-muted); }
+.compose { display: grid; gap: var(--space-4); }
+.compose .field { display: grid; gap: var(--space-2); margin: 0; }
+.compose__note { font-size: var(--text-sm); color: var(--color-text-muted); }
+.compose__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-3); }
+.editor { border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--neutral-0); }
+.editor:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
+.editor--invalid { border-color: var(--color-danger); }
+.editor__toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: var(--space-1); border-bottom: 1px solid var(--color-border); background: var(--color-surface-muted); border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.editor__tool { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--neutral-800); cursor: pointer; }
+.editor__tool:hover { background: var(--neutral-100); }
+.editor__tool[aria-pressed='true'] { background: var(--green-100); color: var(--green-800); }
+.editor__tool-text { font-family: var(--font-serif); font-weight: 700; font-size: 14px; }
+.editor__content { min-height: 260px; max-height: 50vh; overflow-y: auto; padding: var(--space-3) var(--space-4); }
+.editor__content :deep(.ProseMirror) { min-height: 240px; outline: none; }
+.editor__content :deep(.ProseMirror p.is-editor-empty:first-child::before) { content: attr(data-placeholder); float: left; height: 0; color: var(--color-text-subtle); pointer-events: none; }
+.editor__content :deep(.ProseMirror p) { margin-bottom: var(--space-2); }
+.editor__content :deep(.ProseMirror img) { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+.editor__content :deep(.ProseMirror a) { color: var(--color-link); text-decoration: underline; }
+.editor__content :deep(.ProseMirror ul), .editor__content :deep(.ProseMirror ol) { padding-left: var(--space-6); margin-bottom: var(--space-2); }
 </style>

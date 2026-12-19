@@ -1,0 +1,205 @@
+{
+  "nav": {
+    "home": "Accueil",
+    "about": "À propos",
+    "mentorship": "Mentorat",
+    "resources": "Ressources",
+    "events": "Événements",
+    "forum": "Forum",
+    "orientation": "Orientation",
+    "gallery": "Galerie",
+    "donate": "Faire un don",
+    "login": "Se connecter",
+    "register": "S'inscrire",
+    "language": "Langue",
+    "my_space": "Mon espace",
+    "main_label": "Navigation principale"
+  },
+  "hero": {
+    "tagline": "Tracer le chemin de l'avenir",
+    "title_line1": "Tu n'es plus",
+    "title_highlight": "seul(e)",
+    "title_line2": "dans ton parcours.",
+    "subtitle": "CAP ALI accompagne les jeunes Béninois et Africains francophones avant, pendant et après leur arrivée en France : mentorat bénévole, guides pratiques, événements et entraide entre membres.",
+    "cta_join": "Rejoindre la communauté",
+    "cta_note": "Inscription gratuite",
+    "cta_discover": "Découvrir nos actions",
+    "cta_orientation": "Faire le test d’orientation",
+    "stat_members": "Membres inscrits",
+    "stat_mentors": "Mentors validés",
+    "stat_resources": "Ressources disponibles",
+    "stat_countries": "Pays représentés",
+    "stats_label": "CAP ALI en chiffres",
+    "facts": {
+      "free": "Gratuit",
+      "free_label": "pour les membres",
+      "mentors": "Mentors",
+      "mentors_label": "validés par l'équipe",
+      "themes": "8 thèmes",
+      "themes_label": "logement, banque, études, santé…",
+      "languages": "FR · EN",
+      "languages_label": "plateforme bilingue"
+    }
+  },
+  "mission": {
+    "overtitle": "Notre mission",
+    "title": "Construire des ponts entre l'Afrique et la France",
+    "description": "CAP ALI est née d'un constat simple : trop de jeunes Africains arrivent en France sans repères, sans réseau et sans accompagnement. Notre mission est de briser cet isolement en créant une communauté solidaire, structurée et accessible à tous.",
+    "pillar1_title": "Orienter",
+    "pillar1_desc": "Guider les étudiants pré-départ dans leurs choix d'orientation, les démarches Campus France et la préparation au départ.",
+    "pillar2_title": "Accompagner",
+    "pillar2_desc": "Mettre en relation chaque nouveau arrivant avec un mentor installé en France, dans sa ville et son domaine.",
+    "pillar3_title": "Fédérer",
+    "pillar3_desc": "Créer une communauté vivante d'entraide, d'échanges et d'événements pour ne plus jamais se sentir seul(e)."
+  },
+  "mentorship": {
+    "overtitle": "Programme de mentorat",
+    "title": "Un mentor qui connaît votre ville et votre domaine",
+    "description": "Le mentorat met en relation les nouveaux arrivants avec des membres installés en France depuis plus de 6 mois. Chaque mentor est validé par l’équipe et accompagne 1 à 3 personnes à la fois, bénévolement.",
+    "step1_title": "Créez votre profil",
+    "step1_desc": "Indiquez votre situation, votre ville et ce dont vous avez besoin. Cela prend quelques minutes.",
+    "step2_title": "Choisissez un mentor",
+    "step2_desc": "Parcourez les profils validés, filtrez par sujet et par ville, puis envoyez votre demande avec un court message.",
+    "step3_title": "Avancez ensemble",
+    "step3_desc": "Une fois la demande acceptée, vous échangez par la messagerie : démarches, études, logement, premier emploi.",
+    "cta": "Trouver un mentor",
+    "become_mentor": "Devenir mentor",
+    "badge": "Mentors validés par l’équipe",
+    "image_alt": "Dans un café, une mentore montre un document sur son ordinateur portable à un jeune homme"
+  },
+  "resources": {
+    "overtitle": "Ressources",
+    "title": "Des guides pratiques pour chaque étape de votre parcours",
+    "description": "Articles, vidéos et webinaires sur le logement, la banque, les études, l'emploi, la santé et les démarches administratives créés par notre communauté, pour notre communauté.",
+    "empty": "Les premiers guides sont en préparation. Ils seront publiés ici dès leur relecture par l’équipe.",
+    "cta": "Explorer les ressources",
+    "theme_housing": "Logement",
+    "theme_bank": "Banque & Finances",
+    "theme_studies": "Études & Université",
+    "theme_employment": "Emploi & Alternance",
+    "theme_daily": "Vie quotidienne",
+    "theme_health": "Santé",
+    "theme_orientation": "Orientation pré-départ",
+    "theme_rights": "Droits & Administratif",
+    "latest": "Dernières ressources",
+    "all": "Voir toutes les ressources",
+    "themes_label": "Parcourir par thème"
+  },
+  "events": {
+    "overtitle": "Événements",
+    "title": "Rencontrons-nous, en vrai",
+    "description": "Soirées networking, ateliers pratiques, webinaires d'orientation, CAP ALI organise des événements en France, au Bénin et en ligne pour renforcer les liens de notre communauté.",
+    "empty": "Aucun événement à venir pour le moment. Reste connecté(e), les prochains arrivent bientôt !",
+    "cta": "Voir tous les événements"
+  },
+  "forum": {
+    "overtitle": "Forum communautaire",
+    "title": "Pose tes questions, partage ton expérience",
+    "description": "Un espace d'échange entre membres de la communauté CAP ALI. Logement, études, emploi, vie quotidienne il y a toujours quelqu'un pour t'aider.",
+    "empty": "Le forum est ouvert ! Rejoins la discussion et pose tes premières questions à la communauté.",
+    "cta": "Accéder au forum"
+  },
+  "founders": {
+    "overtitle": "Les fondatrices",
+    "title": "Les visages derrière CAP ALI",
+    "lucinda_name": "Lucinda BALOGOUN",
+    "lucinda_role": "Co-Fondatrice",
+    "lucinda_quote": "J'ai créé CAP ALI parce que je sais ce que c'est d'arriver dans un pays sans repères. Chaque jeune mérite d'avoir quelqu'un qui lui tend la main et lui dit : tu n'es pas seul(e). C'est cette main que nous voulons être.",
+    "jessica_name": "Jessica DURAND",
+    "jessica_role": "Co-Fondatrice",
+    "jessica_quote": "Notre force, c'est notre communauté. Chaque mentor, chaque membre actif, chaque partage d'expérience construit un pont entre deux mondes. CAP ALI, c'est la preuve que la solidarité n'a pas de frontières."
+  },
+  "impact": {
+    "overtitle": "Notre impact",
+    "title": "Ce que la communauté a déjà construit",
+    "mentorships": "mentorats engagés",
+    "mentors": "mentors disponibles",
+    "events": "événements organisés",
+    "resources": "ressources publiées",
+    "members": "membres inscrits",
+    "source": "Chiffres issus de la plateforme, mis à jour automatiquement. Un chiffre n'est publié qu'à partir de {n}.",
+    "early": "La plateforme vient d'ouvrir : nos premiers chiffres d'impact seront publiés ici dès qu'ils seront significatifs. Rejoignez les premiers membres !"
+  },
+  "partners": {
+    "overtitle": "Ils nous soutiennent",
+    "title": "Nos partenaires et soutiens",
+    "description": "Ensemble, nous construisons un réseau d'accompagnement solide pour la diaspora africaine en France.",
+    "become_partner": "Devenir partenaire",
+    "none": "Nous construisons nos premiers partenariats avec des associations, écoles et entreprises. Votre structure souhaite soutenir l'accompagnement des jeunes de la diaspora ?",
+    "list_label": "Partenaires"
+  },
+  "cta_section": {
+    "title": "Prêt(e) à rejoindre CAP ALI ?",
+    "subtitle": "Que vous prépariez votre départ, veniez d’arriver ou soyez installé(e) depuis des années, l’inscription est gratuite et vous donne accès au mentorat, au forum et aux événements.",
+    "cta_join": "Créer mon compte gratuitement",
+    "cta_donate": "Soutenir notre mission"
+  },
+  "footer": {
+    "description": "Tracer le chemin de l'avenir. Association loi 1901 dédiée à l'accompagnement des jeunes Africains en France.",
+    "nav_title": "Navigation",
+    "resources_title": "Ressources utiles",
+    "legal_title": "Légal",
+    "contact_title": "Contact",
+    "privacy": "Politique de confidentialité",
+    "terms": "Conditions d'utilisation",
+    "legal_notices": "Mentions légales",
+    "faq": "FAQ",
+    "contact_us": "Nous contacter",
+    "press": "Presse",
+    "copyright": "© {year} CAP ALI Tous droits réservés",
+    "made_with": "Fait avec ❤️ pour la diaspora africaine",
+    "social": "{network} de CAP ALI (nouvel onglet)"
+  },
+  "donate": {
+    "title": "Soutenez CAP ALI",
+    "description": "Votre don finance le mentorat, les événements et les ressources pour les jeunes Africains en France."
+  },
+  "pathways": {
+    "title": "Par où commencer ?",
+    "intro": "Choisissez votre situation : voici les services utiles dès maintenant, tous gratuits.",
+    "predeparture": {
+      "title": "Je prépare mon départ",
+      "desc": "Choisir sa formation, constituer son dossier, préparer budget et logement avant d’arriver."
+    },
+    "newcomer": {
+      "title": "Je viens d’arriver",
+      "desc": "Titre de séjour, compte bancaire, sécurité sociale : les démarches des premières semaines, et quelqu’un à qui demander."
+    },
+    "installed": {
+      "title": "Je suis installé(e)",
+      "desc": "Stage, alternance, premier emploi, vie quotidienne : continuer d’avancer, et aider à son tour."
+    },
+    "support": {
+      "title": "Je veux aider",
+      "desc": "Vous êtes installé(e) en France ou vous souhaitez soutenir l’association : plusieurs façons d’agir."
+    },
+    "links": {
+      "orientation": "Faire le test d’orientation (5 minutes, sans inscription)",
+      "predeparture_guides": "Guides pour préparer le départ",
+      "events": "Ateliers et rencontres à venir",
+      "first_month_guides": "Démarches du premier mois",
+      "find_mentor": "Trouver un mentor bénévole",
+      "forum": "Poser une question sur le forum",
+      "jobs": "Emploi, stages et alternance",
+      "forum_share": "Partager votre expérience sur le forum",
+      "become_mentor": "Devenir mentor",
+      "donate": "Faire un don à l’association",
+      "partner": "Proposer un partenariat"
+    }
+  },
+  "association": {
+    "overtitle": "L'association"
+  },
+  "community": {
+    "title": "La communauté en ce moment",
+    "intro": "Des rencontres en France, au Bénin et en ligne, et un forum où les membres s’entraident au quotidien.",
+    "events_title": "Prochains événements",
+    "forum_title": "Dernières discussions",
+    "free": "Gratuit",
+    "replies": "Aucune réponse | {n} réponse | {n} réponses",
+    "events_empty": "Aucun événement n’est programmé pour le moment. Les prochains seront annoncés ici et dans votre espace membre.",
+    "forum_empty": "Aucune discussion pour le moment : posez la première question.",
+    "all_events": "Voir tous les événements",
+    "all_threads": "Voir toutes les discussions"
+  }
+}

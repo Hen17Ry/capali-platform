@@ -1,36 +1,27 @@
 import { z } from 'zod'
 import { ForumThread } from '~~/server/models/ForumThread'
-import { connectMongo } from '~~/server/utils/mongo'
-import { getSessionFromEvent } from '~~/server/utils/session'
+import { requireUser } from '~~/server/utils/auth'
+import { canManage, PUBLIC_PROJECTION } from '~~/server/utils/forum'
+import { httpError, objectIdParamSchema, validateBody, validateParams } from '~~/server/utils/http'
+import { requireMongo } from '~~/server/utils/mongo'
 
 const editSchema = z.object({
-  title: z.string().min(5).max(150),
-  content: z.string().min(10),
+  title: z.string().trim().min(5, 'Le titre doit contenir au moins 5 caractères.').max(150),
+  content: z.string().trim().min(10, 'Le message doit contenir au moins 10 caractères.').max(10_000),
 })
 
 export default defineEventHandler(async (event) => {
-  await connectMongo()
-  const threadId = getRouterParam(event, 'id')
-  if (!threadId) throw createError({ statusCode: 400, message: 'ID manquant' })
+  const user = await requireUser(event)
+  const { id } = validateParams(event, objectIdParamSchema)
+  const { title, content } = await validateBody(event, editSchema)
+  await requireMongo()
 
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Non authentifié' })
+  const thread = await ForumThread.findById(id, { authorId: 1, isClosed: 1 }).lean()
+  if (!thread) throw httpError(404, 'Discussion introuvable.', 'NOT_FOUND')
+  if (!canManage(user, thread.authorId)) throw httpError(403, 'Vous ne pouvez modifier que vos propres discussions.', 'FORBIDDEN')
+  // Discussion fermée par l'équipe : figée, sauf pour les administrateurs.
+  if (thread.isClosed && !user.isAdmin) throw httpError(403, 'Cette discussion est fermée : elle ne peut plus être modifiée.', 'FORBIDDEN')
 
-  const body = await readBody(event)
-  const parsed = editSchema.safeParse(body)
-  if (!parsed.success) throw createError({ statusCode: 400, message: 'Données invalides' })
-
-  const thread = await (ForumThread as any).findById(threadId)
-  if (!thread) throw createError({ statusCode: 404, message: 'Discussion introuvable' })
-
-  // Only author or admin can edit
-  if (thread.authorId !== session.userId && !session.isAdmin) {
-    throw createError({ statusCode: 403, message: 'Non autorisé à modifier' })
-  }
-
-  thread.title = parsed.data.title
-  thread.content = parsed.data.content
-  await thread.save()
-
-  return { data: thread }
+  const updated = await ForumThread.findByIdAndUpdate(id, { $set: { title, content } }, { returnDocument: 'after', projection: PUBLIC_PROJECTION }).lean()
+  return { data: updated }
 })

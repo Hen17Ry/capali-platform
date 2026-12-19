@@ -17,13 +17,13 @@
 
         <p style="font-size:13px;font-weight:700;color:var(--forest);text-transform:uppercase;letter-spacing:1px;margin-bottom:18px">Quel est ton niveau scolaire ?</p>
         <div class="level-cards">
-          <div class="level-card" :class="{ selected: mode === 'junior' }" @click="selectLevel('junior')">
+          <div class="level-card" role="button" tabindex="0" :aria-pressed="mode === 'junior'" :class="{ selected: mode === 'junior' }" @click="selectLevel('junior')" @keydown.enter.prevent="selectLevel('junior')" @keydown.space.prevent="selectLevel('junior')">
             <span class="level-card-emoji">🎒</span>
             <div class="level-card-ages">4e · 3e · 2de</div>
             <div class="level-card-title">Collège & Lycée</div>
             <p class="level-card-desc">Questions fun sur tes passions, tes talents et ce que tu aimes faire au quotidien.</p>
           </div>
-          <div class="level-card" :class="{ selected: mode === 'senior' }" @click="selectLevel('senior')">
+          <div class="level-card" role="button" tabindex="0" :aria-pressed="mode === 'senior'" :class="{ selected: mode === 'senior' }" @click="selectLevel('senior')" @keydown.enter.prevent="selectLevel('senior')" @keydown.space.prevent="selectLevel('senior')">
             <span class="level-card-emoji">🎓</span>
             <div class="level-card-ages">1re · Tle · BAC+1 → +5</div>
             <div class="level-card-title">Lycée & Études sup.</div>
@@ -31,36 +31,13 @@
           </div>
         </div>
 
-        <button class="btn-go" :class="{ ready: mode !== null }" @click="goToRegister">Commencer →</button>
-        <p class="welcome-note">~5 minutes · Aucune bonne ou mauvaise réponse · Résultats confidentiels</p>
-      </div>
-    </div>
-
-    <!-- ══ SCREEN REGISTER ══ -->
-    <div v-if="currentScreen === 'register'" id="s-register" class="screen active">
-      <div style="max-width:500px;margin:60px auto;padding:40px 24px;background:white;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,0.05);text-align:center;">
-        <h2 style="font-family:'Cormorant Garamond', serif;font-size:28px;color:var(--forest);margin-bottom:12px;">Faisons connaissance 👋</h2>
-        <p style="font-size:14px;color:var(--muted);margin-bottom:24px;">Avant de commencer, laisse-nous quelques infos pour recevoir tes résultats et nos conseils d'orientation.</p>
-        
-        <form style="text-align:left;" @submit.prevent="submitRegister">
-          <div class="f-field" style="margin-bottom:12px;">
-            <label class="f-label">Prénom</label>
-            <input v-model="registerForm.firstName" class="f-input" type="text" required placeholder="Ton prénom">
-          </div>
-          <div class="f-field" style="margin-bottom:12px;">
-            <label class="f-label">Nom</label>
-            <input v-model="registerForm.lastName" class="f-input" type="text" required placeholder="Ton nom">
-          </div>
-          <div class="f-field" style="margin-bottom:24px;">
-            <label class="f-label">Email</label>
-            <input v-model="registerForm.email" class="f-input" type="email" required placeholder="ton@email.com">
-          </div>
-          <div v-if="registerError" style="color:#C26A42;font-size:13px;margin-bottom:12px;text-align:center;">{{ registerError }}</div>
-          <button type="submit" class="submit-btn" :disabled="isRegistering" style="margin-top:0;">
-            <span v-if="!isRegistering">Démarrer le test →</span>
-            <span v-else>Chargement...</span>
-          </button>
-        </form>
+        <button type="button" class="btn-go" :class="{ ready: mode !== null }" :disabled="mode === null" @click="startTest">Commencer →</button>
+        <p class="welcome-note">~5 minutes · Aucune bonne ou mauvaise réponse · Sans inscription</p>
+        <p v-if="locale !== 'fr'" class="method-note" lang="en">{{ $t('orientation.fr_only') }}</p>
+        <aside class="method-note" :aria-label="$t('orientation.method_title')">
+          <strong>{{ $t('orientation.method_title') }}</strong>
+          <p>{{ $t('orientation.method') }}</p>
+        </aside>
       </div>
     </div>
 
@@ -84,7 +61,7 @@
             <span>{{ opt.t }}</span>
           </button>
         </div>
-        <button class="btn-next-junior" :class="{ ready: answers[currentQ] !== undefined }" @click="nextQ">
+        <button type="button" class="btn-next-junior" :class="{ ready: answers[currentQ] !== undefined }" :disabled="answers[currentQ] === undefined" @click="nextQ">
           {{ currentQ === questions.length - 1 ? 'Voir mes résultats →' : 'Question suivante →' }}
         </button>
       </div>
@@ -105,7 +82,7 @@
             <span>{{ opt.t }}</span>
           </button>
         </div>
-        <button class="btn-next-senior" :class="{ ready: answers[currentQ] !== undefined }" @click="nextQ">
+        <button type="button" class="btn-next-senior" :class="{ ready: answers[currentQ] !== undefined }" :disabled="answers[currentQ] === undefined" @click="nextQ">
           {{ currentQ === questions.length - 1 ? 'Voir mes résultats →' : 'Question suivante →' }}
         </button>
       </div>
@@ -117,7 +94,7 @@
         <div class="result-hero fade-up">
           <div class="result-eyebrow">Tes résultats · Cap Ali</div>
           <h2 class="result-main-title">Ton profil : <span>{{ resultProfile.code }}</span></h2>
-          <p class="result-sub">Voici ce que ce test révèle sur toi — tes forces, ton fonctionnement naturel et les chemins qui s'ouvrent à toi.</p>
+          <p class="result-sub">Voici les pistes que suggèrent tes réponses : des idées à explorer, pas un verdict.</p>
         </div>
 
         <div class="profile-hero-card fade-up" :style="{ background: resultProfile.bg }">
@@ -130,15 +107,17 @@
 
         <div class="card-white fade-up">
           <div class="card-title">Tes 6 dimensions</div>
+          <p class="dim-note">{{ $t('orientation.relative') }}</p>
+          <p v-if="hasTie" class="dim-note">{{ $t('orientation.tie') }}</p>
           <div v-for="d in dimOrder" :key="d" class="dim-bar-row">
             <div class="dim-bar-label">
               <div class="dim-bar-name">{{ dimInfo[d]?.name }}</div>
               <div class="dim-bar-sub">{{ dimInfo[d]?.sub }}</div>
             </div>
             <div class="dim-bar-track">
-              <div class="dim-bar-fill" :style="{ width: Math.min(100, Math.round(((scores[d] || 0) / maxScore) * 100)) + '%', background: 'var(--col-' + d + ')' }"/>
+              <div class="dim-bar-fill" :style="{ width: relativeWidth(d) + '%', background: 'var(--col-' + d + ')' }"/>
             </div>
-            <div class="dim-bar-pct">{{ Math.min(100, Math.round(((scores[d] || 0) / maxScore) * 100)) }}%</div>
+            <div class="dim-bar-pct">{{ $t('orientation.rank', { n: rankOf(d) }) }}</div>
           </div>
         </div>
 
@@ -178,9 +157,9 @@
           <p class="mentore-desc">Cap Ali accompagne les jeunes Béninois dans leur orientation. Nos mentors t'aident à construire ton projet et réussir ton parcours.</p>
 
           <div style="text-align: center; margin-top: 32px;">
-            <NuxtLink to="/auth/register" class="submit-btn" style="display: inline-flex; width: auto; padding: 16px 40px; text-decoration: none;">
+            <NuxtLinkLocale to="/auth/register" class="submit-btn" style="display: inline-flex; width: auto; padding: 16px 40px; text-decoration: none;">
               S'inscrire comme mentoré(e) →
-            </NuxtLink>
+            </NuxtLinkLocale>
           </div>
         </div>
 
@@ -188,17 +167,40 @@
           <button class="restart-btn" @click="restartTest">↩ Recommencer le test</button>
         </div>
 
-        <p class="disclaimer">Ce test est inspiré du modèle RIASEC de John Holland, adapté par Cap Ali. Il constitue un support de réflexion.</p>
+        <section class="mentore-wrap newsletter-optin fade-up" aria-labelledby="optin-title">
+          <div id="optin-title" class="mentore-title">{{ $t('orientation.newsletter.title') }}</div>
+          <p class="mentore-desc">{{ $t('orientation.newsletter.text') }}</p>
+          <p v-if="optinDone" role="status" class="optin-done">{{ $t('orientation.newsletter.done') }}</p>
+          <form v-else class="optin-form" @submit.prevent="subscribe">
+            <div class="f-field">
+              <label for="optin-first" class="f-label">{{ $t('orientation.newsletter.first_name') }}</label>
+              <input id="optin-first" v-model="optin.firstName" class="f-input" type="text" maxlength="100" autocomplete="given-name">
+            </div>
+            <div class="f-field">
+              <label for="optin-email" class="f-label">{{ $t('orientation.newsletter.email') }}</label>
+              <input id="optin-email" v-model="optin.email" class="f-input" type="email" required autocomplete="email">
+            </div>
+            <label class="optin-consent">
+              <input v-model="optin.consent" type="checkbox" required>
+              <span>{{ $t('orientation.newsletter.consent') }} <NuxtLinkLocale to="/politique-confidentialite">{{ $t('orientation.newsletter.privacy') }}</NuxtLinkLocale></span>
+            </label>
+            <p v-if="optinError" role="alert" class="optin-error">{{ optinError }}</p>
+            <button type="submit" class="submit-btn" :disabled="optinSending || !optin.consent">
+              {{ optinSending ? $t('orientation.newsletter.sending') : $t('orientation.newsletter.submit') }}
+            </button>
+          </form>
+        </section>
+
+        <p class="disclaimer">{{ $t('orientation.method') }}</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-
-useHead({
-  title: 'Orientation',
+useSeoMeta({
+  title: 'Test d\'orientation',
+  description: 'Un questionnaire de réflexion (inspiré du modèle RIASEC) pour explorer des métiers et des filières. Sans inscription, indicatif.',
 })
 
 definePageMeta({
@@ -206,16 +208,32 @@ definePageMeta({
   title: "Test d'Orientation",
 })
 
-const currentScreen = ref('welcome') // welcome, register, question, result
+const currentScreen = ref('welcome') // welcome, question, result
 const mode = ref<string | null>(null) // 'junior' | 'senior'
 
-const registerForm = ref({
-  firstName: '',
-  lastName: '',
-  email: ''
-})
-const isRegistering = ref(false)
-const registerError = ref('')
+const { locale, t } = useI18n()
+
+// Inscription facultative à la newsletter, proposée après les résultats (consentement explicite, jamais une condition du test).
+const optin = reactive({ firstName: '', email: '', consent: false })
+const optinSending = ref(false)
+const optinDone = ref(false)
+const optinError = ref('')
+async function subscribe() {
+  if (!optin.consent) return
+  optinSending.value = true
+  optinError.value = ''
+  try {
+    await $fetch('/api/newsletter/subscribe', { method: 'POST', body: { email: optin.email, firstName: optin.firstName || undefined, source: 'orientation_test' } })
+    optinDone.value = true
+  }
+  catch (error) {
+    optinError.value = apiErrorMessage(error, t('orientation.newsletter.failed'))
+  }
+  finally {
+    optinSending.value = false
+  }
+}
+
 
 const questions = ref<any[]>([])
 const currentQ = ref(0)
@@ -223,7 +241,6 @@ const answers = ref<number[]>([])
 const scores = ref<Record<string, number>>({ R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 })
 
 const currentQuestionData = computed(() => questions.value[currentQ.value] || {})
-const maxScore = computed(() => questions.value.length * 3)
 
 
 /* ══════════════════════════════════════════════════════════════
@@ -916,32 +933,6 @@ function selectLevel(lvl: string) {
   mode.value = lvl
 }
 
-function goToRegister() {
-  if (mode.value) {
-    currentScreen.value = 'register'
-  }
-}
-
-async function submitRegister() {
-  isRegistering.value = true
-  registerError.value = ''
-  try {
-    await $fetch('/api/newsletter/subscribe', {
-      method: 'POST',
-      body: {
-        ...registerForm.value,
-        source: 'orientation_test'
-      }
-    })
-    startTest()
-
-  } catch (err: any) {
-    registerError.value = err.data?.message || 'Erreur lors de l\'inscription'
-  } finally {
-    isRegistering.value = false
-  }
-}
-
 function startTest() {
   questions.value = mode.value === 'junior' ? questionsJunior : questionsSenior
   currentQ.value = 0
@@ -982,6 +973,17 @@ const resultProfile = computed<any>(() => {
 
 
 
+/** Largeur relative à la dimension la plus forte : une comparaison entre dimensions, pas un pourcentage de réussite. */
+const topScore = computed(() => Math.max(1, ...Object.values(scores.value)))
+function relativeWidth(dim: string) {
+  return Math.max(4, Math.round(((scores.value[dim] || 0) / topScore.value) * 100))
+}
+function rankOf(dim: string) {
+  const value = scores.value[dim] || 0
+  return 1 + Object.values(scores.value).filter(other => other > value).length
+}
+const hasTie = computed(() => Object.values(scores.value).filter(value => value === topScore.value).length > 1)
+
 function restartTest() {
   mode.value = null
   currentScreen.value = 'welcome'
@@ -989,6 +991,16 @@ function restartTest() {
 </script>
 
 <style scoped>
+.method-note { margin: 24px auto 0; max-width: 560px; padding: 14px 18px; border-radius: 12px; background: rgba(28,74,53,.06); font-size: 13px; line-height: 1.55; color: var(--text); text-align: left; }
+.method-note p { margin-top: 6px; }
+.dim-note { font-size: 13px; color: var(--muted); margin: -6px 0 14px; }
+.newsletter-optin { text-align: left; }
+.optin-form { display: grid; gap: 12px; margin-top: 16px; }
+.optin-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
+.optin-consent input { margin-top: 3px; }
+.optin-consent a { text-decoration: underline; }
+.optin-done { margin-top: 12px; font-weight: 600; }
+.optin-error { color: #C26A42; font-size: 13px; }
 
 /* ══════════════════════════════════════════
    VARIABLES & RESET
@@ -998,6 +1010,7 @@ function restartTest() {
   --forest-light: #2A6B4F;
   --gold: #C9A84C;
   --gold-light: #E8C86A;
+  --gold-text: #7a5f12;
   --terra: #C26A42;
   --offwhite: #F7F3ED;
   --cream: #EDE8DF;
@@ -1013,12 +1026,12 @@ function restartTest() {
   --col-C: #1C4A35;
 }
 * { margin:0; padding:0; box-sizing:border-box; }
-.orientation-page { font-family:'DM Sans',sans-serif; background:var(--offwhite); color:var(--text); min-height:100vh; overflow-x:hidden; }
+.orientation-page { font-family:var(--font-sans); background:var(--offwhite); color:var(--text); min-height:100vh; overflow-x:hidden; }
 
 /* ══ HEADER ══ */
 .header { background:var(--forest); padding:16px 28px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:100; box-shadow:0 2px 20px rgba(0,0,0,.25); }
-.logo-circle { width:40px;height:40px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:15px;color:var(--forest);flex-shrink:0; }
-.header-title { font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:var(--offwhite); }
+.logo-circle { width:40px;height:40px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-family:var(--font-serif);font-weight:700;font-size:15px;color:var(--forest);flex-shrink:0; }
+.header-title { font-family:var(--font-serif);font-size:20px;font-weight:700;color:var(--offwhite); }
 .header-subtitle { font-size:10px;color:var(--gold-light);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px; }
 
 /* ══ PROGRESS ══ */
@@ -1035,9 +1048,9 @@ function restartTest() {
    SCREEN 0 : ACCUEIL (choix de niveau)
 ══════════════════════════════════════════ */
 #s-welcome { max-width:680px;margin:0 auto;padding:52px 24px;text-align:center; }
-.welcome-badge { display:inline-block;background:var(--gold);color:var(--forest);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:5px 16px;border-radius:20px;margin-bottom:24px; }
-.welcome-title { font-family:'Cormorant Garamond',serif;font-size:clamp(32px,6vw,50px);font-weight:700;color:var(--forest);line-height:1.2;margin-bottom:16px; }
-.welcome-title span { color:var(--gold); }
+.welcome-badge { display:inline-block;background:var(--gold-light);color:var(--forest);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:5px 16px;border-radius:20px;margin-bottom:24px; }
+.welcome-title { font-family:var(--font-serif);font-size:clamp(32px,6vw,50px);font-weight:700;color:var(--forest);line-height:1.2;margin-bottom:16px; }
+.welcome-title span { color:var(--gold-text); }
 .welcome-desc { font-size:15px;color:var(--muted);line-height:1.7;max-width:500px;margin:0 auto 40px; }
 .level-cards { display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:560px;margin:0 auto 32px; }
 @media(max-width:480px){ .level-cards{grid-template-columns:1fr;} }
@@ -1045,13 +1058,13 @@ function restartTest() {
 .level-card:hover { border-color:var(--forest);transform:translateY(-3px);box-shadow:0 8px 28px rgba(28,74,53,.18); }
 .level-card.selected { border-color:var(--forest);background:var(--forest);color:white; }
 .level-card-emoji { font-size:32px;display:block;margin-bottom:12px; }
-.level-card-title { font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:var(--forest);margin-bottom:6px; }
+.level-card-title { font-family:var(--font-serif);font-size:20px;font-weight:700;color:var(--forest);margin-bottom:6px; }
 .level-card.selected .level-card-title { color:var(--gold); }
-.level-card-ages { font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:8px; }
+.level-card-ages { font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold-text);margin-bottom:8px; }
 .level-card.selected .level-card-ages { color:var(--gold-light); }
 .level-card-desc { font-size:13px;color:var(--muted);line-height:1.5; }
 .level-card.selected .level-card-desc { color:rgba(247,243,237,.75); }
-.btn-go { background:var(--forest);color:white;border:none;padding:16px 52px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;letter-spacing:.5px;border-radius:50px;cursor:pointer;transition:all .22s;opacity:.35;pointer-events:none;box-shadow:0 6px 24px rgba(28,74,53,.25); }
+.btn-go { background:var(--forest);color:white;border:none;padding:16px 52px;font-family:var(--font-sans);font-size:15px;font-weight:700;letter-spacing:.5px;border-radius:50px;cursor:pointer;transition:all .22s;opacity:.35;pointer-events:none;box-shadow:0 6px 24px rgba(28,74,53,.25); }
 .btn-go.ready { opacity:1;pointer-events:auto; }
 .btn-go.ready:hover { background:var(--forest-light);transform:translateY(-2px); }
 .welcome-note { margin-top:16px;font-size:11px;color:var(--muted); }
@@ -1063,17 +1076,17 @@ function restartTest() {
 .orientation-page.mode-junior { background:#FAFFF8; }
 .q-wrap-junior { max-width:640px;margin:0 auto;padding:32px 20px; }
 .q-bloc-label-junior { display:inline-flex;align-items:center;gap:7px;background:white;border:2px solid rgba(28,74,53,.12);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;color:var(--forest);letter-spacing:.5px;text-transform:uppercase;margin-bottom:20px; }
-.q-num-junior { font-family:'Nunito',sans-serif;font-size:52px;font-weight:900;color:var(--forest);line-height:1;margin-bottom:6px; }
+.q-num-junior { font-family:var(--font-sans);font-size:52px;font-weight:900;color:var(--forest);line-height:1;margin-bottom:6px; }
 .q-num-sub-junior { font-size:12px;color:var(--muted); }
 .q-bubble { background:white;border-radius:20px;padding:22px 26px;margin-bottom:24px;box-shadow:0 3px 16px rgba(0,0,0,.07);border-left:5px solid var(--gold); }
-.q-text-junior { font-family:'Nunito',sans-serif;font-size:clamp(18px,3.5vw,24px);font-weight:800;color:var(--dark);line-height:1.35; }
+.q-text-junior { font-family:var(--font-sans);font-size:clamp(18px,3.5vw,24px);font-weight:800;color:var(--dark);line-height:1.35; }
 .opts-junior { display:grid;gap:11px; }
-.opt-junior { background:white;border:2.5px solid rgba(28,74,53,.12);border-radius:14px;padding:14px 18px;text-align:left;cursor:pointer;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:var(--text);transition:all .18s;display:flex;align-items:center;gap:13px; }
+.opt-junior { background:white;border:2.5px solid rgba(28,74,53,.12);border-radius:14px;padding:14px 18px;text-align:left;cursor:pointer;font-family:var(--font-sans);font-size:15px;font-weight:700;color:var(--text);transition:all .18s;display:flex;align-items:center;gap:13px; }
 .opt-junior:hover { border-color:var(--forest);background:#F0FAF4;transform:translateX(3px); }
 .opt-junior.selected { border-color:var(--forest);background:var(--forest);color:white; }
 .opt-junior.selected .opt-emoji { filter:none; }
 .opt-emoji { font-size:22px;flex-shrink:0;width:32px;text-align:center; }
-.btn-next-junior { margin-top:24px;width:100%;background:var(--forest);color:white;border:none;padding:16px;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;border-radius:14px;cursor:pointer;transition:all .22s;opacity:.3;pointer-events:none; }
+.btn-next-junior { margin-top:24px;width:100%;background:var(--forest);color:white;border:none;padding:16px;font-family:var(--font-sans);font-size:16px;font-weight:800;border-radius:14px;cursor:pointer;transition:all .22s;opacity:.3;pointer-events:none; }
 .btn-next-junior.ready { opacity:1;pointer-events:auto; }
 .btn-next-junior.ready:hover { background:var(--forest-light); }
 
@@ -1082,18 +1095,18 @@ function restartTest() {
 ══════════════════════════════════════════ */
 .q-wrap-senior { max-width:660px;margin:40px auto;padding:0 24px; }
 .q-header-senior { display:flex;align-items:flex-start;gap:16px;margin-bottom:28px; }
-.q-num-senior { font-family:'Cormorant Garamond',serif;font-size:52px;font-weight:700;color:var(--gold);line-height:1;flex-shrink:0; }
+.q-num-senior { font-family:var(--font-serif);font-size:52px;font-weight:700;color:var(--gold-text);line-height:1;flex-shrink:0; }
 .q-meta-senior { padding-top:6px; }
 .q-cat-senior { font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--forest);font-weight:600;margin-bottom:4px; }
 .q-num-sub-senior { font-size:12px;color:var(--muted); }
-.q-text-senior { font-family:'Cormorant Garamond',serif;font-size:clamp(21px,3.5vw,29px);font-weight:600;color:var(--dark);line-height:1.35;margin-bottom:30px; }
+.q-text-senior { font-family:var(--font-serif);font-size:clamp(21px,3.5vw,29px);font-weight:600;color:var(--dark);line-height:1.35;margin-bottom:30px; }
 .opts-senior { display:grid;gap:11px; }
-.opt-senior { background:white;border:2px solid rgba(28,74,53,.12);border-radius:13px;padding:16px 20px;text-align:left;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);transition:all .18s;display:flex;align-items:center;gap:12px; }
+.opt-senior { background:white;border:2px solid rgba(28,74,53,.12);border-radius:13px;padding:16px 20px;text-align:left;cursor:pointer;font-family:var(--font-sans);font-size:14px;color:var(--text);transition:all .18s;display:flex;align-items:center;gap:12px; }
 .opt-senior:hover { border-color:var(--forest);transform:translateX(3px);box-shadow:0 3px 14px rgba(28,74,53,.12); }
 .opt-senior.selected { border-color:var(--forest);background:var(--forest);color:white; }
 .opt-letter { width:30px;height:30px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--forest);flex-shrink:0;transition:all .18s; }
 .opt-senior.selected .opt-letter { background:var(--gold);color:var(--forest); }
-.btn-next-senior { margin-top:28px;width:100%;background:var(--forest);color:white;border:none;padding:15px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;border-radius:11px;cursor:pointer;transition:all .22s;opacity:.3;pointer-events:none; }
+.btn-next-senior { margin-top:28px;width:100%;background:var(--forest);color:white;border:none;padding:15px;font-family:var(--font-sans);font-size:14px;font-weight:600;border-radius:11px;cursor:pointer;transition:all .22s;opacity:.3;pointer-events:none; }
 .btn-next-senior.ready { opacity:1;pointer-events:auto; }
 .btn-next-senior.ready:hover { background:var(--forest-light); }
 
@@ -1106,20 +1119,20 @@ function restartTest() {
 /* Hero profil */
 .result-hero { text-align:center;margin-bottom:36px; }
 .result-eyebrow { display:inline-block;background:var(--gold);color:var(--forest);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:5px 16px;border-radius:20px;margin-bottom:18px; }
-.result-main-title { font-family:'Cormorant Garamond',serif;font-size:clamp(26px,5vw,42px);font-weight:700;color:var(--forest);margin-bottom:10px;line-height:1.2; }
+.result-main-title { font-family:var(--font-serif);font-size:clamp(26px,5vw,42px);font-weight:700;color:var(--forest);margin-bottom:10px;line-height:1.2; }
 .result-main-title span { color:var(--gold); }
 .result-sub { font-size:14px;color:var(--muted);max-width:480px;margin:0 auto;line-height:1.65; }
 
 /* Profile card */
 .profile-hero-card { border-radius:22px;padding:32px;margin-bottom:26px;color:white;position:relative;overflow:hidden; }
 .profile-hero-card::after { content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.07); }
-.profile-hero-code { font-family:'Cormorant Garamond',serif;font-size:56px;font-weight:700;letter-spacing:6px;margin-bottom:6px;opacity:.9; }
-.profile-hero-name { font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;margin-bottom:14px; }
+.profile-hero-code { font-family:var(--font-serif);font-size:56px;font-weight:700;letter-spacing:6px;margin-bottom:6px;opacity:.9; }
+.profile-hero-name { font-family:var(--font-serif);font-size:26px;font-weight:700;margin-bottom:14px; }
 .profile-hero-desc { font-size:14px;line-height:1.7;opacity:.88;max-width:540px; }
 
 /* Scores */
 .card-white { background:white;border-radius:18px;padding:28px;margin-bottom:22px;box-shadow:0 2px 18px rgba(0,0,0,.06); }
-.card-title { font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;color:var(--forest);margin-bottom:20px; }
+.card-title { font-family:var(--font-serif);font-size:21px;font-weight:700;color:var(--forest);margin-bottom:20px; }
 .dim-bar-row { display:flex;align-items:center;gap:12px;margin-bottom:14px; }
 .dim-bar-label { width:120px;flex-shrink:0; }
 .dim-bar-name { font-size:13px;font-weight:600;color:var(--text); }
@@ -1135,7 +1148,7 @@ function restartTest() {
 .mini-card.green { border-top:4px solid var(--forest); }
 .mini-card.orange { border-top:4px solid var(--terra); }
 .mini-card-label { font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px; }
-.mini-card-title { font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:700;color:var(--dark);margin-bottom:8px; }
+.mini-card-title { font-family:var(--font-serif);font-size:17px;font-weight:700;color:var(--dark);margin-bottom:8px; }
 .mini-tag { display:inline-block;background:var(--offwhite);border:1px solid rgba(28,74,53,.12);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--text);margin:3px 3px 3px 0; }
 
 /* Métiers */
@@ -1150,8 +1163,8 @@ function restartTest() {
 
 /* ══ FORMULAIRE MENTORÉ ══ */
 .mentore-wrap { background:white;border-radius:22px;padding:36px;margin-bottom:24px;box-shadow:0 2px 18px rgba(0,0,0,.07);border-top:4px solid var(--gold); }
-.mentore-eyebrow { font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:8px; }
-.mentore-title { font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--forest);margin-bottom:10px;line-height:1.3; }
+.mentore-eyebrow { font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold-text);margin-bottom:8px; }
+.mentore-title { font-family:var(--font-serif);font-size:26px;font-weight:700;color:var(--forest);margin-bottom:10px;line-height:1.3; }
 .mentore-desc { font-size:13px;color:var(--muted);line-height:1.65;margin-bottom:24px; }
 .pills-row { display:flex;gap:9px;flex-wrap:wrap;margin-bottom:22px; }
 .s-pill { background:var(--offwhite);border:2px solid rgba(28,74,53,.13);border-radius:50px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:6px; }
@@ -1162,23 +1175,23 @@ function restartTest() {
 .f-field { display:flex;flex-direction:column;gap:5px; }
 .f-field.full { grid-column:1/-1; }
 .f-label { font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--forest); }
-.f-input,.f-select { border:2px solid rgba(28,74,53,.14);border-radius:9px;padding:11px 14px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--offwhite);outline:none;transition:border-color .18s;width:100%; }
+.f-input,.f-select { border:2px solid rgba(28,74,53,.14);border-radius:9px;padding:11px 14px;font-family:var(--font-sans);font-size:13px;color:var(--text);background:var(--offwhite);outline:none;transition:border-color .18s;width:100%; }
 .f-input:focus,.f-select:focus { border-color:var(--forest);background:white; }
 .f-select { appearance:none;cursor:pointer; }
-.submit-btn { width:100%;margin-top:18px;background:var(--forest);color:white;border:none;padding:16px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;transition:all .22s;display:flex;align-items:center;justify-content:center;gap:8px; }
+.submit-btn { width:100%;margin-top:18px;background:var(--forest);color:white;border:none;padding:16px;font-family:var(--font-sans);font-size:14px;font-weight:700;border-radius:11px;cursor:pointer;transition:all .22s;display:flex;align-items:center;justify-content:center;gap:8px; }
 .submit-btn:hover { background:var(--forest-light);transform:translateY(-1px); }
 .submit-btn:disabled { opacity:.5;cursor:not-allowed;transform:none; }
 .ministry-note { background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.3);border-radius:12px;padding:14px 18px;margin-top:14px;display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.6; }
 .ministry-note strong { color:var(--forest); }
 .form-success { display:none;text-align:center;padding:28px 0 8px; }
 .success-circle { width:60px;height:60px;background:var(--forest);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px; }
-.success-title { font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--forest);margin-bottom:10px; }
+.success-title { font-family:var(--font-serif);font-size:24px;font-weight:700;color:var(--forest);margin-bottom:10px; }
 .success-text { font-size:13px;color:var(--muted);line-height:1.7;max-width:420px;margin:0 auto 14px; }
 .success-note { font-size:12px;color:var(--gold);font-weight:600; }
 
 /* Restart */
 .restart-row { text-align:center;margin-bottom:28px; }
-.restart-btn { background:none;border:2px solid rgba(28,74,53,.18);color:var(--forest);padding:11px 30px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s; }
+.restart-btn { background:none;border:2px solid rgba(28,74,53,.18);color:var(--forest);padding:11px 30px;border-radius:50px;font-family:var(--font-sans);font-size:13px;font-weight:600;cursor:pointer;transition:all .18s; }
 .restart-btn:hover { background:var(--forest);color:white; }
 
 .disclaimer { text-align:center;font-size:11px;color:var(--muted);line-height:1.6;padding:0 20px 28px;max-width:600px;margin:0 auto; }

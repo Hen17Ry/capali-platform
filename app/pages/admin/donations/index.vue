@@ -1,287 +1,100 @@
 <template>
-  <div class="donations-page">
-    <h1 class="page-title">Gestion des Dons</h1>
-
-    <div v-if="pending" class="loading-state">
-      Chargement...
+  <div>
+    <div class="admin-page-header">
+      <h1 class="admin-page-title">{{ $t('admin.donations.title') }}</h1>
+      <p class="admin-page-desc">{{ $t('admin.donations.intro') }}</p>
     </div>
-    
-    <template v-else>
-      <!-- Statistiques -->
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-card__icon stat-card__icon--green">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          </div>
-          <div class="stat-card__content">
-            <p class="stat-card__label">Montant total récolté</p>
-            <h3 class="stat-card__value">{{ stats?.totalAmount || 0 }} €</h3>
-          </div>
-        </div>
-        
-        <div class="stat-card">
-          <div class="stat-card__icon stat-card__icon--blue">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </div>
-          <div class="stat-card__content">
-            <p class="stat-card__label">Nombre de donateurs</p>
-            <h3 class="stat-card__value">{{ stats?.totalDonors || 0 }}</h3>
-          </div>
-        </div>
 
-        <div class="stat-card">
-          <div class="stat-card__icon stat-card__icon--purple">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          </div>
-          <div class="stat-card__content">
-            <p class="stat-card__label">Dons réussis</p>
-            <h3 class="stat-card__value">{{ stats?.totalCompletedDonations || 0 }}</h3>
-          </div>
-        </div>
-      </div>
+    <p v-if="error" class="form-error" role="alert">{{ $t('admin.common.load_failed') }} <button type="button" class="link" @click="refresh()">{{ $t('common.actions.retry') }}</button></p>
 
-      <!-- Liste des dons -->
-      <div class="donations-table-wrapper">
-        <div class="donations-table-header">
-          <h2 class="table-title">Derniers dons</h2>
-        </div>
-        
-        <div class="table-container">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Donateur</th>
-                <th>Montant</th>
-                <th>Méthode</th>
-                <th>Statut</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="donationsList.length === 0">
-                <td colspan="5" class="empty-state">Aucun don enregistré pour le moment.</td>
-              </tr>
-              <tr v-for="donation in donationsList" :key="donation.id">
-                <td data-label="Date" class="whitespace-nowrap">{{ formatDate(donation.createdAt) }}</td>
-                <td data-label="Donateur">
-                  <div>
-                    <div class="donor-name">{{ donation.firstName }} {{ donation.lastName }}</div>
-                    <div class="donor-email">{{ donation.email }}</div>
-                  </div>
-                </td>
-                <td data-label="Montant" class="whitespace-nowrap font-bold">{{ donation.amount }} €</td>
-                <td data-label="Méthode" class="whitespace-nowrap capitalize">{{ donation.method }}</td>
-                <td data-label="Statut" class="whitespace-nowrap">
-                  <span class="status-badge" :class="`status-badge--${donation.status}`">
-                    {{ donation.status }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+    <!-- Totaux : dons confirmés seulement (un paiement en attente ou échoué n'est jamais compté). -->
+    <dl class="totals">
+      <div class="totals__item">
+        <dt>{{ $t('admin.donations.total_amount') }}</dt>
+        <dd>{{ format.money(stats.totalAmount, 'EUR') }}</dd>
       </div>
-    </template>
+      <div class="totals__item">
+        <dt>{{ $t('admin.donations.total_completed') }}</dt>
+        <dd>{{ format.number(stats.totalCompletedDonations) }}</dd>
+      </div>
+      <div class="totals__item">
+        <dt>{{ $t('admin.donations.total_donors') }}</dt>
+        <dd>{{ format.number(stats.totalDonors) }}</dd>
+      </div>
+    </dl>
+
+    <form class="admin-filters" :aria-label="$t('admin.donations.filters')" @submit.prevent>
+      <div class="field admin-filters__field">
+        <label for="donations-status">{{ $t('admin.donations.columns.status') }}</label>
+        <select id="donations-status" v-model="status" class="form-select">
+          <option value="">{{ $t('admin.users.list.all') }}</option>
+          <option v-for="code in STATUSES" :key="code" :value="code">{{ $t(`admin.donations.status.${code}`) }}</option>
+        </select>
+      </div>
+    </form>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table" role="table" :aria-busy="pending ? 'true' : 'false'">
+        <caption class="sr-only">{{ $t('admin.donations.caption') }}</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.date') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.donor') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.amount') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.method') }}</th>
+            <th scope="col" role="columnheader">{{ $t('admin.donations.columns.status') }}</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr v-for="donation in pageRows" :key="donation.id" role="row">
+            <td role="cell" :data-label="$t('admin.donations.columns.date')" class="cell-muted"><time :datetime="donation.createdAt">{{ format.dateTime(donation.createdAt) }}</time></td>
+            <td role="cell" :data-label="$t('admin.donations.columns.donor')">
+              <span class="cell-strong">{{ donation.firstName }} {{ donation.lastName }}</span>
+              <span class="donor-email">{{ donation.email }}</span>
+            </td>
+            <td role="cell" :data-label="$t('admin.donations.columns.amount')" class="cell-strong">{{ format.money(donation.amount, 'EUR') }}</td>
+            <td role="cell" :data-label="$t('admin.donations.columns.method')">{{ METHOD_NAMES[donation.method] ?? donation.method }}</td>
+            <td role="cell" :data-label="$t('admin.donations.columns.status')"><span class="status" :class="`status--${STATUS_TONE[donation.status] ?? 'neutral'}`">{{ $t(`admin.donations.status.${donation.status}`) }}</span></td>
+          </tr>
+          <tr v-if="!pending && !filtered.length" role="row"><td role="cell" colspan="5" class="empty-row">{{ status ? $t('admin.donations.empty_filtered') : $t('admin.donations.empty') }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <UiPagination v-model:page="page" :total="totalPages" :label="$t('admin.donations.pagination')" />
   </div>
 </template>
 
 <script setup lang="ts">
-definePageMeta({
-  layout: 'admin'
+/** Dons : totaux des dons confirmés, liste filtrable par statut (1 000 derniers dons, 25 par page). */
+definePageMeta({ layout: 'admin' })
+
+interface Donation { id: string, firstName: string, lastName: string, email: string, amount: number, method: string, status: string, createdAt: string }
+interface Stats { totalAmount: number, totalDonors: number, totalCompletedDonations: number }
+
+const STATUSES = ['completed', 'pending', 'failed', 'refunded'] as const
+const STATUS_TONE: Record<string, string> = { completed: 'success', pending: 'warning', failed: 'danger', refunded: 'info' }
+const METHOD_NAMES: Record<string, string> = { stripe: 'Stripe', kkiapay: 'Kkiapay' }
+const PER_PAGE = 25
+
+const format = useLocaleFormat()
+const { data: response, pending, error, refresh } = await useFetch<{ data: Donation[], stats: Stats }>('/api/admin/donations')
+const stats = computed(() => response.value?.stats ?? { totalAmount: 0, totalDonors: 0, totalCompletedDonations: 0 })
+
+const status = ref('')
+const page = ref(1)
+watch(status, () => {
+  page.value = 1
 })
-
-const { data: response, pending } = await useFetch<any>('/api/admin/donations')
-const donationsList = computed(() => response.value?.data || [])
-const stats = computed(() => response.value?.stats)
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleString('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
+const filtered = computed(() => (response.value?.data ?? []).filter(donation => !status.value || donation.status === status.value))
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / PER_PAGE)))
+const pageRows = computed(() => filtered.value.slice((page.value - 1) * PER_PAGE, page.value * PER_PAGE))
 </script>
 
 <style scoped>
-.page-title {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--neutral-900);
-  margin-bottom: var(--space-6);
-}
-
-.loading-state {
-  text-align: center;
-  padding: var(--space-10) 0;
-  color: var(--neutral-500);
-}
-
-/* Stats */
-.stats-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-6);
-  margin-bottom: var(--space-8);
-}
-@media (min-width: 768px) {
-  .stats-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.stat-card {
-  background: var(--neutral-0);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--neutral-200);
-  padding: var(--space-6);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.stat-card__icon {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.stat-card__icon--green {
-  background: var(--green-100);
-  color: var(--green-600);
-}
-.stat-card__icon--blue {
-  background: #dbeafe;
-  color: #2563eb;
-}
-.stat-card__icon--purple {
-  background: #f3e8ff;
-  color: #9333ea;
-}
-
-.stat-card__label {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--neutral-500);
-  margin-bottom: 2px;
-}
-
-.stat-card__value {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--neutral-900);
-}
-
-/* Table */
-.donations-table-wrapper {
-  background: var(--neutral-0);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--neutral-200);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  overflow: hidden;
-}
-
-.donations-table-header {
-  padding: var(--space-6);
-  border-bottom: 1px solid var(--neutral-200);
-}
-
-.table-title {
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--neutral-900);
-}
-
-.table-container {
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: var(--text-sm);
-}
-
-.data-table th {
-  padding: var(--space-4) var(--space-6);
-  background: var(--neutral-50);
-  color: var(--neutral-700);
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: var(--text-xs);
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid var(--neutral-200);
-}
-
-.data-table td {
-  padding: var(--space-4) var(--space-6);
-  border-bottom: 1px solid var(--neutral-100);
-  color: var(--neutral-600);
-}
-
-.data-table tbody tr:hover {
-  background: var(--neutral-50);
-}
-
-.data-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.empty-state {
-  text-align: center;
-  padding: var(--space-8) !important;
-  color: var(--neutral-500) !important;
-}
-
-.whitespace-nowrap {
-  white-space: nowrap;
-}
-
-.font-bold {
-  font-weight: 700;
-  color: var(--neutral-900);
-}
-
-.capitalize {
-  text-transform: capitalize;
-}
-
-.donor-name {
-  font-weight: 500;
-  color: var(--neutral-900);
-}
-
-.donor-email {
-  font-size: var(--text-xs);
-  color: var(--neutral-500);
-  margin-top: 2px;
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-.status-badge--completed {
-  background: var(--green-100);
-  color: var(--green-800);
-}
-.status-badge--pending {
-  background: #fef08a; /* yellow-200 */
-  color: #854d0e; /* yellow-800 */
-}
-.status-badge--failed {
-  background: var(--red-100);
-  color: var(--red-800);
-}
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+.totals__item { padding: var(--space-4) var(--space-5); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.totals__item dt { font-size: var(--text-sm); color: var(--color-text-muted); }
+.totals__item dd { margin: var(--space-1) 0 0; font-size: var(--text-2xl); font-weight: 700; color: var(--color-heading); font-variant-numeric: tabular-nums; }
+.donor-email { display: block; font-size: var(--text-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }
 </style>

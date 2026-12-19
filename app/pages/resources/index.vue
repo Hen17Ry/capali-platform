@@ -2,247 +2,188 @@
   <div class="resources-page">
     <section class="resources-hero">
       <div class="resources-hero__inner">
-        <h1 class="resources-hero__title">Ressources <strong>CAP ALI</strong></h1>
-        <p class="resources-hero__desc">Guides, articles et vidéos pour réussir votre parcours vers et en France</p>
-
-        <!-- Search bar -->
-        <div class="search-bar">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="search-bar__input"
-            placeholder="Rechercher une ressource..."
-            @input="debouncedSearch"
-          >
-          <button v-if="searchQuery" class="search-bar__clear" @click="searchQuery = ''; fetchResources()">✕</button>
+        <h1 class="resources-hero__title">{{ $t('content.resources.title') }}</h1>
+        <p class="resources-hero__desc">{{ $t('content.resources.intro') }}</p>
+        <div class="search-bar" role="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+          <input v-model="searchInput" type="search" :aria-label="$t('content.resources.search')" class="search-bar__input" :placeholder="$t('content.resources.search')" maxlength="100">
+          <button v-if="searchInput" type="button" class="search-bar__clear" :aria-label="$t('content.resources.clear_search')" @click="searchInput = ''">✕</button>
         </div>
       </div>
     </section>
 
     <div class="resources-layout">
-      <!-- Filters sidebar -->
-      <aside class="filters-sidebar">
-        <div class="filter-section">
-          <h3 class="filter-title">Thématique</h3>
+      <aside id="resource-filters" class="filters-sidebar" :class="{ 'is-open': showMobileFilters }" :aria-label="$t('content.resources.filters')">
+        <div v-for="group in filterGroups" :key="group.key" class="filter-section">
+          <h2 class="filter-title">{{ group.title }}</h2>
           <button
-            v-for="(label, key) in themeLabels" :key="key"
+            v-for="value in group.values"
+            :key="value"
+            type="button"
             class="filter-chip"
-            :class="{ active: filters.theme === key }"
-            @click="toggleFilter('theme', key)"
-          >{{ label }}</button>
+            :class="{ active: filters[group.key] === value }"
+            :aria-pressed="filters[group.key] === value"
+            @click="toggleFilter(group.key, value)"
+          >
+            <span v-if="group.key === 'theme'" aria-hidden="true">{{ RESOURCE_THEME_EMOJIS[value] }} </span>{{ group.label(value) }}
+          </button>
         </div>
-
-        <div class="filter-section">
-          <h3 class="filter-title">Type</h3>
-          <button
-            v-for="(label, key) in typeLabels" :key="key"
-            class="filter-chip"
-            :class="{ active: filters.type === key }"
-            @click="toggleFilter('type', key)"
-          >{{ label }}</button>
-        </div>
-
-        <div class="filter-section">
-          <h3 class="filter-title">Niveau</h3>
-          <button
-            v-for="(label, key) in levelLabels" :key="key"
-            class="filter-chip"
-            :class="{ active: filters.level === key }"
-            @click="toggleFilter('level', key)"
-          >{{ label }}</button>
-        </div>
-
-        <div class="filter-section">
-          <h3 class="filter-title">Pays</h3>
-          <button
-            v-for="(label, key) in countryLabels" :key="key"
-            class="filter-chip"
-            :class="{ active: filters.country === key }"
-            @click="toggleFilter('country', key)"
-          >{{ label }}</button>
-        </div>
-
-        <button v-if="hasActiveFilters" class="filter-clear" @click="clearFilters">
-          Effacer les filtres
-        </button>
+        <button v-if="hasActiveFilters" type="button" class="filter-clear" @click="clearFilters">{{ $t('content.resources.clear_filters') }}</button>
       </aside>
 
-      <!-- Resources grid -->
       <div class="resources-content">
-        <!-- Active filters summary -->
-        <div v-if="hasActiveFilters || searchQuery" class="active-filters">
-          <span class="active-filters__count">{{ meta?.total ?? 0 }} résultat{{ (meta?.total ?? 0) !== 1 ? 's' : '' }}</span>
-          <span v-if="searchQuery" class="active-filter-tag">
-            🔍 « {{ searchQuery }} »
-            <button @click="searchQuery = ''; fetchResources()">✕</button>
-          </span>
-          <span v-for="(val, key) in activeFilterTags" :key="key" class="active-filter-tag">
-            {{ val }}
-            <button @click="toggleFilter(key, '')">✕</button>
-          </span>
-        </div>
-
-        <!-- Mobile filter toggle -->
-        <button class="mobile-filter-btn" @click="showMobileFilters = !showMobileFilters">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-          Filtres
+        <button type="button" class="mobile-filter-btn" :aria-expanded="showMobileFilters" aria-controls="resource-filters" @click="showMobileFilters = !showMobileFilters">
+          {{ $t('content.resources.filters') }}
         </button>
 
-        <!-- Resources grid -->
-        <div v-if="resourcesList.length" class="resources-grid">
-          <NuxtLink
-            v-for="r in resourcesList"
-            :key="r.id"
-            :to="`/resources/${r.id}`"
-            class="resource-card"
-          >
-            <div class="resource-card__cover" :style="r.coverImage ? { backgroundImage: `url(${r.coverImage})` } : {}">
-              <span v-if="!r.coverImage" class="resource-card__cover-placeholder">
-                {{ themeEmojis[r.theme] || '📄' }}
-              </span>
-              <span class="resource-card__type-badge">{{ typeLabels[r.type] || r.type }}</span>
-            </div>
-            <div class="resource-card__body">
-              <div class="resource-card__meta">
-                <span class="resource-card__theme">{{ themeLabels[r.theme] || r.theme }}</span>
-                <span class="resource-card__level">{{ levelLabels[r.targetLevel] || r.targetLevel }}</span>
-              </div>
-              <h3 class="resource-card__title">{{ r.title }}</h3>
-              <p v-if="r.excerpt" class="resource-card__excerpt">{{ r.excerpt }}</p>
-              <div class="resource-card__footer">
-                <span class="resource-card__date">{{ formatDate(r.publishedAt) }}</span>
-                <span v-if="r.sourcePlatform" class="resource-card__source">via {{ r.sourcePlatform }}</span>
-              </div>
-            </div>
-          </NuxtLink>
+        <div v-if="hasActiveFilters || search" class="active-filters" aria-live="polite">
+          <span class="active-filters__count">{{ $t('content.resources.results', { n: meta?.total ?? 0 }, meta?.total ?? 0) }}</span>
+          <span v-if="search" class="active-filter-tag">
+            {{ $t('content.resources.search_tag', { q: search }) }}
+            <button type="button" :aria-label="$t('content.resources.clear_search')" @click="searchInput = ''">✕</button>
+          </span>
+          <span v-for="tag in activeFilterTags" :key="tag.key" class="active-filter-tag">
+            {{ tag.label }}
+            <button type="button" :aria-label="$t('content.resources.remove_filter', { label: tag.label })" @click="filters[tag.key] = ''">✕</button>
+          </span>
         </div>
 
-        <!-- Empty state -->
+        <UiSkeletonList v-if="status === 'pending' && !resourcesList.length" :count="3" :label="$t('content.resources.loading')" />
+        <ul v-else-if="resourcesList.length" class="resources-grid">
+          <li v-for="r in resourcesList" :key="r.id">
+            <NuxtLinkLocale :to="`/resources/${r.id}`" class="resource-card">
+              <div class="resource-card__cover" :class="{ 'resource-card__cover--empty': !r.coverImage }" :style="r.coverImage ? { backgroundImage: `url(${r.coverImage})` } : {}">
+                <span v-if="!r.coverImage" class="resource-card__cover-placeholder" aria-hidden="true">{{ RESOURCE_THEME_EMOJIS[r.theme] || '📄' }}</span>
+                <span class="resource-card__type-badge">{{ resourceTypeLabel(r.type) }}</span>
+              </div>
+              <div class="resource-card__body">
+                <div class="resource-card__meta">
+                  <span class="resource-card__theme">{{ themeLabel(r.theme) }}</span>
+                  <span class="resource-card__level">{{ resourceLevelLabel(r.targetLevel) }}</span>
+                </div>
+                <h2 class="resource-card__title">{{ r.title }}</h2>
+                <p v-if="r.excerpt" class="resource-card__excerpt">{{ r.excerpt }}</p>
+                <div class="resource-card__footer">
+                  <time v-if="r.publishedAt" class="resource-card__date" :datetime="r.publishedAt">{{ format.shortDate(r.publishedAt) }}</time>
+                  <span v-if="r.sourcePlatform" class="resource-card__source">{{ $t('content.resources.via', { source: r.sourcePlatform }) }}</span>
+                </div>
+              </div>
+            </NuxtLinkLocale>
+          </li>
+        </ul>
         <div v-else class="resources-empty">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          <h3>Aucune ressource trouvée</h3>
-          <p>Essayez de modifier vos filtres ou votre recherche.</p>
+          <h2>{{ $t('content.resources.empty_title') }}</h2>
+          <p>{{ hasActiveFilters || search ? $t('content.resources.empty_filtered') : $t('content.resources.empty') }}</p>
         </div>
 
-        <!-- Pagination -->
-        <div v-if="meta && meta.totalPages > 1" class="pagination">
-          <button class="pagination__btn" :disabled="meta.page <= 1" @click="goToPage(meta.page - 1)">← Précédent</button>
-          <span class="pagination__info">Page {{ meta.page }} / {{ meta.totalPages }}</span>
-          <button class="pagination__btn" :disabled="meta.page >= meta.totalPages" @click="goToPage(meta.page + 1)">Suivant →</button>
-        </div>
+        <nav v-if="meta && meta.totalPages > 1" class="pagination" :aria-label="$t('common.pagination.label')">
+          <button type="button" class="pagination__btn" :disabled="meta.page <= 1" @click="goToPage(meta.page - 1)">{{ $t('common.actions.previous') }}</button>
+          <span class="pagination__info">{{ $t('common.pagination.page_of', { page: meta.page, total: meta.totalPages }) }}</span>
+          <button type="button" class="pagination__btn" :disabled="meta.page >= meta.totalPages" @click="goToPage(meta.page + 1)">{{ $t('common.actions.next') }}</button>
+        </nav>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: 'default' })
+interface ResourceSummary {
+  id: string
+  title: string
+  excerpt: string | null
+  coverImage: string | null
+  type: string
+  theme: string
+  targetLevel: string
+  publishedAt: string | null
+  sourcePlatform: string | null
+}
+type FilterKey = 'theme' | 'type' | 'level' | 'country'
 
-useHead({
-  title: 'Ressources',
-  meta: [{ name: 'description', content: 'Guides, articles et vidéos pour réussir votre parcours en France — CAP ALI' }],
+const { t } = useI18n()
+const format = useLocaleFormat()
+const route = useRoute()
+const { themeLabel, resourceTypeLabel, resourceLevelLabel, resourceCountryLabel } = useLabels()
+useSeoMeta({
+  title: () => t('content.resources.title'),
+  description: () => t('content.resources.seo_description'),
 })
 
-const themeLabels: Record<string, string> = {
-  logement: '🏠 Logement',
-  banque: '🏦 Banque & Finances',
-  etudes: '🎓 Études',
-  emploi: '💼 Emploi',
-  vie_quotidienne: '🛒 Vie quotidienne',
-  sante: '🏥 Santé',
-  orientation: '🧭 Orientation',
-  droits: '⚖️ Droits',
-}
+const filterGroups = computed(() => [
+  { key: 'theme' as const, title: t('content.resources.filter_theme'), values: RESOURCE_THEMES, label: themeLabel },
+  { key: 'type' as const, title: t('content.resources.filter_type'), values: RESOURCE_TYPES, label: resourceTypeLabel },
+  { key: 'level' as const, title: t('content.resources.filter_level'), values: RESOURCE_LEVELS, label: resourceLevelLabel },
+  { key: 'country' as const, title: t('content.resources.filter_country'), values: RESOURCE_COUNTRIES, label: resourceCountryLabel },
+])
 
-const themeEmojis: Record<string, string> = {
-  logement: '🏠', banque: '🏦', etudes: '🎓', emploi: '💼',
-  vie_quotidienne: '🛒', sante: '🏥', orientation: '🧭', droits: '⚖️',
-}
-
-const typeLabels: Record<string, string> = { article: '📄 Article', video: '🎥 Vidéo', webinar: '🎙️ Webinaire' }
-const levelLabels: Record<string, string> = { predeparture: '✈️ Pré-départ', first_month: '🆕 Premier mois', installed: '🏡 Installé' }
-const countryLabels: Record<string, string> = { benin: '🇧🇯 Bénin', france: '🇫🇷 France', both: '🌍 Les deux' }
-
-const searchQuery = ref('')
-const showMobileFilters = ref(false)
+// Filtres initiaux depuis l'adresse (?theme=logement, ?level=first_month : liens depuis l'accueil ou l'espace membre).
+const initialTheme = typeof route.query.theme === 'string' && (RESOURCE_THEMES as readonly string[]).includes(route.query.theme) ? route.query.theme : ''
+const initialLevel = typeof route.query.level === 'string' && (RESOURCE_LEVELS as readonly string[]).includes(route.query.level) ? route.query.level : ''
+const filters = reactive<Record<FilterKey, string>>({ theme: initialTheme, type: '', level: initialLevel, country: '' })
+const searchInput = ref('')
+const search = ref('')
 const currentPage = ref(1)
-const filters = reactive({ theme: '', type: '', level: '', country: '' })
+const showMobileFilters = ref(false)
+
+let searchTimeout: ReturnType<typeof setTimeout> | undefined
+watch(searchInput, (value) => {
+  clearTimeout(searchTimeout)
+  searchTimeout = setTimeout(() => {
+    search.value = value.trim()
+    currentPage.value = 1
+  }, value ? 400 : 0)
+})
+onBeforeUnmount(() => clearTimeout(searchTimeout))
 
 const queryParams = computed(() => {
   const params: Record<string, string | number> = { page: currentPage.value }
-  if (searchQuery.value) params.q = searchQuery.value
-  if (filters.theme) params.theme = filters.theme
-  if (filters.type) params.type = filters.type
-  if (filters.level) params.level = filters.level
-  if (filters.country) params.country = filters.country
+  if (search.value) params.q = search.value
+  for (const key of ['theme', 'type', 'level', 'country'] as const) if (filters[key]) params[key] = filters[key]
   return params
 })
 
-const { data: response, refresh: fetchResources } = await useFetch('/api/resources', {
-  query: queryParams,
-  watch: [queryParams],
-})
-
+const { data: response, status } = await useFetch<{ data: ResourceSummary[], meta: { page: number, total: number, totalPages: number } }>('/api/resources', { query: queryParams })
 const resourcesList = computed(() => response.value?.data ?? [])
 const meta = computed(() => response.value?.meta)
-
 const hasActiveFilters = computed(() => Object.values(filters).some(Boolean))
+const activeFilterTags = computed(() => filterGroups.value
+  .filter(group => filters[group.key])
+  .map(group => ({ key: group.key, label: group.label(filters[group.key]) })))
 
-const activeFilterTags = computed(() => {
-  const tags: Record<string, string> = {}
-  if (filters.theme) tags.theme = themeLabels[filters.theme] || filters.theme
-  if (filters.type) tags.type = typeLabels[filters.type] || filters.type
-  if (filters.level) tags.level = levelLabels[filters.level] || filters.level
-  if (filters.country) tags.country = countryLabels[filters.country] || filters.country
-  return tags
-})
-
-function toggleFilter(key: string, value: string) {
-  const k = key as keyof typeof filters
-  filters[k] = filters[k] === value ? '' : value
-  currentPage.value = 1
+function toggleFilter(key: FilterKey, value: string) {
+  filters[key] = filters[key] === value ? '' : value
 }
+watch(filters, () => {
+  currentPage.value = 1
+})
 
 function clearFilters() {
   filters.theme = ''
   filters.type = ''
   filters.level = ''
   filters.country = ''
-  currentPage.value = 1
 }
 
 function goToPage(page: number) {
   currentPage.value = page
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
-
-let searchTimeout: ReturnType<typeof setTimeout> | null = null
-function debouncedSearch() {
-  if (searchTimeout) clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => {
-    currentPage.value = 1
-  }, 400)
-}
-
-function formatDate(d: string | null) {
-  if (!d) return ''
-  return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
-}
 </script>
 
 <style scoped>
+.resources-grid { list-style: none; margin: 0; padding: 0; }
+.resources-grid > li { display: flex; }
+.resources-grid .resource-card { flex: 1; display: block; }
 /* Hero */
 .resources-hero { background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%); padding: 60px 24px 48px; text-align: center; }
 .resources-hero__inner { max-width: 680px; margin: 0 auto; }
 .resources-hero__title { font-family: var(--font-serif); font-size: var(--text-3xl); font-weight: 700; color: white; margin-bottom: var(--space-3); }
-.resources-hero__title strong { color: #d4a843; }
 .resources-hero__desc { color: rgba(255,255,255,0.7); font-size: var(--text-base); margin-bottom: var(--space-6); }
 
 .search-bar { display: flex; align-items: center; gap: var(--space-3); background: white; border-radius: var(--radius-full); padding: 12px 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-width: 520px; margin: 0 auto; }
-.search-bar svg { color: var(--neutral-400); flex-shrink: 0; }
+.search-bar svg { color: var(--neutral-500); flex-shrink: 0; }
 .search-bar__input { flex: 1; border: none; outline: none; font-size: var(--text-sm); color: var(--neutral-800); background: transparent; }
-.search-bar__clear { color: var(--neutral-400); font-size: 16px; cursor: pointer; border: none; background: none; }
+.search-bar__clear { color: var(--neutral-500); font-size: 16px; cursor: pointer; border: none; background: none; }
 
 /* Layout */
 .resources-layout { display: grid; grid-template-columns: 260px 1fr; gap: var(--space-6); max-width: 1280px; margin: 0 auto; padding: var(--space-6) var(--space-5); }
@@ -250,7 +191,7 @@ function formatDate(d: string | null) {
 /* Filters sidebar */
 .filters-sidebar { position: sticky; top: 80px; }
 .filter-section { margin-bottom: var(--space-5); }
-.filter-title { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-400); margin-bottom: var(--space-3); }
+.filter-title { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral-500); margin-bottom: var(--space-3); }
 .filter-chip { display: block; width: 100%; text-align: left; padding: 8px 12px; font-size: var(--text-sm); color: var(--neutral-600); border: none; background: transparent; border-radius: var(--radius-md); cursor: pointer; transition: all 0.15s; }
 .filter-chip:hover { background: var(--neutral-100); color: var(--neutral-900); }
 .filter-chip.active { background: var(--green-50); color: var(--green-700); font-weight: 600; }
@@ -284,13 +225,13 @@ function formatDate(d: string | null) {
 .resource-card__title { font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 700; color: var(--neutral-900); margin-bottom: var(--space-2); line-height: 1.3; display: -webkit-box; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .resource-card__excerpt { font-size: var(--text-sm); color: var(--neutral-500); line-height: 1.5; display: -webkit-box; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: var(--space-3); }
 .resource-card__footer { display: flex; justify-content: space-between; align-items: center; }
-.resource-card__date { font-size: var(--text-xs); color: var(--neutral-400); }
-.resource-card__source { font-size: var(--text-xs); color: var(--neutral-400); font-style: italic; }
+.resource-card__date { font-size: var(--text-xs); color: var(--neutral-500); }
+.resource-card__source { font-size: var(--text-xs); color: var(--neutral-500); font-style: italic; }
 
 /* Empty */
-.resources-empty { text-align: center; padding: var(--space-16) var(--space-6); color: var(--neutral-400); }
+.resources-empty { text-align: center; padding: var(--space-16) var(--space-6); color: var(--neutral-500); }
 .resources-empty svg { margin: 0 auto var(--space-4); }
-.resources-empty h3 { font-size: var(--text-lg); font-weight: 600; color: var(--neutral-600); margin-bottom: var(--space-2); }
+.resources-empty h2 { font-size: var(--text-lg); font-weight: 600; color: var(--neutral-600); margin-bottom: var(--space-2); }
 .resources-empty p { font-size: var(--text-sm); }
 
 /* Pagination */
@@ -302,10 +243,14 @@ function formatDate(d: string | null) {
 
 @media (max-width: 768px) {
   .resources-layout { grid-template-columns: 1fr; }
-  .filters-sidebar { display: none; }
+  .filters-sidebar { display: none; position: static; }
+  .filters-sidebar.is-open { display: block; }
   .mobile-filter-btn { display: flex; }
   .resources-grid { grid-template-columns: 1fr; }
   .resources-hero { padding: 40px 16px 32px; }
   .resources-hero__title { font-size: var(--text-2xl); }
+  /* Sans image de couverture, un simple bandeau : plus de résultats visibles par écran. */
+  .resource-card__cover--empty { height: 72px; }
+  .resource-card__cover--empty .resource-card__cover-placeholder { font-size: 32px; }
 }
 </style>

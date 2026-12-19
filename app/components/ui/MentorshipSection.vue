@@ -3,7 +3,7 @@
     <div class="container">
       <div class="mentorship__layout">
         <!-- Left: content -->
-        <div class="mentorship__content reveal--left reveal">
+        <div class="mentorship__content">
           <span class="section__overtitle">{{ $t('mentorship.overtitle') }}</span>
           <h2 class="section__title">{{ $t('mentorship.title') }}</h2>
           <p class="section__description">{{ $t('mentorship.description') }}</p>
@@ -13,39 +13,39 @@
             <div class="mentorship__step">
               <div class="mentorship__step-num">1</div>
               <div>
-                <h4 class="mentorship__step-title">{{ $t('mentorship.step1_title') }}</h4>
+                <h3 class="mentorship__step-title">{{ $t('mentorship.step1_title') }}</h3>
                 <p class="mentorship__step-desc">{{ $t('mentorship.step1_desc') }}</p>
               </div>
             </div>
             <div class="mentorship__step">
               <div class="mentorship__step-num">2</div>
               <div>
-                <h4 class="mentorship__step-title">{{ $t('mentorship.step2_title') }}</h4>
+                <h3 class="mentorship__step-title">{{ $t('mentorship.step2_title') }}</h3>
                 <p class="mentorship__step-desc">{{ $t('mentorship.step2_desc') }}</p>
               </div>
             </div>
             <div class="mentorship__step">
               <div class="mentorship__step-num">3</div>
               <div>
-                <h4 class="mentorship__step-title">{{ $t('mentorship.step3_title') }}</h4>
+                <h3 class="mentorship__step-title">{{ $t('mentorship.step3_title') }}</h3>
                 <p class="mentorship__step-desc">{{ $t('mentorship.step3_desc') }}</p>
               </div>
             </div>
           </div>
 
           <div class="mentorship__cta">
-            <NuxtLink to="/mentors" class="btn btn--primary btn--lg">{{ $t('mentorship.cta') }}</NuxtLink>
-            <NuxtLink to="/auth/register" class="btn btn--outline btn--lg">{{ $t('mentorship.become_mentor') }}</NuxtLink>
+            <NuxtLinkLocale to="/mentors" class="btn btn--primary btn--lg">{{ $t('mentorship.cta') }}</NuxtLinkLocale>
+            <NuxtLinkLocale to="/auth/register?profil=mentor" class="btn btn--secondary btn--lg">{{ $t('mentorship.become_mentor') }}</NuxtLinkLocale>
           </div>
         </div>
 
         <!-- Right: image card -->
-        <div class="mentorship__visual reveal--right reveal">
+        <div class="mentorship__visual">
           <div class="mentorship__image-wrapper">
-            <NuxtImg format="webp" src="/mentorship-scene.png" alt="Séance de mentorat" loading="lazy" />
+            <NuxtImg format="webp" src="/mentorship-scene.jpg" :alt="$t('mentorship.image_alt')" loading="lazy" sizes="100vw md:600px" />
             <div class="mentorship__badge">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-              <span>Mentors vérifiés</span>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span>{{ $t('mentorship.badge') }}</span>
             </div>
           </div>
         </div>

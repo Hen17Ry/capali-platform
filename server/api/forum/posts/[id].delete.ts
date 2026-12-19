@@ -1,28 +1,22 @@
 import { ForumPost } from '~~/server/models/ForumPost'
 import { ForumThread } from '~~/server/models/ForumThread'
-import { connectMongo } from '~~/server/utils/mongo'
-import { getSessionFromEvent } from '~~/server/utils/session'
+import { requireUser } from '~~/server/utils/auth'
+import { canManage } from '~~/server/utils/forum'
+import { httpError, objectIdParamSchema, validateParams } from '~~/server/utils/http'
+import { requireMongo } from '~~/server/utils/mongo'
 
 export default defineEventHandler(async (event) => {
-  await connectMongo()
-  const postId = getRouterParam(event, 'id')
-  if (!postId) throw createError({ statusCode: 400, message: 'ID manquant' })
+  const user = await requireUser(event)
+  const { id } = validateParams(event, objectIdParamSchema)
+  await requireMongo()
 
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Non authentifié' })
+  const post = await ForumPost.findById(id, { authorId: 1, threadId: 1 }).lean()
+  if (!post) throw httpError(404, 'Réponse introuvable.', 'NOT_FOUND')
+  if (!canManage(user, post.authorId)) throw httpError(403, 'Vous ne pouvez supprimer que vos propres réponses.', 'FORBIDDEN')
 
-  const post = await (ForumPost as any).findById(postId)
-  if (!post) throw createError({ statusCode: 404, message: 'Réponse introuvable' })
-
-  if (post.authorId !== session.userId && !session.isAdmin) {
-    throw createError({ statusCode: 403, message: 'Non autorisé à supprimer' })
+  const { deletedCount } = await ForumPost.deleteOne({ _id: id })
+  if (deletedCount) {
+    await ForumThread.updateOne({ _id: post.threadId, replyCount: { $gt: 0 } }, { $inc: { replyCount: -1 } })
   }
-
-  const threadId = post.threadId
-  await (ForumPost as any).findByIdAndDelete(postId)
-
-  // Decrement reply count
-  await (ForumThread as any).findByIdAndUpdate(threadId, { $inc: { replyCount: -1 } })
-
   return { success: true }
 })

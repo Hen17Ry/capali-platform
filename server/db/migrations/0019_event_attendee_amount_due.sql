@@ -1,0 +1,1 @@
+ALTER TABLE "event_attendees" ADD COLUMN "amount_due_eur" integer;

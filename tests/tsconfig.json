@@ -1,0 +1,11 @@
+{
+  // Vérification de types des tests : réutilise la configuration serveur générée par Nuxt (alias ~~, globales Nitro).
+  "extends": "../.nuxt/tsconfig.server.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // DOM : fonctions exécutées dans le navigateur par les tests d'interface (page.evaluate).
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["../.nuxt/types/nitro-nuxt.d.ts", "../.nuxt/types/nitro.d.ts", "../server/**/*", "./**/*"]
+}

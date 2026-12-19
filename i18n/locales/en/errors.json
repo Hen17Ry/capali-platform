@@ -1,0 +1,13 @@
+{
+  "errors": {
+    "not_found_title": "Page not found",
+    "not_found_text": "This page does not exist or has moved.",
+    "forbidden_title": "Access denied",
+    "forbidden_text": "You do not have access to this page.",
+    "generic_title": "Something went wrong",
+    "generic_text": "Please try again shortly. If the problem persists, contact the CAP ALI team.",
+    "code": "Error {code}",
+    "home": "Back to home",
+    "retry": "Try again"
+  }
+}

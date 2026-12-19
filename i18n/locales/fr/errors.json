@@ -1,0 +1,13 @@
+{
+  "errors": {
+    "not_found_title": "Page introuvable",
+    "not_found_text": "Cette page n'existe pas ou a été déplacée.",
+    "forbidden_title": "Accès refusé",
+    "forbidden_text": "Vous n'avez pas accès à cette page.",
+    "generic_title": "Une erreur est survenue",
+    "generic_text": "Réessayez dans quelques instants. Si le problème persiste, contactez l'équipe CAP ALI.",
+    "code": "Erreur {code}",
+    "home": "Retour à l'accueil",
+    "retry": "Réessayer"
+  }
+}

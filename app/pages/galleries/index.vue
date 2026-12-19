@@ -5,34 +5,30 @@
       <div class="hero-bg"/>
       <div class="container relative z-10">
         <div class="text-center max-w-3xl mx-auto">
-          <span class="section__overtitle">Souvenirs</span>
-          <h1 class="hero-title">Galeries <span class="text-primary-600">Photos</span></h1>
-          <p class="hero-subtitle">
-            Revivez les moments forts de nos conférences, ateliers et rencontres communautaires.
-          </p>
+          <span class="section__overtitle">{{ $t('content.galleries.overtitle') }}</span>
+          <h1 class="hero-title">{{ $t('content.galleries.title') }}</h1>
+          <p class="hero-subtitle">{{ $t('content.galleries.intro') }}</p>
         </div>
       </div>
     </section>
 
     <section class="section py-16 bg-neutral-0">
       <div class="container">
-        <div v-if="pending" class="text-center py-20 text-neutral-500">
-          <svg class="animate-spin h-8 w-8 mx-auto mb-4 text-primary-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-          Chargement des galeries...
+        <div v-if="pending" class="text-center py-20 text-neutral-500" role="status">
+          <svg class="animate-spin h-8 w-8 mx-auto mb-4 text-primary-500" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          {{ $t('content.galleries.loading') }}
         </div>
-        <div v-else-if="error" class="text-center py-20 text-red-500">
-          Une erreur est survenue lors du chargement.
-        </div>
+        <div v-else-if="error" class="text-center py-20 text-red-500" role="alert">{{ $t('content.galleries.error') }}</div>
         <div v-else-if="!galleries || galleries.length === 0" class="empty-state text-center py-20">
           <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" class="mx-auto text-neutral-300 mb-4"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-          <h3 class="text-xl font-bold font-serif text-neutral-900 mb-2">Aucune galerie</h3>
-          <p class="text-neutral-500">Les galeries photos de nos événements apparaîtront ici.</p>
+          <h2 class="text-xl font-bold font-serif text-neutral-900 mb-2">{{ $t('content.galleries.empty_title') }}</h2>
+          <p class="text-neutral-500">{{ $t('content.galleries.empty') }}</p>
         </div>
         
         <div v-else class="gallery-list">
-          <NuxtLink v-for="gallery in galleries" :key="gallery.id" :to="`/galleries/${gallery.id}`" class="gallery-card">
+          <NuxtLinkLocale v-for="gallery in galleries" :key="gallery.id" :to="`/galleries/${gallery.id}`" class="gallery-card">
             <div class="gallery-card__cover" :style="gallery.coverImage ? { backgroundImage: `url(${gallery.coverImage})` } : {}">
-              <span v-if="!gallery.coverImage" class="gallery-card__cover-placeholder">📸</span>
+              <span v-if="!gallery.coverImage" class="gallery-card__cover-placeholder" aria-hidden="true">📸</span>
               
               <div class="gallery-card__badge">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
@@ -41,21 +37,19 @@
             </div>
             
             <div class="gallery-card__body">
-              <h3 class="gallery-card__title">{{ gallery.title }}</h3>
+              <h2 class="gallery-card__title">{{ gallery.title }}</h2>
               <p v-if="gallery.description" class="gallery-card__desc line-clamp-2">
                 {{ gallery.description }}
               </p>
               <div class="gallery-card__footer">
                 <div class="gallery-card__date">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                  <ClientOnly fallback="...">
-                    {{ new Date(gallery.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) }}
-                  </ClientOnly>
+                  <time :datetime="gallery.createdAt">{{ format.date(gallery.createdAt) }}</time>
                 </div>
-                <span class="gallery-card__cta">Voir la galerie →</span>
+                <span class="gallery-card__cta" aria-hidden="true">{{ $t('content.galleries.open') }} →</span>
               </div>
             </div>
-          </NuxtLink>
+          </NuxtLinkLocale>
         </div>
       </div>
     </section>
@@ -63,14 +57,16 @@
 </template>
 
 <script setup lang="ts">
-const { data: response, pending, error } = await useFetch<{ data: any[] }>('/api/galleries')
-const galleries = computed(() => response.value?.data || [])
+interface GallerySummary { id: string, title: string, description: string | null, coverImage: string | null, imageCount: number, createdAt: string }
 
-useHead({
-  title: 'Galeries Photos | CAP ALI',
-  meta: [
-    { name: 'description', content: 'Revivez les moments forts de nos événements et rencontres communautaires.' }
-  ]
+const { t } = useI18n()
+const format = useLocaleFormat()
+const { data: response, pending, error } = await useFetch<{ data: GallerySummary[] }>('/api/galleries')
+const galleries = computed(() => response.value?.data ?? [])
+
+useSeoMeta({
+  title: () => t('content.galleries.title'),
+  description: () => t('content.galleries.intro'),
 })
 </script>
 

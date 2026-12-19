@@ -1,13 +1,13 @@
+import { and, eq, sql } from 'drizzle-orm'
 import { db } from '~~/server/db'
 import { resources, users } from '~~/server/db/schema'
-import { eq, and } from 'drizzle-orm'
+import { httpError, idParamSchema, validateParams } from '~~/server/utils/http'
+import { sanitizeResourceContent } from '~~/server/utils/sanitize'
+import { isNewView } from '~~/server/utils/views'
 
-/**
- * Public single resource endpoint — only published resources
- */
+/** Ressource publiée. Le HTML est assaini à la lecture aussi (contenus créés avant l'assainissement à l'écriture). */
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'ID manquant.' })
+  const { id } = validateParams(event, idParamSchema)
 
   const [resource] = await db
     .select({
@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
       theme: resources.theme,
       targetCountry: resources.targetCountry,
       targetLevel: resources.targetLevel,
+      videoId: resources.videoId,
       sourceUrl: resources.sourceUrl,
       sourcePlatform: resources.sourcePlatform,
       publishedAt: resources.publishedAt,
@@ -32,9 +33,10 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(resources.id, id), eq(resources.isDraft, false)))
     .limit(1)
 
-  if (!resource) {
-    throw createError({ statusCode: 404, message: 'Ressource non trouvée.' })
+  if (!resource) throw httpError(404, 'Ressource introuvable.', 'NOT_FOUND')
+  // « Ressources les plus consultées » du tableau de bord (§4.5) : une vue par visiteur et par jour.
+  if (await isNewView(event, 'resource', id)) {
+    await db.update(resources).set({ viewCount: sql`${resources.viewCount} + 1` }).where(eq(resources.id, id))
   }
-
-  return { data: resource }
+  return { data: { ...resource, content: sanitizeResourceContent(resource.content) } }
 })

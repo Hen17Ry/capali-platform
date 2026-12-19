@@ -2,166 +2,117 @@
   <div class="events-page">
     <section class="events-hero">
       <div class="events-hero__inner">
-        <h1 class="events-hero__title">Événements <strong>CAP ALI</strong></h1>
-        <p class="events-hero__desc">Participez à nos ateliers, rencontres et webinaires pour faciliter votre intégration.</p>
+        <h1 class="events-hero__title">{{ $t('content.events.title') }}</h1>
+        <p class="events-hero__desc">{{ $t('content.events.intro') }}</p>
       </div>
     </section>
 
     <div class="container events-container">
-      <div v-if="pending" class="events-loading">
-        Chargement des événements...
-      </div>
-      
+      <UiSkeletonList v-if="pending" :count="3" :label="$t('content.events.loading')" />
       <div v-else class="events-sections">
-        <!-- Événements à venir -->
-        <div v-if="upcomingEvents.length" class="events-section mb-16">
-          <h2 class="section-title">Événements à venir</h2>
-          <div class="events-grid">
-            <div v-for="event in upcomingEvents" :key="event.id" class="event-card" @click="navigateTo(`/events/${event.id}`)">
-              <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
-                <div class="event-card__overlay"/>
-                <span v-if="!event.coverImage" class="event-card__cover-placeholder">
-                  {{ getTypeEmoji(event.type) }}
-                </span>
-                <div class="event-card__date-badge">
-                  <span class="date-badge__month">{{ getMonth(event.eventDate) }}</span>
-                  <span class="date-badge__day">{{ getDay(event.eventDate) }}</span>
+        <section v-if="upcomingEvents.length" class="events-section mb-16" aria-labelledby="upcoming-title">
+          <h2 id="upcoming-title" class="section-title">{{ $t('content.events.upcoming') }}</h2>
+          <ul class="events-grid">
+            <li v-for="event in upcomingEvents" :key="event.id" class="event-card">
+              <div class="event-card__cover" :class="{ 'event-card__cover--plain': !event.coverImage }" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
+                <div v-if="event.coverImage" class="event-card__overlay" />
+                <div class="event-card__date-badge" aria-hidden="true">
+                  <span class="date-badge__month">{{ format.monthShort(event.eventDate) }}</span>
+                  <span class="date-badge__day">{{ format.day(event.eventDate) }}</span>
                 </div>
-                <span class="event-card__type-badge">{{ getTypeLabel(event.type) }}</span>
+                <span class="event-card__type-badge">{{ $t(`content.event_types.${event.type}`) }}</span>
               </div>
-              
               <div class="event-card__body">
-                <h3 class="event-card__title">{{ event.title }}</h3>
+                <h3 class="event-card__title"><NuxtLinkLocale :to="`/events/${event.id}`" class="event-card__title-link">{{ event.title }}</NuxtLinkLocale></h3>
                 <p v-if="event.description" class="event-card__desc">{{ event.description }}</p>
-                
-                <div class="event-card__details">
-                  <div class="event-card__detail-item">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    {{ formatTime(event.eventDate) }}
-                  </div>
-                  <div v-if="event.city || event.type === 'online'" class="event-card__detail-item">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    {{ event.type === 'online' ? 'En ligne' : event.city }}
-                  </div>
-                  <div v-if="event.registrationDeadline" class="event-card__detail-item alert-text">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    Limite: {{ formatDateCustom(event.registrationDeadline) }}
-                  </div>
-                </div>
+                <ul class="event-card__details">
+                  <li class="event-card__detail-item"><time :datetime="event.eventDate">{{ format.dateTime(event.eventDate) }}</time></li>
+                  <li v-if="event.city || event.type === 'online'" class="event-card__detail-item">{{ event.type === 'online' ? $t('content.events.online') : event.city }}</li>
+                  <li class="event-card__detail-item">{{ event.isPaid && event.priceEur ? format.money(event.priceEur, 'EUR') : $t('content.events.free') }}</li>
+                  <li v-if="event.registration.status === 'open' && event.registrationDeadline" class="event-card__detail-item alert-text">{{ $t('content.events.deadline', { date: format.shortDate(event.registrationDeadline) }) }}</li>
+                  <li v-if="event.registration.status === 'open' && event.registration.seatsLeft !== null" class="event-card__detail-item alert-text">{{ $t('content.events.seats_left', { n: event.registration.seatsLeft }, event.registration.seatsLeft) }}</li>
+                </ul>
               </div>
-              
               <div class="event-card__footer">
-                <NuxtLink v-if="event.registrationUrl" :to="`/events/${event.id}`" :href="event.registrationUrl" rel="noopener noreferrer" class="btn-register" @click.stop>
-                  S'inscrire maintenant
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                </NuxtLink>
-                <button v-else class="btn-register btn-disabled" disabled @click.stop>
-                  Bientôt disponible
-                </button>
+                <a v-if="event.registrationUrl && event.registration.status === 'open'" :href="event.registrationUrl" target="_blank" rel="noopener noreferrer" class="btn-register">{{ $t('content.events.external') }}</a>
+                <NuxtLinkLocale v-else-if="event.registration.status === 'open'" :to="`/events/${event.id}`" class="btn-register">{{ $t('content.events.status.open') }}<span class="sr-only"> : {{ event.title }}</span></NuxtLinkLocale>
+                <NuxtLinkLocale v-else :to="`/events/${event.id}`" class="btn-register btn-outline-primary">{{ $t(`content.events.status.${event.registration.status}`) }} · {{ $t('content.events.details') }}</NuxtLinkLocale>
               </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Événements passés -->
-        <div v-if="pastEvents.length" class="events-section">
-          <h2 class="section-title">Événements passés</h2>
-          <div class="events-grid past-events-grid">
-            <div v-for="event in pastEvents" :key="event.id" class="event-card event-card--past" @click="navigateTo(`/events/${event.id}`)">
-              <div class="event-card__cover" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
-                <div class="event-card__overlay"/>
-                <span v-if="!event.coverImage" class="event-card__cover-placeholder">
-                  {{ getTypeEmoji(event.type) }}
-                </span>
-                <div class="event-card__date-badge">
-                  <span class="date-badge__month">{{ getMonth(event.eventDate) }}</span>
-                  <span class="date-badge__day">{{ getDay(event.eventDate) }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="pastEvents.length" class="events-section" aria-labelledby="past-title">
+          <h2 id="past-title" class="section-title">{{ $t('content.events.past') }}</h2>
+          <ul class="events-grid past-events-grid">
+            <li v-for="event in pastEvents" :key="event.id" class="event-card event-card--past">
+              <div class="event-card__cover" :class="{ 'event-card__cover--plain': !event.coverImage }" :style="event.coverImage ? { backgroundImage: `url(${event.coverImage})` } : {}">
+                <div v-if="event.coverImage" class="event-card__overlay" />
+                <div class="event-card__date-badge" aria-hidden="true">
+                  <span class="date-badge__month">{{ format.monthShort(event.eventDate) }}</span>
+                  <span class="date-badge__day">{{ format.day(event.eventDate) }}</span>
                 </div>
-                <span class="event-card__type-badge">{{ getTypeLabel(event.type) }}</span>
+                <span class="event-card__type-badge">{{ $t(`content.event_types.${event.type}`) }}</span>
               </div>
-              
               <div class="event-card__body">
-                <h3 class="event-card__title">{{ event.title }}</h3>
+                <h3 class="event-card__title"><NuxtLinkLocale :to="`/events/${event.id}`" class="event-card__title-link">{{ event.title }}</NuxtLinkLocale></h3>
                 <p v-if="event.description" class="event-card__desc">{{ event.description }}</p>
+                <ul class="event-card__details">
+                  <li class="event-card__detail-item"><time :datetime="event.eventDate">{{ format.dateTime(event.eventDate) }}</time></li>
+                  <li v-if="event.city || event.type === 'online'" class="event-card__detail-item">{{ event.type === 'online' ? $t('content.events.online') : event.city }}</li>
+                  <li class="event-card__detail-item">{{ event.isPaid && event.priceEur ? format.money(event.priceEur, 'EUR') : $t('content.events.free') }}</li>
+                </ul>
               </div>
-              
               <div class="event-card__footer">
-                <NuxtLink :to="`/events/${event.id}`" class="btn-register btn-outline-primary" @click.stop>
-                  Voir les détails
-                </NuxtLink>
+                <NuxtLinkLocale :to="`/events/${event.id}`" class="btn-register btn-outline-primary">{{ $t('content.events.details') }}<span class="sr-only"> : {{ event.title }}</span></NuxtLinkLocale>
               </div>
-            </div>
-          </div>
-        </div>
+            </li>
+          </ul>
+        </section>
       </div>
-      
+
       <div v-if="!pending && !upcomingEvents.length && !pastEvents.length" class="events-empty">
-        <div class="empty-icon-wrap">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        </div>
-        <h3>Aucun événement prévu</h3>
-        <p>Revenez bientôt pour découvrir nos prochains ateliers et rencontres !</p>
+        <h2>{{ $t('content.events.empty_title') }}</h2>
+        <p>{{ $t('content.events.empty') }}</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-useHead({
-  title: 'Événements — CAP ALI',
-  meta: [{ name: 'description', content: 'Découvrez les événements organisés par CAP ALI : rencontres, ateliers et webinaires.' }]
+interface EventSummary {
+  id: string
+  title: string
+  description: string | null
+  coverImage: string | null
+  type: 'france' | 'benin' | 'online'
+  city: string | null
+  eventDate: string
+  registrationDeadline: string | null
+  registrationUrl: string | null
+  isPaid: boolean
+  priceEur: number | null
+  registration: { status: 'open' | 'closed' | 'full' | 'past', seatsLeft: number | null }
+}
+
+const { t } = useI18n()
+const format = useLocaleFormat()
+useSeoMeta({
+  title: () => t('content.events.title'),
+  description: () => t('content.events.seo_description'),
 })
 
-const { data: response, pending } = await useFetch<{ data: any[] }>('/api/events')
-const eventsList = computed(() => response.value?.data || [])
+const { data: response, pending } = await useFetch<{ data: EventSummary[] }>('/api/events')
+const eventsList = computed(() => response.value?.data ?? [])
+// Les prochains d'abord, par date croissante ; les événements passés, du plus récent au plus ancien.
+const upcomingEvents = computed(() => eventsList.value.filter(e => e.registration.status !== 'past').sort((a, b) => a.eventDate.localeCompare(b.eventDate)))
+const pastEvents = computed(() => eventsList.value.filter(e => e.registration.status === 'past'))
 
-const upcomingEvents = computed(() => {
-  const now = new Date()
-  return eventsList.value.filter(e => new Date(e.eventDate) >= now)
-})
-
-const pastEvents = computed(() => {
-  const now = new Date()
-  return eventsList.value.filter(e => new Date(e.eventDate) < now)
-})
-
-function getTypeLabel(type: string) {
-  const labels: Record<string, string> = {
-    france: '🇫🇷 France',
-    benin: '🇧🇯 Bénin',
-    online: '🌐 En ligne'
-  }
-  return labels[type] || type
-}
-
-function getTypeEmoji(type: string) {
-  const emojis: Record<string, string> = {
-    france: '🇫🇷',
-    benin: '🇧🇯',
-    online: '🌐'
-  }
-  return emojis[type] || '📅'
-}
-
-function getDay(dateStr: string) {
-  return new Date(dateStr).getDate().toString().padStart(2, '0')
-}
-
-function getMonth(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('fr-FR', { month: 'short' }).toUpperCase()
-}
-
-function formatTime(dateStr: string) {
-  const date = new Date(dateStr)
-  return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-}
-
-function formatDateCustom(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-}
 </script>
 
 <style scoped>
+.events-grid, .event-card__details { list-style: none; margin: 0; padding: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 .events-hero { 
   background: linear-gradient(135deg, #133a28 0%, #1a523a 100%); 
   padding: 80px 24px 64px; 
@@ -186,8 +137,11 @@ function formatDateCustom(dateStr: string) {
 
 .events-loading { text-align: center; color: var(--neutral-500); padding: var(--space-12); font-size: var(--text-lg); }
 
-.events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 32px; }
+/* min(100%, 340px) : une colonne pleine largeur sous 340 px (la carte débordait à 320 px). */
+.events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 32px; }
 
+.event-card__title-link { color: inherit; text-decoration: none; }
+.event-card__title-link:hover { text-decoration: underline; }
 .event-card { 
   background: var(--neutral-0); 
   border-radius: 24px; 
@@ -197,12 +151,10 @@ function formatDateCustom(dateStr: string) {
   display: flex; 
   flex-direction: column; 
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
-  cursor: pointer;
   position: relative;
 }
 .event-card:hover { 
-  transform: translateY(-8px); 
-  box-shadow: 0 20px 40px rgba(0,0,0,0.08); 
+  box-shadow: 0 12px 28px rgba(0,0,0,0.08); 
   border-color: var(--green-200); 
 }
 
@@ -221,7 +173,8 @@ function formatDateCustom(dateStr: string) {
   top: 0; left: 0; right: 0; bottom: 0;
   background: linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.4) 100%);
 }
-.event-card__cover-placeholder { font-size: 64px; opacity: 0.3; z-index: 1; }
+.event-card__cover--plain { height: 112px; background: var(--green-50); border-bottom: 1px solid var(--green-100); }
+.event-card__cover--plain .event-card__type-badge { background: var(--green-700); }
 
 .event-card__date-badge { 
   position: absolute; 
@@ -268,8 +221,7 @@ function formatDateCustom(dateStr: string) {
 .event-card__details { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--neutral-100); }
 .event-card__detail-item { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--neutral-700); }
 .event-card__detail-item svg { color: var(--green-600); opacity: 0.8; }
-.alert-text { color: #d97706; }
-.alert-text svg { color: #d97706; }
+.alert-text { color: var(--color-warning); }
 
 .event-card__footer { padding: 0 24px 24px; }
 .btn-register {
@@ -289,26 +241,22 @@ function formatDateCustom(dateStr: string) {
 }
 .btn-register:hover {
   background: var(--green-800);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(27, 67, 50, 0.2);
 }
 .btn-register.btn-disabled {
   background: var(--neutral-100);
-  color: var(--neutral-400);
+  color: var(--neutral-500);
   pointer-events: none;
   box-shadow: none;
 }
 
 .events-empty { text-align: center; padding: 80px 24px; color: var(--neutral-500); background: var(--neutral-50); border-radius: 32px; border: 2px dashed var(--neutral-200); }
 .empty-icon-wrap { width: 80px; height: 80px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.04); color: var(--green-600); }
-.events-empty h3 { font-family: var(--font-serif); font-size: 24px; font-weight: 700; color: var(--neutral-900); margin-bottom: 8px; }
+.events-empty h2 { font-family: var(--font-serif); font-size: 24px; font-weight: 700; color: var(--neutral-900); margin-bottom: 8px; }
 .events-empty p { font-size: 16px; max-width: 400px; margin: 0 auto; }
 
 .section-title { font-family: var(--font-serif); font-size: 28px; font-weight: 800; color: var(--neutral-900); margin-bottom: 24px; border-bottom: 2px solid var(--neutral-100); padding-bottom: 8px; }
-.past-events-grid .event-card--past { opacity: 0.9; }
-.past-events-grid .event-card--past:hover { opacity: 1; border-color: var(--neutral-300); }
-.past-events-grid .event-card__cover { filter: grayscale(50%); transition: filter 0.3s; }
-.past-events-grid .event-card--past:hover .event-card__cover { filter: grayscale(0%); }
+.past-events-grid .event-card--past:hover { border-color: var(--neutral-300); }
+.past-events-grid .event-card__cover { filter: grayscale(50%); }
 .btn-outline-primary {
   width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px;
   background: transparent; color: var(--green-700); border: 1px solid var(--green-700);

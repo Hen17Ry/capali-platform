@@ -1,14 +1,11 @@
 import { db } from '~~/server/db'
 import { galleries } from '~~/server/db/schema'
 import { eq } from 'drizzle-orm'
-import { defineEventHandler, getRouterParam, createError } from 'h3'
+import { z } from 'zod'
+import { uuidSchema, validateParams } from '~~/server/utils/http'
 
 export default defineEventHandler(async (event) => {
-  const eventId = getRouterParam(event, 'eventId')
-  
-  if (!eventId) {
-    throw createError({ statusCode: 400, message: 'Event ID is required' })
-  }
+  const { eventId } = validateParams(event, z.object({ eventId: uuidSchema }))
 
   const [galleryData] = await db.select().from(galleries).where(eq(galleries.eventId, eventId))
 

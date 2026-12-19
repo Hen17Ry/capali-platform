@@ -1,0 +1,57 @@
+{
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bell_unread": "Notifications, {n} non lue | Notifications, {n} non lues",
+    "mark_all": "Tout marquer comme lu",
+    "mark_read": "Marquer comme lue",
+    "see_all": "Voir toutes les notifications",
+    "empty": "Aucune notification pour le moment.",
+    "empty_unread": "Aucune notification non lue.",
+    "filter_all": "Toutes",
+    "filter_unread": "Non lues",
+    "unread": "Non lue",
+    "retention": "Les notifications sont conservées 180 jours.",
+    "preferences": "Gérer mes préférences",
+    "types": {
+      "mentorship_request": "{name} vous a envoyé une demande de mentorat.",
+      "mentorship_accepted": "{name} a accepté votre demande de mentorat : ses coordonnées sont disponibles.",
+      "mentorship_refused": "{name} ne peut pas donner suite à votre demande. Vous pouvez contacter un autre mentor.",
+      "mentorship_cancelled": "{name} a annulé sa demande de mentorat.",
+      "mentorship_expired": "Votre demande à {name} a expiré sans réponse. Vous pouvez contacter un autre mentor.",
+      "mentorship_closed": "Un mentorat a été clôturé. La conversation reste consultable.",
+      "mentor_application": {
+        "validate": "Votre profil mentor a été validé : vous apparaissez dans l'annuaire.",
+        "refuse": "Votre candidature de mentor n'a pas été retenue.",
+        "request_info": "L'équipe a besoin de précisions sur votre candidature de mentor.",
+        "pause": "L'équipe a mis votre profil mentor en pause.",
+        "unpause": "L'équipe a réactivé votre profil mentor.",
+        "default": "Votre candidature de mentor a été mise à jour."
+      },
+      "forum_reply": "Nouvelle réponse de {name} à votre discussion « {title} ».",
+      "forum_mention": "{name} vous a mentionné(e) dans « {title} ».",
+      "forum_moderation": {
+        "close": "Votre discussion a été fermée par l'équipe de modération.",
+        "reopen": "Votre discussion a été rouverte par l'équipe de modération.",
+        "hide": "Un de vos messages a été masqué par l'équipe de modération.",
+        "warn_user": "Un de vos messages a été masqué et vous avez reçu un avertissement par email.",
+        "default": "L'équipe de modération a agi sur un de vos contenus."
+      },
+      "new_event": "Nouvel événement : {title}",
+      "event_reminder": "Rappel : « {title} » a lieu dans deux jours.",
+      "new_message": "Nouveau message dans votre messagerie.",
+      "account_security": {
+        "password_changed": "Votre mot de passe a été modifié. Vos autres sessions ont été déconnectées.",
+        "google_linked": "Un compte Google a été associé à votre compte.",
+        "google_unlinked": "Le compte Google a été dissocié de votre compte.",
+        "default": "Activité de sécurité sur votre compte."
+      },
+      "admin_message": {
+        "warning": "Vous avez reçu un avertissement de l'équipe CAP ALI (détails par email).",
+        "manual_reconciliation": "{count} paiement(s) Mobile Money à vérifier manuellement dans Kkiapay.",
+        "default": "Message de l'équipe CAP ALI."
+      },
+      "default": "Nouvelle notification."
+    }
+  }
+}

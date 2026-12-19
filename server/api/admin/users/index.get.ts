@@ -1,34 +1,43 @@
+import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { z } from 'zod'
 import { db } from '~~/server/db'
 import { users } from '~~/server/db/schema'
-import { sql, isNull, ilike, or } from 'drizzle-orm'
+import { defineAdminHandler } from '~~/server/utils/auth'
+import { escapeLike, validateQuery } from '~~/server/utils/http'
 
-export default defineEventHandler(async (event) => {
-  const query = getQuery(event)
-  const page = Math.max(1, Number(query.page) || 1)
-  const perPage = Math.min(50, Math.max(1, Number(query.perPage) || 20))
-  const search = (query.search as string) || ''
-  const offset = (page - 1) * perPage
+const querySchema = z.object({
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  perPage: z.coerce.number().int().min(1).max(50).default(20),
+  search: z.string().trim().max(100).default(''),
+  /** Situation déclarée (§4.1). */
+  status: z.enum(['predeparture', 'newcomer', 'installed', 'mentor']).optional(),
+  /** État du compte : actif, suspendu, email non confirmé. */
+  state: z.enum(['active', 'suspended', 'unverified']).optional(),
+  role: z.enum(['admin', 'member']).optional(),
+  sort: z.enum(['newest', 'oldest', 'name']).default('newest'),
+})
 
-  const conditions = [isNull(users.deletedAt)]
+/** Liste des comptes (hors comptes supprimés) : recherche, filtres, tri et pagination côté serveur. */
+export default defineAdminHandler(async (event) => {
+  const { page, perPage, search, status, state, role, sort } = validateQuery(event, querySchema)
 
-  if (search.trim()) {
-    conditions.push(
-      or(
-        ilike(users.name, `%${search}%`),
-        ilike(users.email, `%${search}%`),
-      )!
-    )
+  const conditions: SQL[] = [isNull(users.deletedAt)]
+  if (search) {
+    const pattern = `%${escapeLike(search)}%`
+    conditions.push(or(ilike(users.name, pattern), ilike(users.email, pattern))!)
   }
+  if (status) conditions.push(eq(users.status, status))
+  if (role) conditions.push(eq(users.isAdmin, role === 'admin'))
+  if (state === 'suspended') conditions.push(isNotNull(users.suspendedAt))
+  if (state === 'active') conditions.push(isNull(users.suspendedAt), isNotNull(users.emailVerifiedAt))
+  if (state === 'unverified') conditions.push(isNull(users.emailVerifiedAt))
+  const where = and(...conditions)
 
-  const whereClause = conditions.length > 1
-    ? sql`${conditions.reduce((acc, c, i) => i === 0 ? c : sql`${acc} AND ${c}`)}`
-    : conditions[0]
+  const [{ count: total } = { count: 0 }] = await db.select({ count: sql<number>`count(*)::int` }).from(users).where(where)
 
-  const countResult = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(users)
-    .where(whereClause)
-  const total = countResult[0]?.count ?? 0
+  const order = sort === 'name'
+    ? [asc(sql`lower(${users.name})`), desc(users.createdAt)]
+    : sort === 'oldest' ? [asc(users.createdAt)] : [desc(users.createdAt)]
 
   const rows = await db
     .select({
@@ -38,13 +47,15 @@ export default defineEventHandler(async (event) => {
       status: users.status,
       isAdmin: users.isAdmin,
       avatarUrl: users.avatarUrl,
+      suspendedAt: users.suspendedAt,
+      emailVerifiedAt: users.emailVerifiedAt,
       createdAt: users.createdAt,
     })
     .from(users)
-    .where(whereClause)
-    .orderBy(sql`${users.createdAt} DESC`)
+    .where(where)
+    .orderBy(...order)
     .limit(perPage)
-    .offset(offset)
+    .offset((page - 1) * perPage)
 
   return {
     data: rows,

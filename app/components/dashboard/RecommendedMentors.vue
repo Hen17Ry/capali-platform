@@ -1,55 +1,63 @@
 <template>
   <div class="recommended-mentors">
-    <div v-if="pending" class="loading-state">
-      Chargement des recommandations...
-    </div>
+    <UiSkeletonList v-if="pending" variant="cards" :count="3" :label="$t('mentoring.directory.loading')" />
     <div v-else-if="mentors.length === 0" class="empty-state">
-      Aucun mentor recommandé pour le moment. Remplissez davantage votre profil !
+      {{ $t('mentoring.recommended.empty') }}
+      <NuxtLinkLocale to="/dashboard/mentors" class="empty-state__link">{{ $t('mentoring.recommended.see_all') }}</NuxtLinkLocale>
     </div>
-    <div v-else class="mentors-grid">
-      <NuxtLink 
-        v-for="mentor in mentors" 
-        :key="mentor.id" 
-        :to="`/dashboard/mentors/${mentor.id}`"
-        class="mentor-card"
-      >
-        <div class="mentor-card__header">
-          <img v-if="mentor.avatarUrl" :src="mentor.avatarUrl" :alt="mentor.name" class="mentor-avatar" >
-          <div v-else class="mentor-avatar-placeholder">{{ mentor.name[0] }}</div>
-          <div class="mentor-info">
-            <h4>{{ mentor.name }}</h4>
-            <p class="profession">{{ mentor.currentProfession }}</p>
-            <p v-if="mentor.cityCurrentFr" class="location">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              {{ mentor.cityCurrentFr }}
-            </p>
+    <ul v-else class="mentors-grid">
+      <li v-for="mentor in mentors" :key="mentor.id">
+        <NuxtLinkLocale :to="`/dashboard/mentors/${mentor.id}`" class="mentor-card">
+          <div class="mentor-card__header">
+            <UiUserAvatar :src="mentor.avatarUrl" :name="mentor.name" :size="56" decorative />
+            <div class="mentor-info">
+              <h3 class="mentor-info__name">{{ mentor.name }}</h3>
+              <p class="profession">{{ mentor.currentProfession || $t('mentoring.directory.profession_default') }}</p>
+              <p v-if="mentor.cityCurrentFr" class="location">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                {{ mentor.cityCurrentFr }}
+              </p>
+            </div>
           </div>
-        </div>
-        <div v-if="mentor.helpTopics?.length" class="mentor-card__body">
-          <div class="topics">
-            <span v-for="topic in mentor.helpTopics.slice(0, 3)" :key="topic" class="topic-tag">
-              {{ topic }}
-            </span>
-            <span v-if="mentor.helpTopics.length > 3" class="topic-tag topic-tag--more">
-              +{{ mentor.helpTopics.length - 3 }}
-            </span>
+          <div v-if="mentor.helpTopics?.length" class="mentor-card__body">
+            <div class="topics">
+              <span v-for="topic in mentor.helpTopics.slice(0, 3)" :key="topic" class="topic-tag">{{ topicLabel(topic) }}</span>
+              <span v-if="mentor.helpTopics.length > 3" class="topic-tag topic-tag--more">+{{ mentor.helpTopics.length - 3 }}</span>
+            </div>
           </div>
-        </div>
-        <div class="mentor-card__footer">
-          <span class="experience">{{ mentor.yearsExperience }} an(s) d'exp.</span>
-          <span class="view-profile">Voir profil &rarr;</span>
-        </div>
-      </NuxtLink>
-    </div>
+          <div class="mentor-card__footer">
+            <span class="experience">
+              <template v-if="mentor.yearsExperience">{{ $t('mentoring.directory.experience_short', { n: mentor.yearsExperience }, mentor.yearsExperience) }}</template>
+            </span>
+            <span class="view-profile">{{ $t('mentoring.directory.view') }}<span class="sr-only"> {{ $t('mentoring.directory.view_of', { name: mentor.name }) }}</span> <span aria-hidden="true">&rarr;</span></span>
+          </div>
+        </NuxtLinkLocale>
+      </li>
+    </ul>
   </div>
 </template>
 
 <script setup lang="ts">
-const { data: response, pending } = await useFetch<{ data: any[] }>('/api/mentors/recommended')
+/** Mentors recommandés selon la ville et les besoins du profil (scénario 3.3 du cahier des charges). */
+interface RecommendedMentor {
+  id: string
+  name: string
+  avatarUrl: string | null
+  currentProfession: string | null
+  cityCurrentFr: string | null
+  helpTopics: string[] | null
+  yearsExperience: number | null
+}
+const { topicLabel } = useLabels()
+const { data: response, pending } = await useFetch<{ data: RecommendedMentor[] }>('/api/mentors/recommended')
 const mentors = computed(() => response.value?.data || [])
 </script>
 
 <style scoped>
+.mentors-grid { list-style: none; margin: 0; padding: 0; }
+.mentor-info__name { font-size: var(--text-base); font-weight: 700; color: var(--neutral-900); margin: 0; }
+.empty-state__link { display: inline-block; margin-left: var(--space-2); color: var(--green-700); font-weight: 600; text-decoration: underline; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 .mentors-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

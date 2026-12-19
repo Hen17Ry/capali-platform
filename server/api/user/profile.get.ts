@@ -1,44 +1,38 @@
+import { and, eq, getTableColumns } from 'drizzle-orm'
 import { db } from '~~/server/db'
-import { users, mentorProfiles, studentProfiles } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
+import { mentorProfiles, oauthAccounts, studentProfiles, users } from '~~/server/db/schema'
+import { isGoogleAuthEnabled } from '~~/server/utils/googleAuth'
+import { requireUser } from '~~/server/utils/auth'
+import { httpError } from '~~/server/utils/http'
 
-import { getSessionFromEvent } from '~~/server/utils/session'
+// Jamais de hash de mot de passe ni de jeton de réinitialisation dans une réponse.
+const { passwordHash: _hash, resetPasswordToken: _token, resetPasswordExpires: _expires, ...publicUserColumns } = getTableColumns(users)
 
 export default defineEventHandler(async (event) => {
-  const session = await getSessionFromEvent(event)
-  if (!session) throw createError({ statusCode: 401, message: 'Unauthorized' })
-  const userId = session.userId
+  const authUser = await requireUser(event)
 
-  const [userRow] = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, userId))
+  const [user] = await db.select({ ...publicUserColumns, passwordHash: users.passwordHash }).from(users).where(eq(users.id, authUser.id)).limit(1)
+  if (!user) throw httpError(404, 'Utilisateur introuvable.', 'NOT_FOUND')
+  const { passwordHash, ...profile } = user
+  const [google] = await db.select({ email: oauthAccounts.email, createdAt: oauthAccounts.createdAt }).from(oauthAccounts)
+    .where(and(eq(oauthAccounts.userId, user.id), eq(oauthAccounts.provider, 'google'))).limit(1)
 
-  if (!userRow) throw createError({ statusCode: 404, message: 'Utilisateur non trouvé' })
-
-  let mentorRow = null
-  let studentRow = null
-  
-  if (userRow.status === 'mentor') {
-    const [mRow] = await db
-      .select()
-      .from(mentorProfiles)
-      .where(eq(mentorProfiles.userId, userId))
-    mentorRow = mRow || null
-  } else {
-    // Other statuses (predeparture, newcomer, installed) are considered "students" or "mentees"
-    const [sRow] = await db
-      .select()
-      .from(studentProfiles)
-      .where(eq(studentProfiles.userId, userId))
-    studentRow = sRow || null
-  }
+  const [mentorProfile] = user.status === 'mentor'
+    ? await db.select().from(mentorProfiles).where(eq(mentorProfiles.userId, user.id)).limit(1)
+    : []
+  const [studentProfile] = user.status !== 'mentor'
+    ? await db.select().from(studentProfiles).where(eq(studentProfiles.userId, user.id)).limit(1)
+    : []
 
   return {
     data: {
-      ...userRow,
-      mentorProfile: mentorRow,
-      studentProfile: studentRow,
-    }
+      ...profile,
+      emailVerified: Boolean(user.emailVerifiedAt),
+      // Le hash n'est jamais renvoyé : seulement le fait qu'un mot de passe existe (compte créé avec Google sinon).
+      hasPassword: Boolean(passwordHash),
+      externalAccounts: { google: google ? { email: google.email, linkedAt: google.createdAt } : null, googleAvailable: isGoogleAuthEnabled() },
+      mentorProfile: mentorProfile ?? null,
+      studentProfile: studentProfile ?? null,
+    },
   }
 })

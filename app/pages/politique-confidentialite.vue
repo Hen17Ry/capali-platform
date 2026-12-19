@@ -1,5 +1,6 @@
 <template>
-  <div class="privacy-page">
+  <div class="privacy-page" lang="fr">
+    <p v-if="locale === 'en'" class="legal-lang-notice" lang="en">{{ $t('legal.french_only') }}</p>
     <header class="privacy-hero">
       <div class="privacy-hero__glow privacy-hero__glow--one" aria-hidden="true"/>
       <div class="privacy-hero__glow privacy-hero__glow--two" aria-hidden="true"/>
@@ -65,13 +66,13 @@
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
               <path d="m9 12 2 2 4-4" />
             </svg>
-            Conforme au RGPD
+            RGPD
           </span>
         </div>
       </div>
     </header>
 
-    <main class="privacy-container privacy-layout">
+    <div class="privacy-container privacy-layout">
       <aside class="privacy-sidebar" aria-label="Sommaire de la politique">
         <div class="privacy-sidebar__card">
           <p class="privacy-sidebar__title">Dans cette page</p>
@@ -88,7 +89,7 @@
         <div class="privacy-contact">
           <span class="privacy-contact__label">Une question ?</span>
           <p>Notre équipe peut vous renseigner sur l’utilisation de vos données.</p>
-          <a href="mailto:privacy@capali.org">privacy@capali.org</a>
+          <a :href="`mailto:${legal.privacyEmail}`">{{ legal.privacyEmail }}</a>
         </div>
       </aside>
 
@@ -126,7 +127,7 @@
               <span class="privacy-data-card__icon" aria-hidden="true">M</span>
               <div>
                 <h3>Profil et mentorat</h3>
-                <p>Parcours d’études, ville, projet professionnel, type de profil et réponses aux tests d’orientation.</p>
+                <p>Parcours d’études, ville, projet professionnel, type de profil, réponses aux tests d’orientation, messages échangés avec votre mentor ou mentoré et publications sur le forum.</p>
               </div>
             </div>
             <div class="privacy-data-card">
@@ -200,6 +201,11 @@
               </p>
             </div>
           </div>
+          <p>
+            <strong>Modération.</strong> Les administrateurs de CAP ALI peuvent consulter les conversations de mentorat
+            et les publications du forum, uniquement pour traiter un signalement, un abus ou une demande d’assistance.
+            Une conversation close reste lisible par ses deux membres, mais plus personne ne peut y écrire.
+          </p>
         </section>
 
         <section id="securite" class="privacy-section">
@@ -237,7 +243,7 @@
             <div>
               <span>01</span>
               <h3>Droit d’accès</h3>
-              <p>Demander une copie des données que nous détenons sur vous.</p>
+              <p>Télécharger une copie de vos données (fichier JSON) depuis « Mon profil », ou nous la demander.</p>
             </div>
             <div>
               <span>02</span>
@@ -247,7 +253,7 @@
             <div>
               <span>03</span>
               <h3>Droit à l’effacement</h3>
-              <p>Demander la suppression de votre compte et de vos données.</p>
+              <p>Supprimer votre compte depuis « Mon profil » : vos données personnelles sont effacées. Les paiements sont conservés sans lien avec votre compte (obligation comptable) et vos messages publics apparaissent sous « Compte supprimé ».</p>
             </div>
             <div>
               <span>04</span>
@@ -258,7 +264,7 @@
 
           <p class="privacy-rights-contact">
             Pour exercer vos droits, écrivez-nous à
-            <a href="mailto:privacy@capali.org">privacy@capali.org</a>.
+            <a :href="`mailto:${legal.privacyEmail}`">{{ legal.privacyEmail }}</a>.
           </p>
         </section>
 
@@ -283,23 +289,23 @@
           <p>Orientation · Mentorat · Intégration</p>
         </footer>
       </article>
-    </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-useHead({
-  title: 'Politique de confidentialité | CAP ALI',
-  meta: [
-    {
-      name: 'description',
-      content: 'Politique de confidentialité et protection des données personnelles de CAP ALI.',
-    },
-  ],
+// Texte juridique rédigé par l'association, en français uniquement : signalé aux visiteurs anglophones.
+const { t, locale } = useI18n()
+const legal = useLegalInfo()
+useSeoMeta({
+  title: () => t('legal.titles.privacy'),
+  description: () => t('legal.descriptions.privacy'),
 })
 </script>
 
 <style scoped>
+.legal-lang-notice { margin: 0; padding: 12px 24px; text-align: center; font-size: 14px; background: var(--gold-50, #fdf8e8); color: var(--neutral-800); }
+
 .privacy-page,
 .privacy-page * {
   box-sizing: border-box;
@@ -531,7 +537,7 @@ useHead({
 }
 
 .privacy-sidebar nav a span {
-  color: #8d9995;
+  color: #5f6b66;
   font-size: 0.7rem;
   letter-spacing: 0.05em;
 }
@@ -842,7 +848,7 @@ useHead({
   align-items: center;
   margin: 36px calc(0px - var(--privacy-card-padding)) calc(0px - var(--privacy-card-padding));
   padding: 24px var(--privacy-card-padding);
-  color: #7a8782;
+  color: #5f6b66;
   border-top: 1px solid var(--privacy-border);
   background: #fafbfa;
   font-size: 0.78rem;

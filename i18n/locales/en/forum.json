@@ -1,0 +1,111 @@
+{
+  "forum": {
+    "title": "Community forum",
+    "intro": "Ask questions and share your experience with the CAP ALI community.",
+    "seo_title": "Community forum",
+    "seo_description": "Ask questions and share your experience: housing, studies, paperwork, jobs. The CAP ALI community forum.",
+    "new_thread": "New discussion",
+    "login_to_post": "Sign in or create a free account to take part.",
+    "login": "Sign in",
+    "register": "Create an account",
+    "verify_to_post": "Confirm your email address to post on the forum.",
+    "categories": "Categories",
+    "all": "All",
+    "search": "Search discussions",
+    "search_placeholder": "Search titles and messages…",
+    "sort_label": "Sort discussions",
+    "sort_newest": "Recent activity",
+    "sort_popular": "Most popular",
+    "loading": "Loading discussions…",
+    "load_failed": "Discussions could not be loaded.",
+    "empty": "No discussions yet.",
+    "empty_filtered": "No discussion matches these criteria.",
+    "first_question": "Ask the first question",
+    "login_to_ask": "Sign in to ask a question",
+    "pinned": "Pinned",
+    "closed": "Closed",
+    "hidden": "Hidden",
+    "by": "By {name}",
+    "last_activity": "last activity {when}",
+    "views": "no views | {n} view | {n} views",
+    "replies": "no replies | {n} reply | {n} replies",
+    "results": "no discussions | {n} discussion | {n} discussions",
+    "create": {
+      "title": "Start a discussion",
+      "field_title": "Title",
+      "title_placeholder": "Your question in one sentence",
+      "category": "Category",
+      "content": "Message",
+      "content_placeholder": "Ask your question or share your experience…",
+      "tags": "Keywords (comma-separated, 5 maximum)",
+      "tags_placeholder": "e.g. crous, guarantor, caf",
+      "publish": "Publish",
+      "publishing": "Publishing…",
+      "failed": "The discussion could not be published.",
+      "rules": "Be kind and do not post personal information (phone, address, documents)."
+    },
+    "thread": {
+      "back": "Back to the forum",
+      "loading": "Loading discussion…",
+      "not_found": "This discussion does not exist or is no longer available.",
+      "edited": "edited",
+      "edit": "Edit",
+      "delete": "Delete",
+      "report": "Report",
+      "reply_to": "Reply",
+      "title_label": "Discussion title",
+      "content_label": "Message",
+      "delete_thread_confirm": "Delete this discussion and all its replies? This cannot be undone.",
+      "delete_post_confirm": "Delete this message?",
+      "action_failed": "The action could not be completed.",
+      "replies_title": "no replies | {n} reply | {n} replies",
+      "no_replies": "No replies yet: share your experience!",
+      "add_reply": "Add a reply",
+      "reply_placeholder": "Your reply…",
+      "replying_to": "Replying to {name}",
+      "cancel_reply_to": "Reply to the discussion instead",
+      "reply_to_earlier": "Reply to an earlier message",
+      "send_reply": "Reply",
+      "sending": "Sending…",
+      "reply_failed": "The reply could not be sent.",
+      "closed_notice": "This discussion was closed by the moderation team: replies are no longer possible.",
+      "login_to_reply": "Sign in to reply.",
+      "hidden_notice": "Content hidden pending moderation (visible to administrators only).",
+      "moderation": "Moderation",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "close": "Close discussion",
+      "reopen": "Reopen discussion",
+      "close_confirm": "Close this discussion? Nobody will be able to reply anymore.",
+      "moderated": {
+        "pin": "Discussion pinned.",
+        "unpin": "Discussion unpinned.",
+        "close": "Discussion closed.",
+        "reopen": "Discussion reopened."
+      },
+      "dialog": {
+        "delete_thread": {
+          "title": "Delete the discussion",
+          "confirm": "Delete discussion"
+        },
+        "close": {
+          "title": "Close the discussion",
+          "confirm": "Close discussion"
+        },
+        "delete_post": {
+          "title": "Delete the message",
+          "confirm": "Delete"
+        }
+      }
+    },
+    "report": {
+      "title": "Report this content",
+      "intro": "Give the reason for the report. The content is hidden until an administrator decides.",
+      "reason": "Reason",
+      "placeholder": "Spam, insults, personal information…",
+      "send": "Send report",
+      "sent": "Thank you: the report was sent to the moderation team.",
+      "failed": "The report could not be sent."
+    }
+  }
+}

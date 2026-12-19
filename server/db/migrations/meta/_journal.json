@@ -106,6 +106,62 @@
       "when": 1786114900665,
       "tag": "0014_graceful_whirlwind",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796290830069,
+      "tag": "0015_security_constraints",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796290843293,
+      "tag": "0016_move_suspensions_to_suspended_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796291519153,
+      "tag": "0017_grandfather_verified_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796298537965,
+      "tag": "0018_mentorship_closure",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797538600158,
+      "tag": "0019_event_attendee_amount_due",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797544211330,
+      "tag": "0020_payment_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797555427551,
+      "tag": "0021_email_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797587805692,
+      "tag": "0022_mission4_accounts_mentors_audit",
+      "breakpoints": true
     }
   ]
 }

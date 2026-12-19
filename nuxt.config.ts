@@ -1,19 +1,24 @@
+import { I18N_NAMESPACES } from './i18n/namespaces'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-  devtools: { enabled: true },
+  // Outils de développement uniquement en local, jamais dans un build de production.
+  devtools: { enabled: process.env.NODE_ENV !== 'production' },
 
   modules: [
     '@nuxtjs/i18n',
-    'nuxt-auth-utils',
     '@nuxt/eslint',
     '@nuxt/image',
     '@vite-pwa/nuxt',
   ],
 
+  // Français (par défaut, sans préfixe) et anglais (/en/…) : une URL par langue pour le référencement (hreflang).
+  // Textes rangés par domaine (i18n/locales/<langue>/<domaine>.json) ; même jeu de clés dans les deux langues
+  // (tests/unit/i18n.test.ts). Choix de langue mémorisé (cookie i18n_redirected, et profil du membre connecté).
   i18n: {
     locales: [
-      { code: 'fr', name: 'Français', file: 'fr.json' },
-      { code: 'en', name: 'English', file: 'en.json' },
+      { code: 'fr', language: 'fr-FR', name: 'Français', files: I18N_NAMESPACES.map(name => `fr/${name}.json`) },
+      { code: 'en', language: 'en-GB', name: 'English', files: I18N_NAMESPACES.map(name => `en/${name}.json`) },
     ],
     defaultLocale: 'fr',
     langDir: '../i18n/locales',
@@ -31,127 +36,113 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'CAP ALI accompagne les jeunes Béninois et Africains francophones dans leur parcours vers et en France : mentorat, ressources, communauté.' },
         { name: 'theme-color', content: '#1B6B3A' },
-        { property: 'og:title', content: 'CAP ALI' },
-        { property: 'og:description', content: 'Mentorat, ressources et communauté pour les jeunes Africains en France.' },
-        { property: 'og:image', content: '/logo.png' },
-        { property: 'og:type', content: 'website' },
+        // Description, Open Graph et URL canonique : app.vue (URL absolues à partir de NUXT_PUBLIC_APP_URL).
       ],
       link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/logo.png' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', type: 'image/png', href: '/logo-192.png', sizes: '192x192' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
-      script: [
-        { src: 'https://cdn.kkiapay.me/k.js', defer: true }
-      ]
+      // Le widget Kkiapay est chargé à la demande au moment du paiement (composable useKkiapay).
     },
   },
 
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: 'CAP ALI Platform',
+      name: 'CAP ALI',
+      description: 'Mentorat, ressources et communauté pour réussir en France.',
+      lang: 'fr',
       short_name: 'CAP ALI',
       theme_color: '#1B6B3A',
       background_color: '#ffffff',
       display: 'standalone',
       start_url: '/',
       icons: [
-        {
-          src: '/logo.png',
-          sizes: '192x192',
-          type: 'image/png'
-        },
-        {
-          src: '/logo.png',
-          sizes: '512x512',
-          type: 'image/png'
-        },
-        {
-          src: '/logo.png',
-          sizes: '512x512',
-          type: 'image/png',
-          purpose: 'any maskable'
-        }
-      ]
+        { src: '/logo-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/logo.png', sizes: '512x512', type: 'image/png' },
+        { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
     },
+    // Données mobiles coûteuses : on ne précharge que l'essentiel ; les scripts et styles (noms hachés, donc
+    // immuables) sont mis en cache au fil des pages visitées. Pas de page de repli hors ligne : l'application est
+    // rendue côté serveur et une page d'accueil servie à la place d'une autre URL serait trompeuse.
     workbox: {
-      navigateFallback: '/',
-      globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
-      maximumFileSizeToCacheInBytes: 3000000,
+      navigateFallback: null,
+      globPatterns: ['favicon.ico', 'logo-192.png', 'manifest.webmanifest'],
+      runtimeCaching: [
+        {
+          urlPattern: ({ url }) => url.pathname.startsWith('/_nuxt/'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'capali-assets', expiration: { maxEntries: 150, maxAgeSeconds: 30 * 24 * 60 * 60 } },
+        },
+      ],
     },
     client: {
       installPrompt: true,
     },
     devOptions: {
-      enabled: true,
-      suppressWarnings: true,
-      navigateFallbackAllowlist: [/^\/$/],
-      type: 'module',
-    }
+      enabled: false,
+    },
   },
 
+  /**
+   * Configuration publique, surchargeable au démarrage par NUXT_PUBLIC_* (rien n'est figé dans l'image Docker).
+   * La configuration serveur (secrets) est lue au runtime par server/utils/config.ts : voir .env.example.
+   */
   runtimeConfig: {
-    // Variables privées (serveur uniquement)
-    databaseUrl: process.env.DATABASE_URL,
-    redisUrl: process.env.REDIS_URL,
-    jwtSecret: process.env.JWT_SECRET,
-    bcryptRounds: 12,
-    resendApiKey: process.env.RESEND_API_KEY,
-    minioEndpoint: process.env.MINIO_ENDPOINT,
-    minioAccessKey: process.env.MINIO_ACCESS_KEY,
-    minioSecretKey: process.env.MINIO_SECRET_KEY,
-    minioBucket: process.env.MINIO_BUCKET || 'capali',
-    kkiapaySecretKey: process.env.KKIAPAY_SECRET_KEY,
-    kkiapayPrivateKey: process.env.KKIAPAY_PRIVATE_KEY,
-    // Variables publiques (accessibles côté client)
     public: {
       appName: 'CAP ALI',
-      appUrl: process.env.APP_URL, // CORRECTION : Plus de fallback localhost en dur
-      kkiapayPublicKey: process.env.KKIAPAY_PUBLIC_KEY,
+      // NUXT_PUBLIC_APP_URL (ex. https://capali.org) : liens absolus, Open Graph, URL canonique.
+      appUrl: process.env.NUXT_PUBLIC_APP_URL || process.env.APP_URL || '',
+      // Adresses publiques de l'association (pied de page, pages légales, partenariats) : à confirmer par
+      // l'association. Vides : les pages légales affichent les adresses déjà publiées, le bouton partenaires est masqué.
+      contactEmail: '',
+      privacyEmail: '',
+      // Mentions légales (LCEN, art. 6) : renseignées par l'association. Vides, la page signale qu'elles sont à compléter.
+      legal: {
+        publicationDirector: '',
+        hostName: '',
+        hostAddress: '',
+        hostUrl: '',
+      },
     },
   },
 
   nitro: {
+    // Fichiers statiques précompressés (gzip + brotli), servis selon Accept-Encoding.
+    compressPublicAssets: { gzip: true, brotli: true },
     experimental: {
       tasks: true,
       websocket: true,
     },
   },
 
-  // CORRECTION : Utilisation d'une variable d'environnement pour le proxy de stockage
+  // Les fichiers stockés (/s3/**) sont servis par server/routes/s3/[...key].get.ts (en-têtes de sécurité, cible au runtime).
   routeRules: {
-    '/s3/**': { proxy: process.env.S3_PROXY_TARGET },
-    // Cache SSR (SWR/ISR) pour les pages publiques afin de réduire la latence
+    // Cache SSR (SWR) des pages publiques : rendues sans cookie, donc sans donnée personnelle.
     '/': { swr: 300 },
     '/events': { swr: 300 },
     '/galleries': { swr: 300 },
     '/resources': { swr: 300 },
+    // Espaces privés : jamais indexés (voir aussi /robots.txt, server/utils/seo.ts).
+    '/admin/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/dashboard/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/auth/**': { headers: { 'X-Robots-Tag': 'noindex' } },
   },
 
   devServer: {
-    host: '0.0.0.0'
-  },
-  
-  vite: {
-    server: {
-      allowedHosts: [
-      'capali.org',
-      'www.capali.org',
-      'localhost',
-    ],
-      hmr:{
-        protocol: 'wss',
-      host: 'capali.org',
-        clientPort: 443
-      }
-    }
+    host: '0.0.0.0',
   },
 
-  css: ['~/assets/css/main.css'],
+  // Polices auto-hébergées (aucune requête vers Google : RGPD, et pas de connexion tierce sur réseau lent).
+  css: [
+    '@fontsource-variable/inter/index.css',
+    '@fontsource-variable/playfair-display/wght.css',
+    '@fontsource-variable/playfair-display/wght-italic.css',
+    '~/assets/css/main.css',
+  ],
 
   typescript: {
     strict: true,

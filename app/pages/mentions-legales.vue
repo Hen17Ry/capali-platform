@@ -1,5 +1,6 @@
 <template>
-  <div class="legal-page">
+  <div class="legal-page" lang="fr">
+    <p v-if="locale === 'en'" class="legal-lang-notice" lang="en">{{ $t('legal.french_only') }}</p>
     <header class="legal-hero">
       <div class="legal-hero__glow legal-hero__glow--one" aria-hidden="true"/>
       <div class="legal-hero__glow legal-hero__glow--two" aria-hidden="true"/>
@@ -71,7 +72,7 @@
       </div>
     </header>
 
-    <main class="legal-container legal-layout">
+    <div class="legal-container legal-layout">
       <aside class="legal-sidebar" aria-label="Sommaire des mentions légales">
         <div class="legal-sidebar__card">
           <p class="legal-sidebar__title">Dans cette page</p>
@@ -131,13 +132,17 @@
             <div class="legal-info-card">
               <span class="legal-info-card__label">Contact</span>
               <h3>
-                <a href="mailto:hello@capali.org">hello@capali.org</a>
+                <a :href="`mailto:${legal.contactEmail}`">{{ legal.contactEmail }}</a>
               </h3>
               <p>Pour toute demande générale concernant le site.</p>
             </div>
           </div>
 
-          <div class="legal-pending">
+          <div v-if="legal.publicationDirector" class="legal-info-card">
+            <span class="legal-info-card__label">Directeur de la publication</span>
+            <h3>{{ legal.publicationDirector }}</h3>
+          </div>
+          <div v-else class="legal-pending">
             <span class="legal-pending__icon" aria-hidden="true">!</span>
             <div>
               <strong>Directeur de la publication</strong>
@@ -155,34 +160,21 @@
             </div>
           </div>
 
-          <p>Le Site s’appuie sur les prestataires techniques suivants :</p>
-          <div class="legal-host-grid">
-            <a
-              class="legal-host-card"
-              href="https://render.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span class="legal-host-card__mark">R</span>
-              <span>
-                <strong>Render</strong>
-                <small>render.com</small>
-              </span>
-              <span class="legal-host-card__arrow" aria-hidden="true">↗</span>
-            </a>
-            <a
-              class="legal-host-card"
-              href="https://www.cloudflare.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span class="legal-host-card__mark">C</span>
-              <span>
-                <strong>Cloudflare</strong>
-                <small>cloudflare.com</small>
-              </span>
-              <span class="legal-host-card__arrow" aria-hidden="true">↗</span>
-            </a>
+          <!-- Hébergeur réel renseigné par la configuration (NUXT_PUBLIC_LEGAL_HOST_*), jamais supposé. -->
+          <div v-if="legal.host" class="legal-info-card legal-info-card--wide">
+            <span class="legal-info-card__label">Hébergeur</span>
+            <h3>
+              <a v-if="legal.host.url" :href="legal.host.url" target="_blank" rel="noopener noreferrer">{{ legal.host.name }}</a>
+              <template v-else>{{ legal.host.name }}</template>
+            </h3>
+            <p v-if="legal.host.address">{{ legal.host.address }}</p>
+          </div>
+          <div v-else class="legal-pending">
+            <span class="legal-pending__icon" aria-hidden="true">!</span>
+            <div>
+              <strong>Hébergeur</strong>
+              <p>Nom, adresse et coordonnées de l’hébergeur du serveur à compléter avant la mise en ligne.</p>
+            </div>
           </div>
         </section>
 
@@ -278,7 +270,7 @@
             </span>
             <p>
               Pour signaler une erreur, une lacune ou un dysfonctionnement, écrivez à
-              <a href="mailto:hello@capali.org">hello@capali.org</a> en décrivant le
+              <a :href="`mailto:${legal.contactEmail}`">{{ legal.contactEmail }}</a> en décrivant le
               problème aussi précisément que possible.
             </p>
           </div>
@@ -305,23 +297,23 @@
           <p>Orientation · Mentorat · Intégration</p>
         </footer>
       </article>
-    </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-useHead({
-  title: 'Mentions légales | CAP ALI',
-  meta: [
-    {
-      name: 'description',
-      content: 'Mentions légales et informations officielles de la plateforme CAP ALI.',
-    },
-  ],
+// Texte juridique rédigé par l'association, en français uniquement : signalé aux visiteurs anglophones.
+const { t, locale } = useI18n()
+const legal = useLegalInfo()
+useSeoMeta({
+  title: () => t('legal.titles.notice'),
+  description: () => t('legal.descriptions.notice'),
 })
 </script>
 
 <style scoped>
+.legal-lang-notice { margin: 0; padding: 12px 24px; text-align: center; font-size: 14px; background: var(--gold-50, #fdf8e8); color: var(--neutral-800); }
+
 .legal-page,
 .legal-page * {
   box-sizing: border-box;
@@ -557,7 +549,7 @@ useHead({
 }
 
 .legal-sidebar nav a span {
-  color: #8d9995;
+  color: #5f6b66;
   font-size: 0.7rem;
   letter-spacing: 0.05em;
 }
@@ -903,7 +895,7 @@ useHead({
   align-items: center;
   margin: 36px calc(0px - var(--legal-card-padding)) calc(0px - var(--legal-card-padding));
   padding: 24px var(--legal-card-padding);
-  color: #7a8782;
+  color: #5f6b66;
   border-top: 1px solid var(--legal-border);
   background: #fafbfa;
   font-size: 0.78rem;

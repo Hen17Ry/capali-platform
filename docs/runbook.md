@@ -1,518 +1,270 @@
-# 🏥 Runbook Infrastructure — CAP ALI
+# Runbook d'exploitation — CAP ALI
 
-Guide opérationnel pour le déploiement, la maintenance et le dépannage de la plateforme CAP ALI.
+Que faire au quotidien et en cas d'incident, sur le serveur décrit par [DEPLOYMENT.md](./DEPLOYMENT.md)
+(installation, mises à jour, sauvegardes et retour arrière y sont détaillés).
 
----
-
-## 📋 Table des matières
-
-- [Architecture d'ensemble](#-architecture-densemble)
-- [Environnements](#-environnements)
-- [Déploiement](#-déploiement)
-- [Opérations courantes](#-opérations-courantes)
-- [Monitoring et alertes](#-monitoring-et-alertes)
-- [Incidents et dépannage](#-incidents-et-dépannage)
-- [Sauvegarde et restauration](#-sauvegarde-et-restauration)
-- [Rollback](#-rollback)
-- [Sécurité](#-sécurité)
-- [Contacts](#-contacts)
+Toutes les commandes se lancent dans `/opt/capali`. `.env` définit `COMPOSE_FILE=docker-compose.prod.yml`, d'où
+l'absence de `-f`.
 
 ---
 
-## 🏗️ Architecture d'ensemble
+## Architecture
 
-```
-                        ┌──────────────┐
-                        │   Internet   │
-                        └──────┬───────┘
-                               │
-                        ┌──────▼───────┐
-                        │    Nginx     │
-                        │  (SSL/LB)    │
-                        └──┬───┬───┬───┘
-                           │   │   │
-               ┌───────────┘   │   └───────────┐
-               │               │               │
-        ┌──────▼──────┐ ┌──────▼──────┐ ┌──────▼──────┐
-        │   Nuxt App  │ │   Nuxt App  │ │   Nuxt App  │
-        │  Réplique 1 │ │  Réplique 2 │ │  Réplique 3 │
-        └──────┬──────┘ └──────┬──────┘ └──────┬──────┘
-               │               │               │
-        ┌──────▼───────────────▼───────────────▼──────┐
-        │                Services partagés             │
-        │                                              │
-        │  ┌──────────┐  ┌─────────┐  ┌────────────┐  │
-        │  │PostgreSQL │  │  Redis  │  │   MinIO    │  │
-        │  │  Primary  │  │  Cache  │  │  Storage   │  │
-        │  │ +Replica  │  │         │  │            │  │
-        │  └──────────┘  └─────────┘  └────────────┘  │
-        └──────────────────────────────────────────────┘
-```
+| Service | Rôle | Exposé | Données |
+|---|---|---|---|
+| `caddy` | HTTPS (Let's Encrypt), redirection HTTP, compression | 80, 443 | volume `caddy_data` (certificats) |
+| `app` | Nuxt/Nitro : pages, API, tâches planifiées | non (3000 interne) | aucune (système de fichiers en lecture seule) |
+| `migrate` | Migrations et bucket avant chaque démarrage, puis s'arrête | non | — |
+| `postgres` | Comptes, mentorat, ressources, événements, dons, journal d'audit | non | volume `postgres_data` |
+| `mongodb` | Forum et messagerie | non | volume `mongo_data` |
+| `redis` | Sessions, limites de débit, verrous des tâches | non | volume `redis_data` (AOF) |
+| `s3` | Fichiers déposés (SeaweedFS, API S3) | non | volume `s3_data` |
+| `backup-*` | Sauvegardes quotidiennes | non | dossier `./backups` |
 
-### Composants
+Les bases sont sur un réseau Docker interne sans accès à Internet ; seules l'application et `migrate` sortent vers
+Resend, Stripe et Kkiapay.
 
-| Composant        | Rôle                               | Port(s) |
-| ---------------- | ---------------------------------- | ------- |
-| **Nginx**        | Terminaison SSL, load balancing    | 80, 443 |
-| **Nuxt App**     | SSR, API REST, logique métier      | 3000    |
-| **PostgreSQL**   | Base de données principale         | 5432    |
-| **Redis**        | Cache, sessions, rate limiting     | 6379    |
-| **MinIO**        | Stockage d'objets (avatars, images)| 9000    |
-| **Uptime Kuma**  | Monitoring endpoints               | 3001    |
-| **Sentry**       | Monitoring erreurs applicatives    | —       |
+Tâches planifiées (dans l'application, protégées par un verrou Redis : une seule instance les exécute) :
+rappels d'événements (chaque heure, à la minute 0) et expiration des demandes de mentorat sans réponse (à la
+minute 15). `NUXT_DISABLE_CRON=true` les coupe sur une instance.
 
 ---
 
-## 🌍 Environnements
+## Surveillance
 
-| Environnement | Branche  | URL                           | Déploiement          |
-| ------------- | -------- | ----------------------------- | -------------------- |
-| **Local**     | feature  | http://localhost:3000          | Manuel               |
-| **Staging**   | develop  | https://staging.capali.org    | Auto (merge develop) |
-| **Production**| main     | https://capali.org            | Manuel (tag release) |
+| Quoi | Comment | Alerte si |
+|---|---|---|
+| Disponibilité | Service externe (UptimeRobot, Better Stack…) sur `https://<domaine>/api/health` toutes les minutes | réponse ≠ 200 ou > 5 s |
+| Dégradation | Même sonde : `"status": "degraded"` | MongoDB indisponible (forum, messagerie) |
+| Sauvegardes | `docker compose logs --since 26h backup-postgres backup-mongo backup-files` | pas de ligne « sauvegarde écrite » |
+| Disque | `df -h` (alerte de l'hébergeur si possible) | > 80 % |
+| Erreurs | `docker compose logs --since 1h app \| grep '"level":"error"'` | erreurs répétées |
+| Paiements | Administration → Paiements (compteurs « en attente » et « à examiner ») | tentative « à examiner », ou en attente depuis plus d'une heure |
+| Emails | Administration → Emails (en attente, en échec, plus ancien en attente) | échecs, ou file bloquée depuis plus de 15 min |
 
-### Variables d'environnement par environnement
-
-```bash
-# Variables obligatoires (toutes les instances)
-DATABASE_URL=postgresql://user:password@host:5432/capali_db
-REDIS_URL=redis://host:6379
-JWT_SECRET=<secret-unique-par-environnement>
-APP_URL=https://capali.org
-
-# Email (Resend)
-RESEND_API_KEY=re_xxx
-
-# Stockage (MinIO)
-MINIO_ENDPOINT=https://storage.capali.org
-MINIO_ACCESS_KEY=xxx
-MINIO_SECRET_KEY=xxx
-MINIO_BUCKET=capali
-
-# OAuth Google
-GOOGLE_CLIENT_ID=xxx
-GOOGLE_CLIENT_SECRET=xxx
-
-# Production uniquement
-NODE_ENV=production
-SENTRY_DSN=https://xxx@sentry.io/xxx
-```
-
-> ⚠️ **Ne jamais committer de secrets dans le dépôt.** Utiliser les GitHub Secrets pour la CI/CD et les variables d'environnement sur le serveur.
-
----
-
-## 🚀 Déploiement
-
-### Déploiement en production (procédure standard)
+Les journaux de l'application sont en JSON sur la sortie standard, recueillis par journald (pilote Docker `journald`) et
+conservés 89 jours au plus (`deploy/journald-capali.conf`).
+Ils ne contiennent ni mot de passe, ni jeton, ni cookie, ni secret, et les adresses email y sont masquées
+(`a***@domaine`). Les journaux d'accès de Caddy (adresses IP, URL sans `token` ni `code`, cookies masqués) sont dans
+le volume `caddy_logs` : un fichier par jour, supprimé après 89 jours.
 
 ```bash
-# 1. S'assurer que develop est stable et testé sur staging
-git checkout main
-git pull origin main
-
-# 2. Merger develop dans main
-git merge develop
-
-# 3. Créer un tag de release (semantic versioning)
-git tag -a v1.0.0 -m "Release v1.0.0 — MVP Auth & Mentorat"
-git push origin main --tags
-
-# 4. La CI/CD déclenche le build et le déploiement
-# Vérifier le pipeline sur GitHub Actions
-```
-
-### Déploiement manuel (si CI/CD indisponible)
-
-```bash
-# Sur le serveur de production
-ssh deploy@capali-prod
-
-# 1. Pull la dernière version
-cd /opt/capali
-git pull origin main
-
-# 2. Installer les dépendances
-npm ci --production
-
-# 3. Appliquer les migrations
-npm run db:migrate
-
-# 4. Build de production
-npm run build
-
-# 5. Redémarrer l'application (zero-downtime avec PM2/systemd)
-# Option A : PM2
-pm2 reload capali --update-env
-
-# Option B : systemd
-sudo systemctl restart capali@{1..3}
-
-# 6. Vérifier le déploiement
-curl -s https://capali.org/api/health | jq .
-```
-
-### Vérification post-déploiement
-
-```bash
-# Checklist post-déploiement
-# [ ] L'application répond sur https://capali.org
-# [ ] L'API /api/health renvoie status: ok
-# [ ] Les migrations sont appliquées
-# [ ] Pas d'erreur dans les logs (dernières 5 minutes)
-# [ ] Uptime Kuma confirme le statut UP
-# [ ] Sentry ne montre pas de nouvelles erreurs
+docker compose exec caddy ls -l /var/log/caddy
+docker compose exec caddy tail -n 20 /var/log/caddy/access.log
 ```
 
 ---
 
-## 🔄 Opérations courantes
-
-### Consulter les logs
+## Commandes courantes
 
 ```bash
-# Logs de l'application Nuxt (PM2)
-pm2 logs capali --lines 100
+docker compose ps                                   # état et santé de chaque service
+docker compose logs -f --tail 200 app               # journaux de l'application
+journalctl CONTAINER_NAME=capali-app-1 --since -1d  # même journal, conservé 89 jours (journald)
+docker compose restart app                          # redémarrage simple
+docker compose up -d                                # applique un changement de .env (recrée ce qui a changé)
+curl -s https://<domaine>/api/health                # {"status":"ok","checks":{…}}
 
-# Logs systemd
-journalctl -u capali@1 -f --since "5 minutes ago"
+# Bases de données
+docker compose exec postgres psql -U capali -d capali
+docker compose exec mongodb sh -c 'mongosh -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin capali_forum'
+docker compose exec redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli'
 
-# Logs PostgreSQL
-docker logs capali_postgres --tail 100 -f
-
-# Logs Redis
-docker logs capali_redis --tail 50
-
-# Logs Nginx
-tail -f /var/log/nginx/capali_access.log
-tail -f /var/log/nginx/capali_error.log
+# Migrations appliquées
+docker compose exec postgres psql -U capali -d capali -c \
+  "SELECT id, to_timestamp(created_at / 1000) FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 5;"
 ```
 
-### Gestion de la base de données
+### Comptes
 
-```bash
-# Connexion à PostgreSQL
-docker exec -it capali_postgres psql -U capali -d capali_db
-
-# Vérifier l'état des migrations
-npm run db:studio
-
-# Compter les utilisateurs
-docker exec capali_postgres psql -U capali -d capali_db -c "SELECT COUNT(*) FROM users;"
-
-# Vérifier les connexions actives
-docker exec capali_postgres psql -U capali -d capali_db -c "SELECT count(*) FROM pg_stat_activity WHERE state = 'active';"
-```
-
-### Gestion du cache Redis
-
-```bash
-# Connexion à Redis
-docker exec -it capali_redis redis-cli
-
-# Vérifier l'utilisation mémoire
-docker exec capali_redis redis-cli INFO memory | grep used_memory_human
-
-# Vider le cache (ATTENTION : perte de toutes les sessions)
-docker exec capali_redis redis-cli FLUSHDB
-
-# Vider une clé spécifique
-docker exec capali_redis redis-cli DEL "cache:resources:list"
-```
-
-### Gestion MinIO
-
-```bash
-# Vérifier le statut
-curl -f http://localhost:9000/minio/health/live
-
-# Lister les buckets via mc (MinIO Client)
-mc alias set capali http://localhost:9000 capali_minio capali_minio_password
-mc ls capali/
-mc ls capali/capali/avatars/
-```
+| Besoin | Action |
+|---|---|
+| Suspendre, réactiver, supprimer un compte | Back-office `/admin/users` (les sessions sont coupées immédiatement) |
+| Valider un mentor | Back-office `/admin/mentors` |
+| Mot de passe perdu | « Mot de passe oublié » sur `/auth/login` |
+| Plus aucun administrateur ne peut se connecter | Réinitialiser son mot de passe par « Mot de passe oublié » ; à défaut, `docker compose exec app node ops/admin-security.mjs rotate --email personne@exemple.org` (mot de passe temporaire affiché une fois), ou promouvoir un compte existant : `docker compose exec postgres psql -U capali -d capali -c "UPDATE users SET is_admin = true WHERE email = 'personne@exemple.org';"` |
+| Inventaire des administrateurs et de leurs sessions | `docker compose exec app node ops/admin-security.mjs audit` |
+| Mot de passe administrateur compromis, poste perdu | `docker compose exec app node ops/admin-security.mjs rotate --email …` (ou `--all-admins`) : nouveau mot de passe, sessions et WebSocket fermés. Procédure complète : [qa/ADMIN_SECURITY.md](./qa/ADMIN_SECURITY.md) |
+| Vérifier qu'un mot de passe publié n'est plus utilisé | `docker compose exec app node ops/admin-security.mjs check-password` (saisie masquée ; code 3 = comptes concernés listés) |
+| Fermer toutes les sessions d'un compte sans changer son mot de passe | `docker compose exec app node ops/admin-security.mjs revoke-sessions --email …` |
+| Export RGPD d'un membre | Le membre le télécharge lui-même depuis son profil (bouton d'export, `/api/user/export`) |
 
 ---
 
-## 📊 Monitoring et alertes
+## Incidents
 
-### Uptime Kuma
-
-**URL Console** : http://monitoring.capali.org:3001
-
-Endpoints surveillés (intervalle : 60 secondes) :
-
-| Endpoint                      | Type  | Seuil alerte |
-| ----------------------------- | ----- | ------------ |
-| `https://capali.org`          | HTTPS | > 5s         |
-| `https://capali.org/api/health`| HTTPS | > 3s        |
-| PostgreSQL `5432`             | TCP   | Indisponible |
-| Redis `6379`                  | TCP   | Indisponible |
-| MinIO `9000`                  | HTTP  | > 5s         |
-
-**Canaux d'alerte** : Email + Telegram
-
-### Sentry
-
-**Dashboard** : https://sentry.io/organizations/capali/
-
-Configuration :
-- Alertes email si > 10 erreurs identiques en 1 heure
-- Alertes Telegram si erreur critique (5xx) en production
-- Rétention des événements : 90 jours
-
-### Métriques clés à surveiller
-
-| Métrique                     | Seuil normal | Action si dépassé           |
-| ---------------------------- | ------------ | --------------------------- |
-| CPU serveur                  | < 70%        | Ajouter une réplique        |
-| RAM serveur                  | < 80%        | Analyser les fuites mémoire |
-| Espace disque                | < 85%        | Nettoyer les anciens logs   |
-| Connexions PostgreSQL actives| < 80 / 100   | Augmenter pool_size         |
-| Mémoire Redis                | < 256 Mo     | Revoir la politique d'expiration |
-| Temps de réponse API (p95)   | < 300ms      | Optimiser les requêtes/cache|
-| Taux d'erreur 5xx            | < 0.1%       | Investiguer immédiatement   |
-
----
-
-## 🚨 Incidents et dépannage
-
-### L'application ne répond pas (502/503)
+### Le site ne répond plus (erreur 502 ou délai dépassé)
 
 ```bash
-# 1. Vérifier que les process Nuxt tournent
-pm2 status
-# ou
-systemctl status capali@{1..3}
-
-# 2. Vérifier les logs pour des erreurs
-pm2 logs capali --lines 50 --err
-
-# 3. Vérifier que Nginx est actif
-systemctl status nginx
-nginx -t  # Tester la configuration
-
-# 4. Redémarrer si nécessaire
-pm2 restart capali
-sudo systemctl restart nginx
+docker compose ps
+docker compose logs --tail 100 app
 ```
 
-### PostgreSQL ne répond plus
+- `app` redémarre en boucle avec « Configuration de production invalide » : le message liste les variables en
+  cause ; corrigez `.env`, puis `docker compose up -d`.
+- `app` ne démarre pas : regardez `docker compose logs migrate`. Une migration en échec bloque le démarrage (c'est
+  voulu). Corrigez la cause, ou revenez à la version précédente ([DEPLOYMENT.md §12](./DEPLOYMENT.md)).
+- `app` « unhealthy » : `docker compose exec app wget -qO- http://127.0.0.1:3000/api/health` indique quelle
+  dépendance est `down`.
+
+### `/api/health` renvoie 503
+
+`checks.database` ou `checks.redis` vaut `down` :
 
 ```bash
-# 1. Vérifier le statut du container
-docker ps -a | grep postgres
-docker logs capali_postgres --tail 50
-
-# 2. Vérifier l'espace disque
-df -h /var/lib/docker/volumes/
-
-# 3. Vérifier les connexions
-docker exec capali_postgres psql -U capali -d capali_db -c \
-  "SELECT state, count(*) FROM pg_stat_activity GROUP BY state;"
-
-# 4. Tuer les requêtes bloquées (> 5 minutes)
-docker exec capali_postgres psql -U capali -d capali_db -c \
-  "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE state = 'active' AND query_start < now() - interval '5 minutes';"
-
-# 5. Redémarrer le container
-docker restart capali_postgres
+docker compose ps postgres redis
+docker compose logs --tail 50 postgres redis
+docker compose restart postgres    # ou redis ; l'application se reconnecte seule
 ```
 
-### Redis saturé
+Si Redis a perdu ses données, les membres doivent simplement se reconnecter.
+
+### Forum ou messagerie indisponibles (`"status": "degraded"`)
 
 ```bash
-# 1. Vérifier la mémoire
-docker exec capali_redis redis-cli INFO memory
-
-# 2. Identifier les grosses clés
-docker exec capali_redis redis-cli --bigkeys
-
-# 3. Vider les clés de cache (garder les sessions)
-docker exec capali_redis redis-cli --scan --pattern "cache:*" | \
-  xargs -L 1 docker exec -i capali_redis redis-cli DEL
-
-# 4. Si critique, redémarrer (ATTENTION : perte des sessions)
-docker restart capali_redis
+docker compose logs --tail 50 mongodb
+docker compose restart mongodb
 ```
 
-### Erreur de migration
+Le reste du site fonctionne pendant ce temps.
+
+### Les emails ne partent pas
+
+**Administration → Emails** : rappels d'événement, billets, reçus de dons, expirations de mentorat et alertes
+passent par une file d'envoi. Un email n'y est « envoyé » qu'après l'accusé de réception de Resend ; une erreur
+temporaire (réseau, limite de débit, panne de Resend) est retentée seule (1, 2, 4… minutes, 8 essais), une erreur
+définitive (domaine non vérifié, clé refusée, adresse invalide) apparaît en échec avec sa cause.
 
 ```bash
-# 1. Vérifier l'état actuel des migrations
-docker exec capali_postgres psql -U capali -d capali_db -c \
-  "SELECT * FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 5;"
-
-# 2. Si une migration a échoué, corriger le schéma puis réessayer
-npm run db:migrate
-
-# 3. En dernier recours, rollback manuel (voir section Rollback)
+docker compose logs --since 1h app | grep -E 'email\.(outbox|send_failed)'
 ```
 
-### Espace disque plein
+Vérifiez dans Resend que le domaine est toujours « Verified » et que la clé n'a pas été révoquée. Une clé
+remplacée se met dans `.env`, puis `docker compose up -d` ; ensuite « Renvoyer » sur chaque email en échec, ou
+« Traiter la file maintenant ». Une clé d'idempotence accompagne chaque essai : un email déjà accepté par Resend
+n'est pas envoyé deux fois. Les emails avec un lien personnel (confirmation d'adresse, mot de passe oublié) ne
+passent pas par la file : le membre en redemande un.
+
+### La connexion Google échoue
+
+Le bouton n'apparaît pas : `NUXT_GOOGLE_CLIENT_ID` ou `NUXT_GOOGLE_CLIENT_SECRET` manque (fonction désactivée,
+comportement voulu). Le bouton apparaît mais le retour échoue :
 
 ```bash
-# 1. Vérifier l'espace
+docker compose logs --since 1h app | grep -E 'auth\.google_'
+```
+
+| Événement | Cause probable | Action |
+|---|---|---|
+| `auth.google_denied` | Le membre a refusé l'accès chez Google | Aucune |
+| `auth.google_state_rejected` | Lien de retour expiré (plus de 10 min), rejoué, ou ouvert dans un autre navigateur | Recommencer depuis la page de connexion |
+| `auth.google_exchange_failed` | Secret erroné ou révoqué, URI de redirection absente du client OAuth, horloge du serveur décalée | Vérifier le client OAuth et `<NUXT_PUBLIC_APP_URL>/api/auth/google/callback` dans Google Cloud ([qa/GOOGLE_OAUTH.md](./qa/GOOGLE_OAUTH.md)) ; `timedatectl` |
+
+Un membre dont l'adresse Google correspond à un compte existant n'est pas connecté automatiquement (protection
+voulue) : il se connecte avec son mot de passe puis associe Google depuis son profil.
+
+### Un paiement n'est pas confirmé
+
+Commencez par **Administration → Paiements** : chaque tentative (référence `PAY-…`) y figure avec son état et son
+historique (webhook reçu, vérifications, transitions). Le rapprochement automatique tourne toutes les 2 minutes ;
+« Vérifier » interroge le prestataire tout de suite (il ne permet pas de déclarer un paiement réussi).
+
+- **En attente** : le prestataire n'a pas encore conclu, ou il était injoignable ; la revérification est planifiée.
+- **À examiner** : montant ou devise inattendus, double paiement : décision humaine (remboursement depuis le
+  tableau de bord du prestataire).
+- **Expiré** sans transaction : paiement abandonné, ou cas Kkiapay non récupérable automatiquement
+  ([qa/PAYMENT_RECONCILIATION.md](./qa/PAYMENT_RECONCILIATION.md) §8) : retrouvez la transaction dans le tableau de
+  bord Kkiapay (date, champ partenaire `PAY-…`) et faites-la vérifier.
+- **Stripe** : tableau de bord → Developers → Webhooks → l'endpoint `/api/webhooks/stripe`. Un échec `400` indique
+  le plus souvent un `NUXT_STRIPE_WEBHOOK_SECRET` qui ne correspond pas à cet endpoint.
+- **Kkiapay** : `docker compose logs app | grep -E 'kkiapay|payment\.'` ; un `401` sur `/api/webhooks/kkiapay`
+  signale un `NUXT_KKIAPAY_WEBHOOK_SECRET` différent de celui du tableau de bord Kkiapay. Les trois clés doivent
+  être celles du bon environnement (production ou bac à sable).
+
+### Le certificat HTTPS ne se renouvelle pas
+
+```bash
+docker compose logs caddy | grep -i -E "error|renew" | tail
+```
+
+Le DNS doit toujours pointer sur le serveur et le port 80 rester ouvert (défi HTTP de Let's Encrypt).
+
+### Disque plein
+
+```bash
 df -h
+sudo du -sh /opt/capali/backups/* /var/lib/docker
+docker image prune          # images inutilisées (gardez la version précédente pour le retour arrière)
+```
 
-# 2. Nettoyer les anciens logs
-find /var/log -name "*.log" -mtime +30 -delete
-journalctl --vacuum-time=7d
+Réduisez au besoin `FILES_BACKUP_RETENTION_DAYS` ou `BACKUP_RETENTION_DAYS` dans `.env` (puis `docker compose up -d`),
+après avoir copié les sauvegardes hors du serveur.
 
-# 3. Nettoyer les images Docker inutilisées
-docker system prune -af
+### Un membre est bloqué par la limite de tentatives
 
-# 4. Vérifier la taille des volumes Docker
-docker system df -v
+Connexion : au-delà de 10 échecs en une heure sur un même compte, depuis n'importe quelles adresses, le compte
+n'accepte plus de mot de passe que depuis un appareil où il s'est déjà connecté (cookie `capali_device`), pendant
+30 s puis un délai qui double (15 min au plus). Le message ne dit pas si le compte existe. Une réinitialisation du
+mot de passe lève ce blocage ; sinon il expire seul (clés `login:*`, sans adresse email en clair).
+
+Les autres limites expirent seules (de quelques minutes à une heure). Elles sont comptées par adresse IP
+(`ratelimit:<action>:ip:<ip>`, dont la connexion) et, pour certaines actions, par compte
+(`ratelimit:<action>:key:<email ou identifiant>` : mot de passe oublié, messages, export…). Pour lever immédiatement
+celles d'une adresse IP (motif `ratelimit:*:key:<email ou identifiant>` pour un compte) :
+
+```bash
+docker compose exec redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli --scan --pattern "ratelimit:*:203.0.113.7" | xargs -r env REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli DEL'
 ```
 
 ---
 
-## 💾 Sauvegarde et restauration
+### Stockage : fichiers que plus rien n'utilise
 
-### Sauvegarde automatique (cron)
-
-```bash
-# Ajouter au crontab du serveur : crontab -e
-# Backup PostgreSQL quotidien à 3h00 — rétention 30 jours
-0 3 * * * /opt/capali/scripts/backup-db.sh >> /var/log/capali/backup.log 2>&1
-```
-
-### Script de sauvegarde PostgreSQL
+Les fichiers déposés puis jamais utilisés (avatar abandonné, image de message non envoyée…) restent dans le
+stockage. Nettoyage prudent, à faire par exemple une fois par trimestre :
 
 ```bash
-#!/bin/bash
-# /opt/capali/scripts/backup-db.sh
-
-BACKUP_DIR="/opt/capali/backups/postgres"
-RETENTION_DAYS=30
-TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-FILENAME="capali_db_${TIMESTAMP}.sql.gz"
-
-mkdir -p "${BACKUP_DIR}"
-
-# Dump compressé
-docker exec capali_postgres pg_dump -U capali -d capali_db | gzip > "${BACKUP_DIR}/${FILENAME}"
-
-# Vérifier que le backup n'est pas vide
-if [ ! -s "${BACKUP_DIR}/${FILENAME}" ]; then
-    echo "[ERREUR] Backup vide : ${FILENAME}"
-    # Envoyer une alerte (Telegram, email, etc.)
-    exit 1
-fi
-
-echo "[OK] Backup créé : ${FILENAME} ($(du -h "${BACKUP_DIR}/${FILENAME}" | cut -f1))"
-
-# Supprimer les backups de plus de N jours
-find "${BACKUP_DIR}" -name "capali_db_*.sql.gz" -mtime +${RETENTION_DAYS} -delete
-echo "[OK] Anciens backups nettoyés (rétention : ${RETENTION_DAYS} jours)"
+docker compose exec app node ops/storage-gc.mjs scan --list           # simulation : rien n'est modifié
+docker compose exec app node ops/storage-gc.mjs quarantine --expect 12  # le nombre annoncé par la simulation
+docker compose exec app node ops/storage-gc.mjs restore --day 2027-01-15  # en cas d'erreur
+docker compose exec app node ops/storage-gc.mjs purge-trash --older-than-days 90 --expect 12
 ```
 
-### Restauration
+Un fichier est gardé s'il est cité n'importe où dans PostgreSQL ou MongoDB, s'il a moins de 30 jours, ou si une
+base est injoignable. « quarantine » déplace les fichiers dans `trash/<date>/` (restaurables) ; seul
+« purge-trash » supprime, et seulement des corbeilles d'au moins 30 jours. Faites une sauvegarde des fichiers
+juste avant.
 
-```bash
-# 1. Stopper l'application
-pm2 stop capali
+## Changer un secret
 
-# 2. Restaurer depuis un backup
-gunzip -c /opt/capali/backups/postgres/capali_db_20260505_030000.sql.gz | \
-  docker exec -i capali_postgres psql -U capali -d capali_db
+Après chaque changement : copie à jour de `.env` dans le gestionnaire de mots de passe.
 
-# 3. Redémarrer l'application
-pm2 restart capali
-
-# 4. Vérifier l'intégrité
-curl -s https://capali.org/api/health | jq .
-```
-
-### Sauvegarde MinIO
-
-```bash
-# Sync vers un répertoire de backup
-mc mirror capali/capali /opt/capali/backups/minio/
-```
+| Secret | Procédure | Effet |
+|---|---|---|
+| `NUXT_APP_SECRET` | Nouvelle valeur (`openssl rand -hex 32`), `docker compose up -d` | Les liens de vérification d'email et de désinscription déjà envoyés ne fonctionnent plus ; les sessions restent valides |
+| `REDIS_PASSWORD` | Nouvelle valeur, `docker compose up -d` | Aucun (relu à chaque démarrage) |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | Nouvelles valeurs, `docker compose up -d` | Aucun (relus à chaque démarrage, fichiers conservés) |
+| `POSTGRES_PASSWORD` | D'abord dans la base : `docker compose exec postgres psql -U capali -d capali -c "ALTER USER capali PASSWORD '<nouveau>';"`, puis `.env`, puis `docker compose up -d` | Changer seulement `.env` ne suffit pas : la valeur ne sert qu'à la création de la base |
+| `MONGO_ROOT_PASSWORD` | D'abord dans MongoDB : `db.getSiblingDB('admin').changeUserPassword('capali', '<nouveau>')` (console ci-dessus), puis `.env`, puis `docker compose up -d` | Idem : la valeur ne sert qu'à l'initialisation |
+| Clés Resend, Stripe, Kkiapay | Nouvelle clé dans le tableau de bord du service, `.env`, `docker compose up -d`, puis révocation de l'ancienne | Aucun si fait dans cet ordre |
 
 ---
 
-## ⏪ Rollback
+## Monter en charge
 
-### Rollback applicatif (code)
-
-```bash
-# 1. Identifier le tag de la version précédente
-git tag -l --sort=-creatordate | head -5
-
-# 2. Checkout la version précédente
-git checkout v0.9.0
-
-# 3. Réinstaller et rebuild
-npm ci --production
-npm run build
-
-# 4. Redémarrer
-pm2 reload capali --update-env
-```
-
-### Rollback de migration (base de données)
-
-> ⚠️ **Drizzle ne supporte pas le rollback automatique.** Les rollbacks doivent être manuels.
-
-```bash
-# 1. Identifier la dernière migration appliquée
-docker exec capali_postgres psql -U capali -d capali_db -c \
-  "SELECT * FROM drizzle.__drizzle_migrations ORDER BY created_at DESC LIMIT 1;"
-
-# 2. Écrire manuellement le SQL de rollback
-# (Exemple : annuler l'ajout d'une colonne)
-docker exec capali_postgres psql -U capali -d capali_db -c \
-  "ALTER TABLE users DROP COLUMN IF EXISTS new_column;"
-
-# 3. Supprimer l'entrée de migration dans la table de suivi
-docker exec capali_postgres psql -U capali -d capali_db -c \
-  "DELETE FROM drizzle.__drizzle_migrations WHERE hash = 'xxx';"
-```
+Une instance suffit pour la taille actuelle de l'association : commencez par un serveur plus grand. Plusieurs
+instances de `app` restent possibles, car sessions, limites de débit et verrous des tâches sont dans Redis et les
+fichiers dans S3 ; il faut alors déclarer la répartition dans `deploy/Caddyfile` (upstreams dynamiques
+`dynamic a app 3000`) avant `docker compose up -d --scale app=2`.
 
 ---
 
-## 🔐 Sécurité
+## Contacts
 
-### Certificats SSL (Let's Encrypt)
+| Rôle | Contact | Quand |
+|---|---|---|
+| Responsable technique | À définir | Incident, mise à jour, secret compromis |
+| Bureau de l'association | À définir | Décision produit, communication aux membres |
+| Hébergeur | À définir | Panne du serveur ou du réseau |
 
-```bash
-# Renouveler manuellement (normalement automatique via cron Certbot)
-sudo certbot renew --nginx
-
-# Vérifier l'expiration
-sudo certbot certificates
-```
-
-### Rotation des secrets
-
-| Secret              | Fréquence     | Procédure                               |
-| ------------------- | ------------- | --------------------------------------- |
-| `JWT_SECRET`        | Tous les 6 mois | Changer la variable, redémarrer l'app (invalide toutes les sessions) |
-| `MINIO_SECRET_KEY`  | Tous les 6 mois | Changer dans MinIO + variable env       |
-| `RESEND_API_KEY`    | Si compromis   | Regénérer dans le dashboard Resend      |
-| `DATABASE_URL`      | Si compromis   | Changer le mot de passe PostgreSQL + var env |
-
-### Logs d'accès
-
-- **Rétention** : 90 jours maximum (conformité RGPD)
-- **Stockage** : `/var/log/nginx/` + journalctl
-- **Nettoyage** : `logrotate` configuré pour rotation hebdomadaire
-
----
-
-## 📞 Contacts
-
-| Rôle                   | Contact                         | Quand contacter                    |
-| ---------------------- | ------------------------------- | ---------------------------------- |
-| Lead technique         | À définir                       | Incidents critiques, architecture  |
-| Fondatrices CAP ALI    | À définir                       | Décisions produit, communication   |
-| Hébergeur              | À définir                       | Problèmes serveur, réseau          |
-
----
-
-> **Dernière mise à jour** : Mai 2026
->
-> **Prochaine revue planifiée** : À chaque release majeure
+> Dernière mise à jour : décembre 2026 (mise en production Docker Compose + Caddy).

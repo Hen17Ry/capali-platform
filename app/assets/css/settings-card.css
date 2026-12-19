@@ -1,0 +1,11 @@
+/* Cartes de réglages du profil (mot de passe, comptes associés, préférences, activité de mentor). */
+.settings-card { background: var(--neutral-0); border-radius: var(--radius-2xl); border: 1px solid var(--neutral-200); margin-bottom: var(--space-8); overflow: hidden; }
+.settings-card__title { padding: var(--space-5) var(--space-6); border-bottom: 1px solid var(--neutral-100); font-family: var(--font-serif); font-size: var(--text-lg); font-weight: 700; color: var(--neutral-900); }
+.settings-card__body { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.settings-card__hint { font-size: 12px; color: var(--neutral-600); line-height: 1.5; }
+.settings-card__message { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); background: var(--green-50); color: var(--green-800); }
+.settings-card__message--error { background: var(--red-50); color: var(--red-700); }
+.field { display: flex; flex-direction: column; gap: var(--space-2); }
+.field label, .field > span { font-size: var(--text-sm); font-weight: 600; color: var(--neutral-700); }
+.toggle { display: flex; gap: var(--space-3); align-items: flex-start; font-size: var(--text-sm); color: var(--neutral-700); line-height: 1.5; cursor: pointer; }
+.toggle input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--green-600); flex-shrink: 0; }

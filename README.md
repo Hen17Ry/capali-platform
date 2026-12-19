@@ -8,20 +8,22 @@ Plateforme web communautaire pour accompagner les jeunes Béninois et Africains 
 
 ## 🏗️ Stack Technique
 
-| Composant         | Technologie                    |
-| ----------------- | ------------------------------ |
-| Framework         | NuxtJS 3 + Nitro (full-stack)  |
-| Base de données   | PostgreSQL 16                  |
-| ORM               | Drizzle ORM                    |
-| Cache / Sessions  | Redis 7                        |
-| Stockage fichiers | MinIO (S3-compatible)          |
-| Authentification  | JWT + OAuth Google             |
-| Email             | Resend                         |
-| Validation        | Zod + h3-zod                   |
-| Containerisation  | Docker + Docker Compose        |
-| CI/CD             | GitHub Actions                 |
-| Linter / Formater | ESLint + Prettier              |
-| i18n              | @nuxtjs/i18n                   |
+| Composant         | Technologie                                                    |
+| ----------------- | -------------------------------------------------------------- |
+| Framework         | Nuxt 4 + Nitro (full-stack, SSR)                               |
+| Base de données   | PostgreSQL 16 + Drizzle ORM                                    |
+| Forum, messagerie | MongoDB 7 (Mongoose)                                           |
+| Sessions, limites | Redis 7                                                        |
+| Stockage fichiers | S3 compatible (SeaweedFS en local et en production, ou S3 géré) |
+| Authentification  | Sessions serveur dans Redis, cookie HttpOnly ([ADR-0006](./docs/adr/0006-server-sessions.md)) ; connexion Google facultative ([ADR-0008](./docs/adr/0008-google-openid-connect.md)) |
+| Email             | Resend                                                         |
+| Paiements         | Stripe (carte), Kkiapay (Mobile Money)                         |
+| Validation        | Zod                                                            |
+| Tests             | Vitest : unitaires et tests d'API sur le build de production   |
+| Production        | Docker Compose + Caddy (HTTPS automatique)                     |
+| CI                | GitHub Actions                                                 |
+| Qualité           | ESLint, TypeScript strict                                      |
+| i18n              | @nuxtjs/i18n : français (`/`) et anglais (`/en`) ; emails et textes juridiques en français ([rapport](./docs/qa/I18N_REPORT.md)) |
 
 ---
 
@@ -29,7 +31,7 @@ Plateforme web communautaire pour accompagner les jeunes Béninois et Africains 
 
 ### Prérequis
 
-- [Node.js](https://nodejs.org/) >= 20
+- [Node.js](https://nodejs.org/) >= 22
 - [Docker](https://www.docker.com/) et Docker Compose
 - [Git](https://git-scm.com/)
 
@@ -42,7 +44,7 @@ git clone https://github.com/Hen17Ry/capali-platform.git && cd capali-platform
 # 2. Copier la config d'environnement
 cp .env.example .env
 
-# 3. Démarrer les services (PostgreSQL, Redis, MinIO)
+# 3. Démarrer les services (PostgreSQL, Redis, MongoDB, stockage S3), accessibles uniquement en local
 docker compose up -d
 
 # 4. Installer les dépendances et préparer Nuxt
@@ -60,9 +62,29 @@ L'application est disponible sur **http://localhost:3000**.
 | ------------------ | ----------------------- | ----------------------------------- |
 | Application        | http://localhost:3000    | —                                   |
 | Drizzle Studio     | `npm run db:studio`     | —                                   |
-| MinIO Console      | http://localhost:9001    | `capali_minio` / `capali_minio_password` |
+| Stockage S3        | http://localhost:9000    | `NUXT_S3_ACCESS_KEY` / `NUXT_S3_SECRET_KEY` (.env) |
 | PostgreSQL         | `localhost:5433`        | `capali` / `capali_password`        |
-| Redis              | `localhost:6379`        | —                                   |
+| Redis              | `localhost:6379`        | mot de passe `REDIS_PASSWORD` (.env) |
+| MongoDB            | `localhost:27018`       | `capali` / `capali_password`        |
+
+Ces identifiants sont publics et réservés au développement : le serveur refuse de démarrer en production
+s'il les retrouve. Pour lancer aussi l'application dans un conteneur : `docker compose --profile app up`.
+
+Données de travail :
+
+```bash
+npm run db:seed        # premier administrateur (ADMIN_EMAIL=… ; mot de passe affiché une fois)
+npm run db:seed:demo   # mentors, ressources, événements et sujets de forum fictifs (refusé en production)
+```
+
+### Tests
+
+```bash
+npm run lint && npm run typecheck                    # qualité
+npm test                                             # tests unitaires
+docker compose -f docker-compose.test.yml up -d --wait
+npm run build && npm run test:api                    # tests d'API sur le build de production
+```
 
 ---
 
@@ -70,62 +92,51 @@ L'application est disponible sur **http://localhost:3000**.
 
 ```
 capali-platform/
-├── app/                        # Code client (Vue 3)
-│   ├── app.vue                 # Point d'entrée
-│   ├── components/             # Composants réutilisables
-│   │   ├── ui/                 # Composants UI génériques
-│   │   ├── mentor/             # Composants liés au mentorat
-│   │   ├── resource/           # Composants ressources
-│   │   └── forum/              # Composants forum
-│   ├── composables/            # Logique partagée (useAuth, useApi...)
-│   ├── layouts/                # Layouts (default, dashboard, admin)
-│   └── pages/                  # Pages (routing automatique Nuxt)
-│       ├── auth/               # Inscription, connexion
-│       ├── dashboard/          # Espace utilisateur
-│       ├── mentors/            # Annuaire et profils mentors
-│       ├── resources/          # Ressources (articles, vidéos)
-│       ├── forum/              # Forums thématiques
-│       ├── events/             # Événements
-│       └── admin/              # Backoffice administrateur
-├── server/                     # Code serveur (Nitro)
-│   ├── api/                    # Routes API REST
-│   │   ├── auth/               # Authentification
-│   │   ├── users/              # Gestion profils
-│   │   ├── mentors/            # Profils mentors
-│   │   ├── mentorship-requests/# Demandes de mentorat
-│   │   ├── resources/          # Ressources (CRUD)
-│   │   ├── forum/              # Forums
-│   │   ├── events/             # Événements
-│   │   ├── notifications/      # Notifications
-│   │   └── admin/              # Routes admin
-│   ├── db/                     # Base de données
-│   │   ├── index.ts            # Connexion PostgreSQL
-│   │   ├── schema/             # Schémas Drizzle ORM
-│   │   └── migrations/         # Migrations SQL
-│   ├── middleware/              # Middlewares Nitro (auth, permissions)
-│   └── utils/                  # Utilitaires serveur (Redis, JWT, email)
-├── docs/                       # Documentation
-│   └── adr/                    # Architecture Decision Records
-├── docker-compose.yml          # Services Docker (dev)
-├── drizzle.config.ts           # Configuration Drizzle Kit
-├── nuxt.config.ts              # Configuration Nuxt
-└── .github/workflows/          # CI/CD GitHub Actions
+├── app/                        # Client (Vue 3) : pages, composants, layouts, composables, utils
+├── i18n/locales/               # Traductions (fr, en)
+├── server/                     # Serveur (Nitro)
+│   ├── api/                    # Routes API REST (auth, user, mentors, mentorships, messages, forum,
+│   │                           #   resources, events, donate, payments, webhooks, admin…)
+│   ├── routes/                 # /s3/** (fichiers), sitemap.xml, robots.txt
+│   ├── db/                     # Drizzle : schema/ et migrations/ (générées par drizzle-kit)
+│   ├── models/                 # Modèles MongoDB (forum, messagerie)
+│   ├── middleware/ plugins/    # Sécurité, CSRF, contrôle de configuration au démarrage, tâches planifiées
+│   ├── scripts/                # migrate, seed-admin, seed-demo
+│   └── utils/                  # Sessions, emails, paiements, stockage, validation…
+├── tests/                      # Vitest : unit/ et api/
+├── deploy/                     # Production : Caddyfile, sauvegardes, modèle de .env
+├── docs/                       # Déploiement, runbook, audit, interface, ADR
+├── docker-compose.yml          # Services de développement (ports sur 127.0.0.1)
+├── docker-compose.test.yml     # Services des tests d'API et de la CI
+├── docker-compose.prod.yml     # Pile de production
+└── Dockerfile                  # Image de production (Node 22, utilisateur non root)
 ```
 
 ---
 
 ## 🛠️ Scripts disponibles
 
-| Commande              | Description                                      |
-| --------------------- | ------------------------------------------------ |
-| `npm run dev`         | Lancer le serveur de développement               |
-| `npm run build`       | Build de production                              |
-| `npm run preview`     | Prévisualiser le build de production              |
-| `npm run lint`        | Vérifier le code avec ESLint                     |
-| `npm run format`      | Formater le code avec Prettier                   |
-| `npm run db:generate` | Générer une migration à partir des changements de schéma |
-| `npm run db:migrate`  | Appliquer les migrations en base                 |
-| `npm run db:studio`   | Ouvrir Drizzle Studio (interface BDD visuelle)   |
+| Commande               | Description                                              |
+| ---------------------- | -------------------------------------------------------- |
+| `npm run dev`          | Serveur de développement                                 |
+| `npm run build`        | Build de production (`.output/`)                         |
+| `npm run lint`         | ESLint                                                   |
+| `npm run typecheck`    | Vérification TypeScript (application et tests)           |
+| `npm test`             | Tests unitaires                                          |
+| `npm run test:api`     | Tests d'API sur le build (pile `docker-compose.test.yml`) |
+| `npm run db:generate`  | Générer une migration à partir des changements de schéma (ne jamais modifier une migration existante) |
+| `npm run db:migrate`   | Appliquer les migrations                                 |
+| `npm run db:studio`    | Drizzle Studio                                           |
+| `npm run db:seed`      | Créer le premier administrateur                          |
+| `npm run db:seed:demo` | Données de démonstration (développement uniquement)      |
+| `npm run build:ops`    | Outils autonomes de l'image Docker (migrations, administrateur) |
+
+---
+
+## 🚢 Mise en production
+
+Un VPS avec Docker suffit : voir **[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)** (DNS, `.env`, HTTPS, premier
+administrateur, Resend, Stripe, Kkiapay, sauvegardes, mises à jour, retour arrière).
 
 ---
 
@@ -143,6 +154,11 @@ Voir [CONTRIBUTING.md](./CONTRIBUTING.md) pour le guide complet de contribution.
 ## 📖 Documentation
 
 - **[CONTRIBUTING.md](./CONTRIBUTING.md)** — Guide pour les contributeurs bénévoles
+- **[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)** — Déploiement pas à pas sur un VPS
+- **[docs/runbook.md](./docs/runbook.md)** — Exploitation et incidents
+- **[docs/AUDIT.md](./docs/AUDIT.md)** — Audit de sécurité et de conformité, état des corrections
+- **[docs/qa/](./docs/qa/README.md)** — Contre-audit et finalisation : matrice de sécurité, tests, dépendances, points bloquants, traçabilité du cahier des charges, décisions produit, parcours, connexion Google, traduction
+- **[docs/UI.md](./docs/UI.md)** — Principes d'interface et mesures
 - **[docs/adr/](./docs/adr/)** — Architecture Decision Records
 - **[Cahier des Charges](./Cahier_Des_Charges_CAP_ALI.pdf)** — Spécifications fonctionnelles complètes
 

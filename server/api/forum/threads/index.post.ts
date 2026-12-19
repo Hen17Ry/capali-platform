@@ -1,53 +1,34 @@
 import { z } from 'zod'
 import { ForumThread } from '~~/server/models/ForumThread'
-import { connectMongo } from '~~/server/utils/mongo'
-import { getSessionFromEvent } from '~~/server/utils/session'
-import { db } from '~~/server/db'
-import { users } from '~~/server/db/schema'
-import { eq } from 'drizzle-orm'
+import { requireUser } from '~~/server/utils/auth'
+import { FORUM_CATEGORIES, LEGACY_FORUM_CATEGORIES, normalizeForumCategory } from '~~/server/utils/forum'
+import { validateBody } from '~~/server/utils/http'
+import { requireMongo } from '~~/server/utils/mongo'
+import { checkRateLimit } from '~~/server/utils/rateLimit'
 
 const createThreadSchema = z.object({
-  title: z.string().min(5).max(150),
-  content: z.string().min(10),
-  category: z.string(),
-  tags: z.array(z.string()).optional(),
+  title: z.string().trim().min(5, 'Le titre doit contenir au moins 5 caractères.').max(150),
+  content: z.string().trim().min(10, 'Le message doit contenir au moins 10 caractères.').max(10_000),
+  // Code de thème ; les anciens libellés restent acceptés (clients en cache) et sont convertis.
+  category: z.union([z.enum(FORUM_CATEGORIES), z.enum(Object.keys(LEGACY_FORUM_CATEGORIES) as [string, ...string[]])]).transform(normalizeForumCategory),
+  tags: z.array(z.string().trim().min(1).max(30)).max(5).optional(),
 })
 
 export default defineEventHandler(async (event) => {
-  await connectMongo()
+  const user = await requireUser(event, { verified: true })
+  await checkRateLimit(event, 'forum-thread', { windowSeconds: 600, maxRequests: 5, key: user.id })
+  const { title, content, category, tags } = await validateBody(event, createThreadSchema)
+  await requireMongo()
 
-  // Authentication via Session
-  const session = await getSessionFromEvent(event)
-  if (!session) {
-    throw createError({ statusCode: 401, message: 'Non authentifié' })
-  }
-
-  const body = await readBody(event)
-  const parsed = createThreadSchema.safeParse(body)
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: 'Données invalides' })
-  }
-
-  const { title, content, category, tags } = parsed.data
-
-  // Fetch user name from DB or token
-
-  const [user] = await db.select({ name: users.name }).from(users).where(eq(users.id, session.userId)).limit(1)
-  
-  if (!user) {
-    throw createError({ statusCode: 404, message: 'Utilisateur introuvable' })
-  }
-
-  const thread = new ForumThread({
+  const thread = await ForumThread.create({
     title,
     content,
-    authorId: session.userId,
+    authorId: user.id,
     authorName: user.name,
     category,
-    tags: tags || [],
+    tags: [...new Set(tags ?? [])],
   })
 
-  await thread.save()
-
-  return { data: thread }
+  const { reports: _reports, ...publicThread } = thread.toObject()
+  return { data: publicThread }
 })

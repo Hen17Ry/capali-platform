@@ -1,5 +1,6 @@
 <template>
-  <div class="legal-page">
+  <div class="legal-page" lang="fr">
+    <p v-if="locale === 'en'" class="legal-lang-notice" lang="en">{{ $t('legal.french_only') }}</p>
     <header class="legal-hero">
       <div class="legal-hero__glow legal-hero__glow--one" aria-hidden="true"/>
       <div class="legal-hero__glow legal-hero__glow--two" aria-hidden="true"/>
@@ -71,7 +72,7 @@
       </div>
     </header>
 
-    <main class="legal-container legal-layout">
+    <div class="legal-container legal-layout">
       <aside class="legal-sidebar" aria-label="Sommaire des conditions d’utilisation">
         <div class="legal-sidebar__card">
           <p class="legal-sidebar__title">Dans cette page</p>
@@ -304,23 +305,22 @@
           <p>Orientation · Mentorat · Intégration</p>
         </footer>
       </article>
-    </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-useHead({
-  title: "Conditions d’utilisation | CAP ALI",
-  meta: [
-    {
-      name: 'description',
-      content: "Conditions générales d’utilisation de la plateforme CAP ALI.",
-    },
-  ],
+// Texte juridique rédigé par l'association, en français uniquement : signalé aux visiteurs anglophones.
+const { t, locale } = useI18n()
+useSeoMeta({
+  title: () => t('legal.titles.terms'),
+  description: () => t('legal.descriptions.terms'),
 })
 </script>
 
 <style scoped>
+.legal-lang-notice { margin: 0; padding: 12px 24px; text-align: center; font-size: 14px; background: var(--gold-50, #fdf8e8); color: var(--neutral-800); }
+
 .legal-page,
 .legal-page * {
   box-sizing: border-box;
@@ -556,7 +556,7 @@ useHead({
 }
 
 .legal-sidebar nav a span {
-  color: #8d9995;
+  color: #5f6b66;
   font-size: 0.7rem;
   letter-spacing: 0.05em;
 }
@@ -863,7 +863,7 @@ useHead({
   align-items: center;
   margin: 36px calc(0px - var(--legal-card-padding)) calc(0px - var(--legal-card-padding));
   padding: 24px var(--legal-card-padding);
-  color: #7a8782;
+  color: #5f6b66;
   border-top: 1px solid var(--legal-border);
   background: #fafbfa;
   font-size: 0.78rem;

@@ -1,16 +1,14 @@
 <template>
   <div class="donate-success">
     <div class="container text-center py-20">
-      <div class="icon-wrapper">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-500"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <div class="icon-wrapper" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
       </div>
-      <h1 class="text-4xl font-serif font-bold text-neutral-900 mb-4">Merci pour votre don !</h1>
-      <p class="text-lg text-neutral-600 mb-8 max-w-lg mx-auto">
-        Votre générosité nous permet de continuer à accompagner la jeunesse africaine. Vous recevrez très bientôt un reçu de votre paiement par email.
+      <h1 class="text-4xl font-serif font-bold text-neutral-900 mb-4">{{ $t(`content.donation_result.title.${verification}`) }}</h1>
+      <p class="payment-status mb-8 max-w-lg mx-auto" :class="`payment-status--${verification}`" role="status">
+        {{ $t(`content.donation_result.text.${verification}`) }}
       </p>
-      <NuxtLink to="/" class="btn btn--primary">
-        Retour à l'accueil
-      </NuxtLink>
+      <NuxtLinkLocale to="/" class="btn btn--primary">{{ $t('common.misc.back_home') }}</NuxtLinkLocale>
     </div>
   </div>
 </template>
@@ -18,37 +16,48 @@
 <script setup lang="ts">
 const route = useRoute()
 
-useHead({
-  title: 'Merci pour votre don ! — CAP ALI'
-})
+const { t } = useI18n()
+useSeoMeta({ title: () => t('content.donation_result.seo'), robots: 'noindex' })
+
+/**
+ * La confirmation par le navigateur accélère l'affichage mais n'est pas nécessaire : le serveur confirme le
+ * paiement de lui-même (webhook du prestataire puis rapprochement automatique), même si cette page n'est jamais vue.
+ */
+type Verification = 'idle' | 'checking' | 'confirmed' | 'pending' | 'error'
+const verification = ref<Verification>('idle')
+const RETRY_DELAYS_MS = [3000, 10_000, 30_000]
+
+async function verifyWithRetry(url: string, body: Record<string, unknown>) {
+  verification.value = 'checking'
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await $fetch<{ status: string }>(url, { method: 'POST', body })
+      verification.value = res.status === 'completed' || res.status === 'already_completed' ? 'confirmed' : 'pending'
+      if (verification.value === 'confirmed' || attempt >= RETRY_DELAYS_MS.length) return
+    }
+    catch (err) {
+      const status = (err as { statusCode?: number }).statusCode
+      // Erreur définitive (paiement refusé, transaction invalide) : inutile de réessayer.
+      if ((status && status < 500 && status !== 429) || attempt >= RETRY_DELAYS_MS.length) {
+        verification.value = 'error'
+        return
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS_MS[attempt]))
+  }
+}
 
 onMounted(async () => {
   const method = route.query.method as string
   const sessionId = route.query.session_id
   const transactionId = route.query.transaction_id
   const donationId = route.query.donation_id
-  
+
   if (method === 'kkiapay' && transactionId && donationId) {
-    try {
-      await $fetch('/api/donate/verify-kkiapay', {
-        method: 'POST',
-        body: { transactionId, donationId }
-      })
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error('Erreur lors de la vérification Kkiapay:', err)
-    }
-  } else if (sessionId) {
-    try {
-      // Vérification Stripe
-      await $fetch('/api/donate/verify', {
-        method: 'POST',
-        body: { sessionId }
-      })
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error('Erreur lors de la vérification Stripe:', err)
-    }
+    await verifyWithRetry('/api/donate/verify-kkiapay', { transactionId, donationId })
+  }
+  else if (sessionId) {
+    await verifyWithRetry('/api/donate/verify', { sessionId })
   }
 })
 </script>
@@ -76,6 +85,17 @@ onMounted(async () => {
   color: var(--green-600);
   width: 48px;
   height: 48px;
+}
+.payment-status {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--neutral-0);
+  border: 1px solid var(--neutral-200);
+  color: var(--neutral-700);
+}
+.payment-status--confirmed {
+  border-color: var(--green-600);
+  color: var(--green-800);
 }
 @keyframes scale-up {
   0% { transform: scale(0); }
