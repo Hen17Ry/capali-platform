@@ -128,7 +128,7 @@ Légende : `[x]` fait · `[~]` en cours · `[ ]` à faire.
 - [~] §15 Accessibilité : axe, Lighthouse, clavier ; lecteurs d'écran réels non testés, aucune conformité complète
   déclarée
 - [~] §16 Performance mesurée avant / après dans les mêmes conditions ; < 2 s en 3G atteint sur 2 pages sur 6
-- [x] §17 Traductions (1 285 clés conservées, 499 ajoutées)
+- [x] §17 Traductions (1 285 clés conservées, 500 ajoutées)
 - [x] §18 Tests d'interface Playwright et CI
 - [x] §19 Décisions PD-09 à PD-25 (PD-20 analysée, à trancher)
 - [x] §20 Captures avant / après, rapport HTML local

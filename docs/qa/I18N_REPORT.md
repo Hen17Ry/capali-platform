@@ -10,7 +10,7 @@ l'essentiel du back-office. Ce qui reste en français est listé au §4, avec la
 |---|---|
 | Module | `@nuxtjs/i18n`, stratégie `prefix_except_default` : français sans préfixe (`/events`), anglais sous `/en` (`/en/events`) |
 | Fichiers | Un fichier JSON par domaine et par langue : `i18n/locales/{fr,en}/<domaine>.json` ; domaines listés dans `i18n/namespaces.ts` (home, common, auth, account, notifications, mentoring, forum, content, admin, legal, orientation, errors) |
-| Volume | Mission 5 : 1 784 clés par langue (admin 641, mentoring 214, content 175, account 170, home 159, common 127, auth 132) ; les 1 285 clés de la mission 4 sont toutes conservées (499 ajoutées, 0 retirée) ; 222 messages du serveur traduits |
+| Volume | Mission 5 : 1 785 clés par langue (admin 641, mentoring 215, content 175, account 170, home 159, common 127, auth 132) ; les 1 285 clés de la mission 4 sont toutes conservées (500 ajoutées, 0 retirée) ; 222 messages du serveur traduits |
 | Liens | `NuxtLinkLocale` / `useLocalePath` partout : la langue est conservée d'une page à l'autre |
 | Langue persistante | Cookie `i18n_redirected` (sélecteur de langue) ; pour un membre connecté, enregistrée aussi dans `users.locale` (`PATCH /api/user/profile`) |
 | `<html lang>` | Mis à jour par `useLocaleHead` ; les pages juridiques en français gardent `lang="fr"` sur leur contenu, même en anglais |

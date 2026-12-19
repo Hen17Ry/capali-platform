@@ -48,7 +48,7 @@ Lecture :
 - **Autres pages** : différences de quelques dixièmes de seconde, dans la dispersion des mesures. Aucune
   amélioration ni dégradation n'est démontrée.
 - **Octets** : +30 à +60 Ko par page. Ils viennent surtout des requêtes `fetch` (+22 Ko sur la page des mentors :
-  messages traduits, 499 clés ajoutées dont tout le back-office) et du HTML, mesurés ici **sans compression**.
+  messages traduits, 500 clés ajoutées dont tout le back-office) et du HTML, mesurés ici **sans compression**.
 - **Connexion** : le bouton Google apparaissait après le chargement et décalait la carte. Cela existait déjà avant (2
   passages sur 5). Il est maintenant rendu par le serveur.
 
